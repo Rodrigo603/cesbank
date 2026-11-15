@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains agendamentos, compartilhado
+
+	agendamentos Downstream-Upstream compartilhado
+}
+
+BoundedContext agendamentos implements agendamentos {
+	Module agendamentos {
+	}
+}

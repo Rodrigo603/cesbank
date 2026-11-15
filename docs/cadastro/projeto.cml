@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains cadastro, compartilhado
+
+	cadastro Downstream-Upstream compartilhado
+}
+
+BoundedContext cadastro implements cadastro {
+	Module cadastro {
+	}
+}

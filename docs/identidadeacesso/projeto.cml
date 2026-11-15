@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains identidadeacesso, compartilhado
+
+	identidadeacesso Downstream-Upstream compartilhado
+}
+
+BoundedContext identidadeacesso implements identidadeacesso {
+	Module identidadeacesso {
+	}
+}

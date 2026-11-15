@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains documentacaobancaria, compartilhado
+
+	documentacaobancaria Downstream-Upstream compartilhado
+}
+
+BoundedContext documentacaobancaria implements documentacaobancaria {
+	Module documentacaobancaria {
+	}
+}

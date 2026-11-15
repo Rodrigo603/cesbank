@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains notificacoes, compartilhado
+
+	notificacoes Downstream-Upstream compartilhado
+}
+
+BoundedContext notificacoes implements notificacoes {
+	Module notificacoes {
+	}
+}

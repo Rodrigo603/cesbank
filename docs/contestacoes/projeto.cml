@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains contestacoes, compartilhado
+
+	contestacoes Downstream-Upstream compartilhado
+}
+
+BoundedContext contestacoes implements contestacoes {
+	Module contestacoes {
+	}
+}

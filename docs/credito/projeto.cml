@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains credito, compartilhado
+
+	credito Downstream-Upstream compartilhado
+}
+
+BoundedContext credito implements credito {
+	Module credito {
+	}
+}

@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains investimentos, compartilhado
+
+	investimentos Downstream-Upstream compartilhado
+}
+
+BoundedContext investimentos implements investimentos {
+	Module investimentos {
+	}
+}

@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains favoritos, compartilhado
+
+	favoritos Downstream-Upstream compartilhado
+}
+
+BoundedContext favoritos implements favoritos {
+	Module favoritos {
+	}
+}

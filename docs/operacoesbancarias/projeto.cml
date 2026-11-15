@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains operacoesbancarias, compartilhado
+
+	operacoesbancarias Downstream-Upstream compartilhado
+}
+
+BoundedContext operacoesbancarias implements operacoesbancarias {
+	Module operacoesbancarias {
+	}
+}

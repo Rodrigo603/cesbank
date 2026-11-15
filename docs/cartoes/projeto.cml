@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains cartoes, compartilhado
+
+	cartoes Downstream-Upstream compartilhado
+}
+
+BoundedContext cartoes implements cartoes {
+	Module cartoes {
+	}
+}

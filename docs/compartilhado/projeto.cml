@@ -1,0 +1,73 @@
+Domain dominio {
+	domainVisionStatement = "Aplicação bancária web para gestão de contas, transferências, pagamentos, crédito, cartões e investimentos."
+
+	Subdomain agendamentos {
+		type = SUPPORTING_DOMAIN
+		domainVisionStatement = "Gerencia pagamentos e transferências futuras, recorrências, tentativas de execução, alterações e cancelamentos."
+	}
+
+	Subdomain cadastro {
+		type = SUPPORTING_DOMAIN
+		domainVisionStatement = "Gerencia dados pessoais, contatos, documentos, qualificação e análise das solicitações de abertura de conta."
+	}
+
+	Subdomain cartoes {
+		type = CORE_DOMAIN
+		domainVisionStatement = "Gerencia emissão, ativação e bloqueio de cartões, cartões virtuais, compras, limites de crédito e faturas."
+	}
+
+	Subdomain chavespix {
+		type = SUPPORTING_DOMAIN
+		domainVisionStatement = "Gerencia cadastro, exclusão, validação e consulta de chaves Pix vinculadas às contas dos clientes."
+	}
+
+	Subdomain contestacoes {
+		type = SUPPORTING_DOMAIN
+		domainVisionStatement = "Gerencia disputas de transações, protocolos, evidências, prazos de análise e acompanhamento de devoluções e estornos."
+	}
+
+	Subdomain credito {
+		type = CORE_DOMAIN
+		domainVisionStatement = "Gerencia simulação, análise e contratação de empréstimos, parcelas, inadimplência e quitação antecipada."
+	}
+
+	Subdomain documentacaobancaria {
+		type = SUPPORTING_DOMAIN
+		domainVisionStatement = "Gerencia exportação de extratos, segunda via de comprovantes, histórico de solicitações e disponibilidade dos arquivos."
+	}
+
+	Subdomain favoritos {
+		type = SUPPORTING_DOMAIN
+		domainVisionStatement = "Gerencia cadastro, edição, remoção e validação de destinatários favoritos para transferências."
+	}
+
+	Subdomain identidadeacesso {
+		type = GENERIC_SUBDOMAIN
+		domainVisionStatement = "Gerencia autenticação, autorização, credenciais, alteração de senha e confirmação por segundo fator."
+	}
+
+	Subdomain investimentos {
+		type = CORE_DOMAIN
+		domainVisionStatement = "Gerencia produtos de investimento, aplicações, resgates, rendimentos, tributação, posições e caixinhas."
+	}
+
+	Subdomain notificacoes {
+		type = GENERIC_SUBDOMAIN
+		domainVisionStatement = "Gerencia entrega de avisos e códigos de confirmação por e-mail, SMS e notificações internas."
+	}
+
+	Subdomain operacoesbancarias {
+		type = CORE_DOMAIN
+		domainVisionStatement = "Gerencia contas, saldos, lançamentos, transferências, pagamentos de boletos e limites de movimentação."
+	}
+}
+
+BoundedContext compartilhado {
+	Module compartilhado {
+		Aggregate compartilhado {
+			enum Autorizacao {
+				ADMINISTRADOR, USUARIO
+			}
+		}
+	}
+}

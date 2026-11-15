@@ -1,0 +1,12 @@
+import "../compartilhado/projeto.cml"
+
+ContextMap {
+	contains chavespix, compartilhado
+
+	chavespix Downstream-Upstream compartilhado
+}
+
+BoundedContext chavespix implements chavespix {
+	Module chavespix {
+	}
+}
