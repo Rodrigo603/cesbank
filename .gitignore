@@ -1,0 +1,7 @@
+# Configuração local com credenciais
+.env
+.env.*
+!.env.example
+
+# Arquivos gerados pelo Maven
+target/

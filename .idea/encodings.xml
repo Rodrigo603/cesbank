@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/aplicacao/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-agendamentos/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-cadastro/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-cartoes/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-chavespix/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-compartilhado/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-contestacoes/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-credito/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-documentacaobancaria/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-favoritos/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-identidadeacesso/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-investimentos/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-notificacoes/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dominio-operacoesbancarias/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/infraestrutura/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ui-backend/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ui-frontend/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ui-frontend/src/main/resources" charset="UTF-8" />
+  </component>
+</project>
