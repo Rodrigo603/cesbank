@@ -6,7 +6,10 @@ import { clienteConsultas } from '../../../d5';
 import { AberturaConta } from './AberturaConta';
 import { consultaReferencias } from './abertura-conta.api';
 describe('F5 — abertura', () => {
-  afterEach(() => clienteConsultas.clear());
+  afterEach(() => {
+    clienteConsultas.clear();
+    vi.restoreAllMocks();
+  });
   it('numera telefones e e-mails separadamente ao adicionar e remover contatos', async () => {
     clienteConsultas.setQueryData(consultaReferencias.queryKey, {
       documentosObrigatorios: ['RG'],
@@ -75,7 +78,7 @@ describe('F5 — abertura', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Nome civil')).toBeInTheDocument();
   });
-  it('chega à revisão sem tentar enviar antes dos consentimentos', async () => {
+  it('reutiliza o CPF dos dados pessoais nos documentos sem pedir nova digitação', async () => {
     clienteConsultas.setQueryData(consultaReferencias.queryKey, {
       documentosObrigatorios: ['RG'],
       ocupacoes: [{ codigo: '123', descricao: 'Analista de sistemas' }],
@@ -117,11 +120,46 @@ describe('F5 — abertura', () => {
     await screen.findByText('rg.pdf');
     preencher('Número do documento', '123');
     preencher('Validade do documento', '2030-01-01');
-    preencher('CPF constante no documento', '52998224725');
+    expect(screen.queryByLabelText('CPF constante no documento')).not.toBeInTheDocument();
     await continuar();
     expect(await screen.findByRole('heading', { name: 'Termos e revisão' })).toBeInTheDocument();
     expect(
       screen.queryByText('Revise os campos obrigatórios e os dois consentimentos.'),
     ).not.toBeInTheDocument();
+    for (let i = 0; i < 4; i++) {
+      await userEvent.click(screen.getByRole('button', { name: /^Voltar$/ }));
+    }
+    preencher('CPF sem pontuação', '11144477735');
+    for (let i = 0; i < 4; i++) await continuar();
+    const requisicoes = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(
+        async (_url, opcoes) =>
+          new Response(
+            JSON.stringify(
+              opcoes?.method === 'POST'
+                ? {
+                    identificador: '1',
+                    requisicao: 'teste',
+                    situacao: 'CONTA_CONFIRMADA',
+                    nomeExibido: 'Maria Silva',
+                    conta: 'conta-teste',
+                  }
+                : clienteConsultas.getQueryData(consultaReferencias.queryKey),
+            ),
+            { status: 200 },
+          ),
+      );
+    await userEvent.click(screen.getByLabelText(/Aceito os termos de uso/));
+    await userEvent.click(screen.getByLabelText(/Aceito a política de privacidade/));
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar cadastro para análise' }));
+    expect(await screen.findByText('A criação da sua conta foi confirmada.')).toBeInTheDocument();
+    const envio = requisicoes.mock.calls.find(([, opcoes]) => opcoes?.method === 'POST');
+    expect(envio).toBeDefined();
+    const corpo = JSON.parse(String(envio![1]?.body));
+    expect(corpo.cpf).toBe('11144477735');
+    expect(corpo.documentos).toEqual([
+      expect.objectContaining({ cpf: '11144477735', numero: '123', nomeArquivo: 'rg.pdf' }),
+    ]);
   });
 });
