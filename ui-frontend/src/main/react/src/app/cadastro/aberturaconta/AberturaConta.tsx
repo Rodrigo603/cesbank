@@ -69,7 +69,6 @@ export function AberturaConta() {
       documentos: referencias.documentosObrigatorios.map((tipo) => ({
         tipo,
         numero: '',
-        cpf: '',
         validade: '',
         nomeArquivo: '',
         conteudoBase64: '',
@@ -422,13 +421,6 @@ export function AberturaConta() {
                     <input
                       type="date"
                       {...register(`documentos.${i}.validade`, { required: true })}
-                    />
-                  </label>
-                  <label>
-                    CPF constante no documento
-                    <input
-                      inputMode="numeric"
-                      {...register(`documentos.${i}.cpf`, { required: true, pattern: /^\d{11}$/ })}
                     />
                   </label>
                 </div>

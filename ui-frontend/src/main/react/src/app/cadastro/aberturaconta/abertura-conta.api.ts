@@ -34,7 +34,6 @@ export interface DadosAbertura {
   documentos: {
     tipo: string;
     numero: string;
-    cpf: string;
     validade: string;
     nomeArquivo: string;
     conteudoBase64: string;
@@ -66,6 +65,7 @@ export function enviarCadastro(
       ...dados,
       requisicao,
       nomeSocial: dados.nomeSocial.trim() || null,
+      documentos: dados.documentos.map((documento) => ({ ...documento, cpf: dados.cpf })),
       qualificacao: {
         ...dados.qualificacao,
         renda: {
