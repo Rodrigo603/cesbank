@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
@@ -7,6 +7,52 @@ import { AberturaConta } from './AberturaConta';
 import { consultaReferencias } from './abertura-conta.api';
 describe('F5 — abertura', () => {
   afterEach(() => clienteConsultas.clear());
+  it('numera telefones e e-mails separadamente ao adicionar e remover contatos', async () => {
+    clienteConsultas.setQueryData(consultaReferencias.queryKey, {
+      documentosObrigatorios: ['RG'],
+      ocupacoes: [{ codigo: '123', descricao: 'Analista de sistemas' }],
+      versaoTermos: '2026.1',
+      versaoPrivacidade: '2026.1',
+    });
+    render(
+      <QueryClientProvider client={clienteConsultas}>
+        <MemoryRouter>
+          <AberturaConta />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByLabelText('Nome civil'), { target: { value: 'Maria Silva' } });
+    fireEvent.change(screen.getByLabelText('CPF sem pontuação'), {
+      target: { value: '52998224725' },
+    });
+    fireEvent.change(screen.getByLabelText('Data de nascimento'), {
+      target: { value: '1990-01-01' },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('group', { name: 'Telefone 1' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'E-mail 1' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar telefone' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar e-mail' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar telefone' }));
+    expect(screen.getByRole('group', { name: 'Telefone 3' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'E-mail 2' })).toBeInTheDocument();
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Telefone 2' })).getByRole('button', {
+        name: 'Remover contato',
+      }),
+    );
+    expect(screen.queryByRole('group', { name: 'Telefone 3' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Telefone 2' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'E-mail 2' })).toBeInTheDocument();
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'E-mail 2' })).getByRole('button', {
+        name: 'Remover contato',
+      }),
+    );
+    expect(screen.queryByRole('group', { name: 'E-mail 2' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'E-mail 1' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Telefone 2' })).toBeInTheDocument();
+  });
   it('exibe as cinco etapas e impede avançar sem dados pessoais', async () => {
     clienteConsultas.setQueryData(consultaReferencias.queryKey, {
       documentosObrigatorios: ['RG'],
