@@ -8,5 +8,121 @@ ContextMap {
 
 BoundedContext agendamentos implements agendamentos {
 	Module agendamentos {
+		Aggregate Agendamento {
+			Entity Agendamento {
+				aggregateRoot
+				-AgendamentoIdentificador identificador key
+				String cliente
+				String conta
+				String requisicao
+				String assinatura
+				boolean encerrado
+				-RegraRecorrencia regra
+				def void encerrar();
+				Repository AgendamentoRepository {
+					@Agendamento incluir(@Agendamento agregado);
+					@Agendamento buscarPorIdentificador(@AgendamentoIdentificador identificador);
+					boolean existePorIdentificador(@AgendamentoIdentificador identificador);
+					void alterar(@Agendamento agregado);
+					void excluir(@AgendamentoIdentificador identificador);
+					boolean existePorRequisicao(String requisicao);
+					@Agendamento buscarPorRequisicao(String requisicao);
+					void bloquear(@AgendamentoIdentificador identificador);
+				}
+			}
+			ValueObject AgendamentoIdentificador { String valor }
+			ValueObject RegraRecorrencia {
+				Date inicio
+				-Frequencia frequencia
+				nullable Integer quantidade
+				nullable Date fim
+				boolean diaUtilAnterior
+				def List<Date> datas();
+			}
+			enum Frequencia { AVULSA, DIARIA, SEMANAL, MENSAL }
+			Service ICalendarioBancario { boolean diaUtil(Date data); }
+			Service IClienteAgendamentoConsulta { String clienteAutenticado(); }
+			Service IContaAgendamentoConsulta { void validarContaPropriaAtiva(String cliente, String conta); }
+			ValueObject PedidoAgendamento {
+				String requisicao
+				String conta
+				-TipoPagamento tipo
+				String destino
+				BigDecimal valor
+				Date data
+				-Frequencia frequencia
+				nullable Integer quantidade
+				nullable Date fim
+				boolean diaUtilAnterior
+			}
+			Service AgendamentoServico {
+				@Agendamento buscar(@AgendamentoIdentificador identificador);
+				@Agendamento programar(@PedidoAgendamento pedido, DateTime instante);
+				void alterar(@AgendamentoIdentificador serie, @OcorrenciaExecucaoIdentificador ocorrencia, @DadosPagamento pagamento, Date nominal, DateTime instante);
+				void cancelar(@AgendamentoIdentificador serie, @OcorrenciaExecucaoIdentificador ocorrencia, DateTime instante);
+				void encerrar(@AgendamentoIdentificador identificador, DateTime instante);
+			}
+		}
+		Aggregate OcorrenciaExecucao {
+			Entity OcorrenciaExecucao {
+				aggregateRoot
+				-OcorrenciaExecucaoIdentificador identificador key
+				-AgendamentoIdentificador agendamento
+				int numero
+				String referencia
+				Date nominal
+				Date execucao
+				-DadosPagamento pagamento
+				-SituacaoOcorrencia situacao
+				-List<TentativaExecucao> tentativas
+				DateTime proximaTentativa
+				nullable String transacao
+				boolean avisoConfirmado
+				def void cancelar(Date hoje);
+				def void alterar(@DadosPagamento pagamento, Date nominal, Date ajustada, Date hoje);
+				def void registrar(@ResultadoExecucao resultado, DateTime instante, @PoliticaTentativas politica);
+				def void expirar(DateTime instante);
+				def void confirmarAviso();
+				def void adiarAviso(DateTime instante);
+				Repository OcorrenciaExecucaoRepository {
+					@OcorrenciaExecucao incluir(@OcorrenciaExecucao agregado);
+					@OcorrenciaExecucao buscarPorIdentificador(@OcorrenciaExecucaoIdentificador identificador);
+					boolean existePorIdentificador(@OcorrenciaExecucaoIdentificador identificador);
+					void alterar(@OcorrenciaExecucao agregado);
+					void excluir(@OcorrenciaExecucaoIdentificador identificador);
+					void bloquear(@OcorrenciaExecucaoIdentificador identificador);
+					List<@OcorrenciaExecucaoIdentificador> daSerie(@AgendamentoIdentificador serie);
+					List<@OcorrenciaExecucaoIdentificador> trabalhos(DateTime instante, int limite);
+				}
+			}
+			ValueObject OcorrenciaExecucaoIdentificador { String valor }
+			ValueObject DadosPagamento {
+				-TipoPagamento tipo
+				String destino
+				BigDecimal valor
+			}
+			ValueObject TentativaExecucao { DateTime instante String motivo }
+			ValueObject PoliticaTentativas { int maximo int intervaloMinutos }
+			ValueObject ResultadoExecucao {
+				String resultado
+				String motivo
+				nullable String transacao
+			}
+			enum TipoPagamento { PIX, TRANSFERENCIA, BOLETO }
+			enum SituacaoOcorrencia { PENDENTE, EXECUTADA, FALHADA, CANCELADA }
+			Service OcorrenciaExecucaoServico {
+				@OcorrenciaExecucao buscar(@OcorrenciaExecucaoIdentificador identificador);
+			}
+		}
 	}
 }
+
+// Cada agregado contém somente uma entidade raiz. Tentativa é valor imutável.
+// Date -> LocalDate, DateTime -> Instant. Referências externas não replicam entidades.
+// Repositórios também oferecem bloqueio por identificador e seleção de trabalho vencido.
+// RN001-002: regra e calendário; RN003-004: SPI financeira na aplicação; RN005-008: ocorrência.
+// Avisos não confirmados são reavaliados em 60 segundos, em transação posterior ao pagamento.
+// Edição é permitida até a execução; referências são renovadas após tentativa sem confirmação.
+// FALHADA/CANCELADA conservam a situação ao editar dados, sem reabrir a execução encerrada.
+// AgendamentoAutorizacoes estende as autorizações D5 com programar, alterarOcorrencia, cancelarOcorrencia e encerrar.
+// Consultas do histórico pertencem ao repositório de aplicação (CQRS), não ao repositório de domínio.
