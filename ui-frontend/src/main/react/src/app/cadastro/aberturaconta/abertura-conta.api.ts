@@ -25,7 +25,6 @@ export interface DadosAbertura {
     municipio: string;
     uf: string;
     cep: string;
-    codigoIbge: string;
   };
   contatos: { categoria: string; tipo: string; ddd: string; valor: string; principal: boolean }[];
   qualificacao: {

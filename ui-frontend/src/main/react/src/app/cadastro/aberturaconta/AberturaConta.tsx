@@ -57,7 +57,7 @@ export function AberturaConta() {
       nomeSocial: '',
       cpf: '',
       nascimento: '',
-      endereco: { logradouro: '', bairro: '', municipio: '', uf: '', cep: '', codigoIbge: '' },
+      endereco: { logradouro: '', bairro: '', municipio: '', uf: '', cep: '' },
       contatos: [
         { categoria: 'TELEFONE', tipo: 'MOVEL', ddd: '', valor: '', principal: true },
         { categoria: 'EMAIL', tipo: 'EMAIL', ddd: '', valor: '', principal: true },
@@ -191,24 +191,15 @@ export function AberturaConta() {
         )}
         {etapa === 1 && (
           <>
-            <div className={estilos['grade']}>
-              <label>
-                CEP
-                <input
-                  inputMode="numeric"
-                  {...register('endereco.cep', { required: true, pattern: /^\d{8}$/ })}
-                />
-              </label>
-              <label>
-                Código IBGE do município
-                <input
-                  inputMode="numeric"
-                  {...register('endereco.codigoIbge', { required: true, pattern: /^\d{7}$/ })}
-                />
-              </label>
-            </div>
             <label>
-              Logradouro
+              CEP
+              <input
+                inputMode="numeric"
+                {...register('endereco.cep', { required: true, pattern: /^\d{8}$/ })}
+              />
+            </label>
+            <label>
+              Rua
               <input {...register('endereco.logradouro', { required: true })} />
             </label>
             <div className={estilos['grade']}>
