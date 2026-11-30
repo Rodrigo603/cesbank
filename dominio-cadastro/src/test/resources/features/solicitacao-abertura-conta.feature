@@ -71,10 +71,10 @@ Funcionalidade: F5 — Abertura de conta
   Cenário: Solicitar conta após aprovação
     Dado todos os dados foram validados pelos provedores
     Quando o cadastro é aprovado
-    Então a abertura recebe cliente e referência idempotente sem criar mecanismo bancário
+    Então a solicitação aprovada aguarda a confirmação da criação de conta
 
   @F5 @RN012
   Cenário: Encaminhar qualificação para limites iniciais
     Dado a qualificação tem renda mensal de "3000.00"
     Quando o cadastro é aprovado
-    Então a integração recebe a qualificação para definir limites iniciais
+    Então a solicitação preserva a qualificação para definir limites iniciais
