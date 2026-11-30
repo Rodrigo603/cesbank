@@ -225,7 +225,12 @@ export function AberturaConta() {
             {contatos.fields.map((c, i) => (
               <fieldset className={estilos['contato']} key={c.id}>
                 <legend>
-                  {c.categoria === 'EMAIL' ? 'E-mail' : 'Telefone'} {i + 1}
+                  {c.categoria === 'EMAIL' ? 'E-mail' : 'Telefone'}{' '}
+                  {
+                    contatos.fields
+                      .slice(0, i + 1)
+                      .filter((contato) => contato.categoria === c.categoria).length
+                  }
                 </legend>
                 {c.categoria === 'TELEFONE' && (
                   <div className={estilos['grade']}>
