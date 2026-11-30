@@ -1,0 +1,148 @@
+.tela {
+  max-width: 940px;
+  margin: 36px auto;
+  padding: 24px;
+  color: #26313c;
+  background: #f5f6f8;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.tela h1 {
+  font-size: 26px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+.tela h2 {
+  font-size: 18px;
+  margin-bottom: 20px;
+}
+.cartao {
+  background: #fff;
+  border: 1px solid #e4e7eb;
+  border-radius: 8px;
+  padding: 28px;
+}
+.etapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  margin-bottom: 24px;
+}
+.etapas li {
+  border-radius: 20px;
+  padding: 8px 12px;
+  background: #e9edf1;
+  color: #56616b;
+}
+.etapas [aria-current='step'] {
+  background: #ffeadc;
+  color: #ad4606;
+  font-weight: 700;
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.tela label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.tela input,
+.tela select {
+  width: 100%;
+  border: 1px solid #ccd1d8;
+  border-radius: 5px;
+  padding: 9px 10px;
+  background: #fff;
+  color: #26313c;
+  font-weight: 400;
+}
+.tela input[type='checkbox'],
+.tela input[type='radio'] {
+  width: auto;
+}
+.tela :focus-visible {
+  outline: 3px solid #e98e4d;
+  outline-offset: 3px;
+}
+.tela button {
+  border: 0;
+  border-radius: 5px;
+  padding: 10px 16px;
+  background: #b94b08;
+  color: #fff;
+  font-weight: 600;
+}
+.tela button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 24px;
+}
+.tela button.secundario {
+  color: #394552;
+  background: #edf0f3;
+}
+.erro {
+  padding: 12px;
+  color: #a92727;
+  background: #fff0ef;
+  border: 1px solid #f3cccc;
+  border-radius: 5px;
+}
+.sucesso {
+  padding: 12px;
+  color: #246b4a;
+  background: #edf8f1;
+  border-radius: 5px;
+}
+.contato {
+  border: 1px solid #e4e7eb;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.tela dl {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px 16px;
+}
+.tela dd {
+  overflow-wrap: anywhere;
+}
+.tela fieldset {
+  margin: 12px 0 20px;
+}
+.tela legend {
+  font-size: 16px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .tela {
+    margin: 12px;
+    padding: 16px;
+  }
+  .cartao {
+    padding: 18px;
+  }
+  .grade {
+    grid-template-columns: 1fr;
+  }
+  .etapas li {
+    font-size: 12px;
+  }
+  .tela dl {
+    grid-template-columns: 1fr;
+  }
+}
