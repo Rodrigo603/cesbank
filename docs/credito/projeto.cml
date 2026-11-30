@@ -1,12 +1,157 @@
 import "../compartilhado/projeto.cml"
-
 ContextMap {
-	contains credito, compartilhado
-
-	credito Downstream-Upstream compartilhado
+ contains credito, compartilhado
+ credito Downstream-Upstream compartilhado
 }
-
 BoundedContext credito implements credito {
-	Module credito {
-	}
+ Module credito {
+  Aggregate PropostaCredito {
+   Entity PropostaCredito {
+    aggregateRoot
+    -PropostaCreditoIdentificador identificador key
+String cliente
+-CondicoesEmprestimo condicoes
+-PoliticaCredito politica
+DateTime expiraEm
+String situacao
+nullable -DecisaoCredito decisao
+nullable String contrato
+def void validarContratacao(DateTime instante);
+def void analisar(BigDecimal rendaMensal, BigDecimal parcelasAtivas, BigDecimal mediaMovimentacao, boolean restricao, DateTime instante);
+def void validarElegibilidade(BigDecimal renda, BigDecimal parcelasAtivas, BigDecimal movimentacao, boolean restricao);
+def void validarConta(boolean titular, boolean mesmaInstituicao, boolean ativa);
+def void vincularContrato(String identificador, DateTime instante);
+    Repository PropostaCreditoRepository {
+     @PropostaCredito incluir(@PropostaCredito agregado);
+     @PropostaCredito buscarPorIdentificador(@PropostaCreditoIdentificador identificador);
+     boolean existePorIdentificador(@PropostaCreditoIdentificador identificador);
+     void alterar(@PropostaCredito agregado);
+     void excluir(@PropostaCreditoIdentificador identificador);
+    }
+   }
+   ValueObject PropostaCreditoIdentificador { String valor }
+   ValueObject ValorMonetario {
+BigDecimal valor
+   }
+   ValueObject CondicoesEmprestimo {
+BigDecimal valor
+int meses
+BigDecimal jurosMensais
+Date contratacao
+Date primeiroVencimento
+BigDecimal tarifa
+BigDecimal aliquotaFixa
+BigDecimal aliquotaDiaria
+int tetoDiasTributo
+def BigDecimal valorLiquido();
+   }
+   ValueObject PoliticaCredito {
+BigDecimal valorMinimo
+BigDecimal valorMaximo
+int mesesMinimos
+int mesesMaximos
+BigDecimal jurosMensais
+BigDecimal comprometimentoMaximo
+int validadeMinutos
+int carenciaDias
+BigDecimal tarifa
+BigDecimal aliquotaFixa
+BigDecimal aliquotaDiaria
+int tetoDiasTributo
+BigDecimal multa
+BigDecimal moraMensal
+   }
+   ValueObject DecisaoCredito {
+String resultado
+String motivo
+DateTime instante
+   }
+   ValueObject CustoEfetivoTotal {
+BigDecimal mensal
+BigDecimal anual
+   }
+   Service CalculoPrice { BigDecimal prestacao(BigDecimal valor, BigDecimal juros, int meses); }
+   Service TributoCredito { BigDecimal calcular(@CondicoesEmprestimo condicoes); }
+   Service IParametrosCredito { @PoliticaCredito vigente(String cliente); }
+   ValueObject Dados {
+    BigDecimal rendaMensal
+    BigDecimal mediaMovimentacao
+    List<String> restricoes
+   }
+   Service IDadosAnaliseCredito { @Dados consultar(String cliente); }
+   Service PropostaCreditoServico {
+    @PropostaCredito buscar(@PropostaCreditoIdentificador identificador);
+   }
+  }
+  Aggregate ContratoEmprestimo {
+   Entity ContratoEmprestimo {
+    aggregateRoot
+    -ContratoEmprestimoIdentificador identificador key
+String cliente
+String proposta
+String conta
+-CondicoesEmprestimo condicoes
+-List<ParcelaEmprestimo> parcelas
+-List<HistoricoContrato> historico
+-SituacaoContrato situacao
+BigDecimal multa
+BigDecimal moraMensal
+Collection<String> comandosProcessados
+BigDecimal amortizadoAntecipadamente
+Date dataUltimaAmortizacao
+def void ativar(String operacao, DateTime instante);
+def void registrarCobranca(int numero, String resultado, String operacao, DateTime instante);
+def @QuitacaoAntecipada simularQuitacao(@ModalidadeQuitacao modalidade, BigDecimal valor, Date data);
+def void quitar(@QuitacaoAntecipada quitacao, String comando, DateTime instante);
+def void cancelar(String motivo, DateTime instante);
+    Repository ContratoEmprestimoRepository {
+     @ContratoEmprestimo incluir(@ContratoEmprestimo agregado);
+     @ContratoEmprestimo buscarPorIdentificador(@ContratoEmprestimoIdentificador identificador);
+     boolean existePorIdentificador(@ContratoEmprestimoIdentificador identificador);
+     void alterar(@ContratoEmprestimo agregado);
+     void excluir(@ContratoEmprestimoIdentificador identificador);
+    }
+   }
+   ValueObject ContratoEmprestimoIdentificador { String valor }
+   ValueObject ParcelaEmprestimo {
+int numero
+Date vencimento
+BigDecimal valor
+BigDecimal juros
+BigDecimal amortizacao
+-SituacaoParcela situacao
+nullable String operacao
+   }
+   ValueObject HistoricoContrato {
+-SituacaoContrato situacao
+String motivo
+DateTime instante
+   }
+   ValueObject QuitacaoAntecipada {
+-ModalidadeQuitacao modalidade
+BigDecimal principal
+BigDecimal encargos
+BigDecimal descontoJuros
+BigDecimal valorPagar
+Date data
+   }
+   enum SituacaoContrato { EM_ANALISE, APROVADO, RECUSADO, ATIVO, EM_ATRASO, LIQUIDADO, CANCELADO }
+   enum SituacaoParcela { PENDENTE, EM_ATRASO, PAGA, ANTECIPADA }
+   enum ModalidadeQuitacao { TOTAL, REDUZIR_PARCELA, REDUZIR_PRAZO }
+   Service ContratoEmprestimoServico {
+    @ContratoEmprestimo buscar(@ContratoEmprestimoIdentificador identificador);
+   }
+  }
+ }
 }
+// Contas, saldo, limites operacionais e lançamentos são dependências externas por interfaces.
+
+// Date -> LocalDate; DateTime -> Instant. Taxas exatas normalizadas; valores monetários em BRL com duas casas.
+// RN001-007: PropostaCredito protege validade, faixas e análise; CalculoPrice, CustoEfetivoTotal e TributoCredito são determinísticos.
+// RN008-009: contratação revalida titularidade/margem e somente ativa após confirmação financeira; gera cronograma completo.
+// RN010-012: ContratoEmprestimo encapsula atraso, multa/mora, quitação e histórico. Parcela é valor, alterado somente pela raiz.
+// Quitação parcial guarda amortizadoAntecipadamente e dataUltimaAmortizacao e recalcula somente as parcelas pendentes.
+// Aplicação coordena as SPIs IClienteCreditoConsulta e IOperacoesContaIntegracao; não há entidade Conta ou Lancamento neste modelo.
+
+// ContratoEmprestimo.comprometimentoMensal soma a maior prestação pendente de cada contrato ativo fornecido.
+// CondicoesEmprestimo.valorLiquido calcula o valor a liberar já descontados tarifa e tributo.

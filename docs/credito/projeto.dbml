@@ -1,0 +1,95 @@
+// Persistência exclusiva de F9. Entidades JPA separadas do domínio; listas em tabelas próprias com índice.
+
+Table PCE_PROPOSTA {
+ PCE_ID bigint [pk, increment]
+ PCE_VERSAO bigint [not null]
+ PCE_CLIENTE text [not null]
+ PCE_CONDICOES_VALOR decimal(17,2) [not null]
+ PCE_CONDICOES_MESES integer [not null]
+ PCE_CONDICOES_JUROSMENSAIS decimal(20,10) [not null]
+ PCE_CONDICOES_CONTRATACAO date [not null]
+ PCE_CONDICOES_PRIMEIROVENCIMENTO date [not null]
+ PCE_CONDICOES_TARIFA decimal(17,2) [not null]
+ PCE_CONDICOES_ALIQUOTAFIXA decimal(20,10) [not null]
+ PCE_CONDICOES_ALIQUOTADIARIA decimal(20,10) [not null]
+ PCE_CONDICOES_TETODIASTRIBUTO integer [not null]
+ PCE_POLITICA_VALORMINIMO decimal(17,2) [not null]
+ PCE_POLITICA_VALORMAXIMO decimal(17,2) [not null]
+ PCE_POLITICA_MESESMINIMOS integer [not null]
+ PCE_POLITICA_MESESMAXIMOS integer [not null]
+ PCE_POLITICA_JUROSMENSAIS decimal(20,10) [not null]
+ PCE_POLITICA_COMPROMETIMENTOMAXIMO decimal(20,10) [not null]
+ PCE_POLITICA_VALIDADEMINUTOS integer [not null]
+ PCE_POLITICA_CARENCIADIAS integer [not null]
+ PCE_POLITICA_TARIFA decimal(17,2) [not null]
+ PCE_POLITICA_ALIQUOTAFIXA decimal(20,10) [not null]
+ PCE_POLITICA_ALIQUOTADIARIA decimal(20,10) [not null]
+ PCE_POLITICA_TETODIASTRIBUTO integer [not null]
+ PCE_POLITICA_MULTA decimal(20,10) [not null]
+ PCE_POLITICA_MORAMENSAL decimal(20,10) [not null]
+ PCE_EXPIRAEM timestamptz [not null]
+ PCE_SITUACAO text [not null]
+ PCE_DECISAO_RESULTADO text
+ PCE_DECISAO_MOTIVO text
+ PCE_DECISAO_INSTANTE timestamptz
+ PCE_CONTRATO text
+}
+
+Table CEM_CONTRATO {
+ CEM_ID bigint [pk, increment]
+ CEM_VERSAO bigint [not null]
+ CEM_CLIENTE text [not null]
+ PCE_ID bigint [not null, unique, ref: > PCE_PROPOSTA.PCE_ID]
+ CEM_CONTA text [not null]
+ CEM_CONDICOES_VALOR decimal(17,2) [not null]
+ CEM_CONDICOES_MESES integer [not null]
+ CEM_CONDICOES_JUROSMENSAIS decimal(20,10) [not null]
+ CEM_CONDICOES_CONTRATACAO date [not null]
+ CEM_CONDICOES_PRIMEIROVENCIMENTO date [not null]
+ CEM_CONDICOES_TARIFA decimal(17,2) [not null]
+ CEM_CONDICOES_ALIQUOTAFIXA decimal(20,10) [not null]
+ CEM_CONDICOES_ALIQUOTADIARIA decimal(20,10) [not null]
+ CEM_CONDICOES_TETODIASTRIBUTO integer [not null]
+ CEM_SITUACAO text [not null]
+ CEM_MULTA decimal(20,10) [not null]
+ CEM_MORAMENSAL decimal(20,10) [not null]
+ CEM_AMORTIZADOANTECIPADAMENTE decimal(17,2) [not null]
+ CEM_DATAULTIMAAMORTIZACAO date [not null]
+ CEM_VALOR decimal(17,2) [not null]
+ CEM_SALDOPRINCIPAL decimal(17,2) [not null]
+ CEM_PROXIMOVENCIMENTO date
+}
+
+Table CEP_PARCELA {
+ CEM_ID bigint [not null, ref: > CEM_CONTRATO.CEM_ID]
+ CEP_INDICE integer [not null]
+ CEP_NUMERO integer [not null]
+ CEP_VENCIMENTO date [not null]
+ CEP_VALOR decimal(17,2) [not null]
+ CEP_JUROS decimal(17,2) [not null]
+ CEP_AMORTIZACAO decimal(17,2) [not null]
+ CEP_SITUACAO varchar(255) [not null]
+ CEP_OPERACAO text
+ Indexes {
+  (CEM_ID, CEP_INDICE) [pk]
+ }
+}
+
+Table CEH_HISTORICO {
+ CEM_ID bigint [not null, ref: > CEM_CONTRATO.CEM_ID]
+ CEH_INDICE integer [not null]
+ CEH_SITUACAO varchar(255) [not null]
+ CEH_MOTIVO text [not null]
+ CEH_INSTANTE timestamptz [not null]
+ Indexes {
+  (CEM_ID, CEH_INDICE) [pk]
+ }
+}
+
+Table CEC_COMANDO {
+ CEM_ID bigint [not null, ref: > CEM_CONTRATO.CEM_ID]
+ CEC_COMANDO varchar(255) [not null]
+ Indexes {
+  (CEM_ID, CEC_COMANDO) [pk]
+ }
+}
