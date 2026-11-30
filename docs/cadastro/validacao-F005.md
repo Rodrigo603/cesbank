@@ -75,6 +75,10 @@ Ausência de adaptador é respondida com 503 e `IntegracaoPendente`. O frontend 
 
 ## Verificação e reprodução
 
+Na revisão da tela solicitada pelo usuário, “Logradouro” passou a “Rua” e o campo Código IBGE foi removido do formulário e do JSON enviado. O contrato consumidor `codigoIbgePara(cep, municipio, uf)` fornece o código internamente antes de construir `Endereco`. A fonte cadastral deve entregar essa consulta; nenhuma implementação real de município/CEP foi criada. Antes da alteração, o teste de tela falhou por encontrar o campo removido e o teste HTTP falhou ao receber endereço sem código. Depois, os testes conferem avanço sem o campo e persistência do código obtido da referência mockada.
+
+Esta revisão passou na suíte Java completa, nos 17 testes frontend, no TypeScript, no build e no validador CML. O navegador percorreu as cinco etapas até a confirmação simulada e verificou que o JSON não contém `codigoIbge`, preservando a rua informada. Foram alterados somente dez arquivos já aprovados de F5, sem mudanças compartilhadas ou em F9.
+
 Resultado final: 33 testes Java de F5 aprovados (25 de domínio, incluindo 13 cenários BDD; 3 de aplicação; 3 de persistência; 2 HTTP). Os testes HTTP incluem envio completo do cadastro e desserialização dos valores, datas e anexos. No frontend, 2 testes próprios de F5 passaram; a suíte conjunta teve 17 testes aprovados, incluindo os preexistentes. TypeScript e build de produção passaram.
 
 Executar com JDK 25 e Maven, na raiz, `mvn -pl ui-backend -am test`. No ambiente desta entrega foi usado o repositório Maven de apoio `../tmp/m2` e o agente Mockito 5.23.0 via `-DargLine=-javaagent:<caminho-absoluto-do-jar>`. Isso evita o bloqueio de autoanexação no Windows sem mudar configurações do projeto.
