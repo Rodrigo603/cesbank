@@ -1,0 +1,190 @@
+.tela {
+  max-width: 1100px;
+  margin: 32px auto;
+  padding: 28px;
+  color: #26313c;
+  background: #f5f6f8;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.tela h1 {
+  font-size: 26px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.tela h2 {
+  font-size: 18px;
+  margin: 0 0 18px;
+}
+.tela h3 {
+  font-size: 15px;
+}
+.navegacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 18px 0 24px;
+}
+.navegacao a {
+  color: #a3480b;
+}
+.grade {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 22px;
+  margin-bottom: 22px;
+}
+.cartao {
+  border: 1px solid #e3e7eb;
+  border-radius: 7px;
+  padding: 24px;
+  background: #fff;
+  margin-bottom: 20px;
+}
+.tela label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.tela input,
+.tela select {
+  border: 1px solid #ccd1d8;
+  border-radius: 5px;
+  padding: 10px;
+  width: 100%;
+  font-weight: 400;
+  background: #fff;
+  color: #26313c;
+}
+.tela input[type='checkbox'] {
+  width: auto;
+}
+.tela button {
+  background: #b94b08;
+  color: white;
+  font-weight: 600;
+  border: 0;
+  padding: 10px 16px;
+  border-radius: 5px;
+}
+.tela button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.tela :focus-visible {
+  outline: 3px solid #e98e4d;
+  outline-offset: 3px;
+}
+.tela button.secundario {
+  background: #edf0f3;
+  color: #35414d;
+}
+.acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 20px;
+}
+.tela dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+  margin: 0;
+}
+.tela dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.destaque {
+  font-size: 25px;
+  font-weight: 700;
+}
+.aviso,
+.erro,
+.sucesso {
+  padding: 12px 14px;
+  border-radius: 5px;
+  margin: 16px 0;
+}
+.aviso {
+  background: #fff1e7;
+  color: #8d490e;
+}
+.erro {
+  background: #fff0ef;
+  color: #a72a2a;
+  border: 1px solid #f3cdcd;
+}
+.sucesso {
+  background: #edf8f1;
+  color: #246b4a;
+}
+.rolagem {
+  overflow-x: auto;
+}
+.tela table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tela th,
+.tela td {
+  padding: 11px 10px;
+  text-align: left;
+  border-bottom: 1px solid #e7ebee;
+  white-space: nowrap;
+}
+.tela th {
+  background: #f5f6f8;
+  font-size: 12px;
+}
+.estado {
+  border-radius: 12px;
+  padding: 4px 10px;
+  display: inline-block;
+  background: #f1f3f5;
+  font-size: 12px;
+}
+.fundoModal {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #18222b88;
+  padding: 20px;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+}
+.modal {
+  width: min(100%, 560px);
+  max-height: 90vh;
+  overflow: auto;
+  background: #fff;
+  border-radius: 8px;
+  padding: 28px;
+  box-shadow: 0 10px 40px #1113;
+}
+@media (max-width: 700px) {
+  .tela {
+    padding: 16px;
+    margin: 12px;
+  }
+  .grade {
+    grid-template-columns: 1fr;
+  }
+  .cartao {
+    padding: 18px;
+  }
+  .tela dl {
+    gap: 8px;
+  }
+  .tela th,
+  .tela td {
+    padding: 9px;
+  }
+}
