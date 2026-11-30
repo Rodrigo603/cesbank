@@ -1,0 +1,183 @@
+package br.com.cesbank.cesbank.aplicacao.credito.contratoemprestimo;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import br.com.cesbank.cesbank.aplicacao.credito.contratoemprestimo.spi.*;
+import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.spi.*;
+import br.com.cesbank.cesbank.dominio.credito.propostacredito.*;
+import br.com.cesbank.cesbank.dominio.credito.propostacredito.spi.*;
+import java.math.*;
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+public class ContratoEmprestimoAplicacaoServicoTest {
+  @Test
+  void contrataEmContaConjuntaPropriaSemDuplicarLiberacao() {
+    var rp = mock(IPropostaCreditoRepositorio.class);
+    var rc = mock(IContratoEmprestimoRepositorio.class);
+    var op = mock(IOperacoesContaIntegracao.class);
+    var identidade = mock(IClienteCreditoConsulta.class);
+    when(identidade.clienteAutenticado()).thenReturn("1");
+    var instante = Instant.parse("2026-11-29T12:00:00Z");
+    var politica =
+        new PoliticaCredito(
+            new BigDecimal("100.00"),
+            new BigDecimal("50000.00"),
+            3,
+            48,
+            new BigDecimal("0.01"),
+            new BigDecimal("0.30"),
+            30,
+            30,
+            new BigDecimal("20.00"),
+            new BigDecimal("0.0038"),
+            new BigDecimal("0.000082"),
+            365,
+            new BigDecimal("0.02"),
+            new BigDecimal("0.01"));
+    var id = new PropostaCreditoIdentificador("1");
+    var p =
+        new PropostaCredito(
+            Optional.of(id),
+            "1",
+            politica.condicoes(
+                new BigDecimal("1000.00"),
+                12,
+                LocalDate.of(2026, 11, 29),
+                LocalDate.of(2026, 12, 29)),
+            politica,
+            instante.plusSeconds(1800),
+            "SIMULADA",
+            Optional.empty(),
+            Optional.empty());
+    p.analisar(
+        new BigDecimal("10000.00"), BigDecimal.ZERO, new BigDecimal("9000.00"), false, instante);
+    when(rp.buscarPorIdentificador(id)).thenReturn(p);
+    when(op.consultarConta("conta1"))
+        .thenReturn(new IOperacoesContaIntegracao.Conta("conta1", Set.of("1", "2"), true, true));
+    when(op.creditar(anyString(), any(), anyString()))
+        .thenReturn(new IOperacoesContaIntegracao.Resultado("EFETIVADO", "credito-1"));
+    when(rc.incluir(any()))
+        .thenAnswer(
+            invocacao -> {
+              br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.ContratoEmprestimo c =
+                  invocacao.getArgument(0);
+              return new br.com.cesbank.cesbank.dominio.credito.contratoemprestimo
+                  .ContratoEmprestimo(
+                  Optional.of(
+                      new br.com.cesbank.cesbank.dominio.credito.contratoemprestimo
+                          .ContratoEmprestimoIdentificador("1")),
+                  c.getCliente(),
+                  c.getProposta(),
+                  c.getConta(),
+                  c.getCondicoes(),
+                  c.getParcelas(),
+                  c.getHistorico(),
+                  c.getSituacao(),
+                  c.getMulta(),
+                  c.getMoraMensal(),
+                  c.getComandosProcessados(),
+                  c.getAmortizadoAntecipadamente(),
+                  c.getDataUltimaAmortizacao());
+            });
+    var servico = new ContratoEmprestimoAplicacaoServico(rp, rc, op, identidade, dados());
+    var contratado = servico.contratar(id, "conta1", new BigDecimal("1000.00"), instante);
+    assertEquals(
+        br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.SituacaoContrato.ATIVO,
+        contratado.getSituacao());
+    assertEquals("CONTRATADA", p.getSituacao());
+    when(rc.existePorProposta("1")).thenReturn(true);
+    when(rc.buscarPorProposta("1")).thenReturn(contratado);
+    assertSame(contratado, servico.contratar(id, "conta1", new BigDecimal("1000.00"), instante));
+    verify(op, times(1)).creditar("conta1", p.getCondicoes().valorLiquido(), "emprestimo:1");
+  }
+
+  @Test
+  void valorDeQuitacaoDesatualizadoNaoGeraDebito() {
+    var rc = mock(IContratoEmprestimoRepositorio.class);
+    var rp = mock(IPropostaCreditoRepositorio.class);
+    var op = mock(IOperacoesContaIntegracao.class);
+    var identidade = mock(IClienteCreditoConsulta.class);
+    when(identidade.clienteAutenticado()).thenReturn("1");
+    var c = CobrancaParcelasServicoTest.contrato();
+    when(rc.buscarPorIdentificador(any())).thenReturn(c);
+    var s = new ContratoEmprestimoAplicacaoServico(rp, rc, op, identidade, dados());
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            s.quitar(
+                new br.com.cesbank.cesbank.dominio.credito.contratoemprestimo
+                    .ContratoEmprestimoIdentificador("1"),
+                br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.ModalidadeQuitacao.TOTAL,
+                BigDecimal.ZERO,
+                "562397fe-a75b-443a-85c7-d1657d10bc70",
+                new BigDecimal("0.01"),
+                Instant.parse("2026-11-29T12:00:00Z")));
+    verifyNoInteractions(op);
+  }
+
+  private static IDadosAnaliseCredito dados() {
+    var d = mock(IDadosAnaliseCredito.class);
+    when(d.consultar(anyString()))
+        .thenReturn(
+            new IDadosAnaliseCredito.Dados(
+                new BigDecimal("10000.00"), new BigDecimal("9000.00"), List.of()));
+    return d;
+  }
+
+  @Test
+  void contaDeTerceiroNaoRecebeCredito() {
+    var rp = mock(IPropostaCreditoRepositorio.class);
+    var rc = mock(IContratoEmprestimoRepositorio.class);
+    var op = mock(IOperacoesContaIntegracao.class);
+    var identidade = mock(IClienteCreditoConsulta.class);
+    when(identidade.clienteAutenticado()).thenReturn("1");
+    var p = mock(PropostaCredito.class);
+    var id = new PropostaCreditoIdentificador("1");
+    when(p.getCliente()).thenReturn("1");
+    when(p.getIdentificador()).thenReturn(Optional.of(id));
+    when(p.getCondicoes())
+        .thenReturn(
+            new CondicoesEmprestimo(
+                new BigDecimal("1000.00"),
+                12,
+                new BigDecimal("0.01"),
+                LocalDate.of(2026, 11, 29),
+                LocalDate.of(2026, 12, 29),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                365));
+    when(rp.buscarPorIdentificador(id)).thenReturn(p);
+    when(op.consultarConta("terceiro"))
+        .thenReturn(new IOperacoesContaIntegracao.Conta("terceiro", Set.of("2"), true, true));
+    doThrow(new IllegalArgumentException("Titularidade")).when(p).validarConta(false, true, true);
+    var s = new ContratoEmprestimoAplicacaoServico(rp, rc, op, identidade, dados());
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            s.contratar(
+                id, "terceiro", new BigDecimal("1000.00"), Instant.parse("2026-11-29T12:00:00Z")));
+    verify(op, never()).creditar(anyString(), any(), anyString());
+  }
+
+  @Test
+  void propostaDeOutroClienteNaoPodeSerConsultada() {
+    var rp = mock(IPropostaCreditoRepositorio.class);
+    var identidade = mock(IClienteCreditoConsulta.class);
+    when(identidade.clienteAutenticado()).thenReturn("1");
+    var p = mock(PropostaCredito.class);
+    var id = new PropostaCreditoIdentificador("1");
+    when(p.getCliente()).thenReturn("2");
+    when(rp.buscarPorIdentificador(id)).thenReturn(p);
+    var op = mock(IOperacoesContaIntegracao.class);
+    var s =
+        new ContratoEmprestimoAplicacaoServico(
+            rp, mock(IContratoEmprestimoRepositorio.class), op, identidade, dados());
+    assertThrows(
+        SecurityException.class, () -> s.contratar(id, "conta", BigDecimal.ONE, Instant.EPOCH));
+    verifyNoInteractions(op);
+  }
+}
