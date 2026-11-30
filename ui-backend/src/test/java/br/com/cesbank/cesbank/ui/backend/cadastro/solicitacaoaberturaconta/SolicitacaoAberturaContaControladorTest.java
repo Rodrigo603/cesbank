@@ -5,12 +5,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class SolicitacaoAberturaContaControladorTest {
-  @Test
-  void recebeCadastroSemCodigoIbgeEConsultaReferenciaAntesDeConfirmar() throws Exception {
+  @ParameterizedTest
+  @ValueSource(strings = {"52998224725", "11144477735"})
+  void recebeCadastroSemCodigoIbgeEConsultaReferenciaAntesDeConfirmar(String cpf) throws Exception {
     var clientes = mock(br.com.cesbank.cesbank.dominio.cadastro.cliente.ClienteServico.class);
     var solicitacoes =
         mock(
@@ -110,14 +113,26 @@ class SolicitacaoAberturaContaControladorTest {
                 .content(
                     """
                     {"requisicao":"2e3ee20c-24d9-4000-8000-a2b6dd85cc1d","cpf":"52998224725","nomeCivil":"Maria Silva","nomeSocial":"Lua Silva","nascimento":"1990-01-01","endereco":{"logradouro":"Rua A","bairro":"Centro","municipio":"Recife","uf":"PE","cep":"50000000"},"contatos":[{"categoria":"TELEFONE","tipo":"MOVEL","ddd":"81","valor":"999998888","principal":true},{"categoria":"EMAIL","tipo":"EMAIL","ddd":"","valor":"maria@example.com","principal":true}],"qualificacao":{"ocupacao":"123","renda":{"valor":"3000.00","periodicidade":"MENSAL","referencia":"2026-11-01","descricao":null}},"documentos":[{"tipo":"RG","numero":"123","cpf":"52998224725","validade":"2030-01-01","nomeArquivo":"rg.pdf","conteudoBase64":"ZG9jdW1lbnRv"}],"aceitouTermos":true,"aceitouPrivacidade":true,"versaoTermos":"2026.1","versaoPrivacidade":"2026.1","tipoConta":"CONTA_POUPANCA","subtipoConta":"INDIVIDUAL"}
-                    """))
+                    """
+                        .replace("52998224725", cpf)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.situacao").value("CONTA_CONFIRMADA"))
         .andExpect(jsonPath("$.nomeExibido").value("Lua Silva"))
         .andExpect(jsonPath("$.conta").value("conta1"));
     verify(refs).codigoIbgePara("50000000", "Recife", "PE");
     verify(clientes)
-        .incluir(argThat(cliente -> cliente.getEndereco().codigoIbge().equals("2611606")));
+        .incluir(
+            argThat(
+                cliente ->
+                    cliente.getEndereco().codigoIbge().equals("2611606")
+                        && cliente.getEndereco().logradouro().equals("Rua A")
+                        && cliente.getCpf().toString().equals(cpf)));
+    verify(solicitacoes)
+        .incluir(
+            argThat(
+                solicitacao ->
+                    solicitacao.getDocumentos().stream()
+                        .allMatch(documento -> documento.cpf().equals(cpf))));
   }
 
   @SuppressWarnings("unchecked")

@@ -19,6 +19,15 @@ public class SolicitacaoAberturaContaStepDefinitions {
   private final IReferenciasCadastrais refs = mock(IReferenciasCadastrais.class);
   private final IValidacaoCadastral validacao = mock(IValidacaoCadastral.class);
 
+  @Entao("a validação do anexo usa o CPF cadastral {string}")
+  public void verificarCpfDoAnexo(String cpf) {
+    assertEquals(cpf, cliente.getCpf().toString());
+    var documento = solicitacao.getDocumentos().getFirst();
+    assertEquals(cpf, documento.cpf());
+    assertFalse(documento.conteudoBase64().isEmpty());
+    verify(validacao).documentoCompativel(documento, cliente.getCpf());
+  }
+
   void preparar(String texto) {
     dado = texto;
     when(refs.vigentes())
