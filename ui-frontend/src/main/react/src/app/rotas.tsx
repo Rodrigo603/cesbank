@@ -11,6 +11,17 @@ export const rotas = [
     ErrorBoundary: ErroRota,
     children: [
       {
+        path: 'cadastro/solicitacao-abertura-conta/inclusao',
+        lazy: async () => {
+          const pagina = await import('./cadastro/aberturaconta/AberturaConta');
+          return {
+            Component: pagina.AberturaConta,
+            loader: pagina.loader,
+            ErrorBoundary: pagina.ErroAberturaConta,
+          };
+        },
+      },
+      {
         path: 'login',
         lazy: async () => ({ Component: (await import('./login/Login')).Login }),
       },
@@ -21,6 +32,27 @@ export const rotas = [
         ErrorBoundary: ErroRota,
         loader: exigirAutenticacao,
         children: [
+          {
+            path: 'credito/proposta-credito/inclusao',
+            lazy: async () => {
+              const pagina = await import('./credito/emprestimo/SimulacaoEmprestimo');
+              return { Component: pagina.SimulacaoEmprestimo, loader: pagina.loader };
+            },
+          },
+          {
+            path: 'credito/contrato-emprestimo/pesquisa',
+            lazy: async () => {
+              const pagina = await import('./credito/emprestimo/ContratosEmprestimo');
+              return { Component: pagina.ContratosEmprestimo, loader: pagina.loader };
+            },
+          },
+          {
+            path: 'credito/contrato-emprestimo/:identificador/visualizacao',
+            lazy: async () => {
+              const pagina = await import('./credito/emprestimo/DetalheContratoEmprestimo');
+              return { Component: pagina.DetalheContratoEmprestimo, loader: pagina.loader };
+            },
+          },
           { index: true, element: <Navigate to="/inicio" replace /> },
           {
             path: 'inicio',
