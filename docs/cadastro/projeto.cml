@@ -1,12 +1,162 @@
 import "../compartilhado/projeto.cml"
-
 ContextMap {
-	contains cadastro, compartilhado
-
-	cadastro Downstream-Upstream compartilhado
+ contains cadastro, compartilhado
+ cadastro Downstream-Upstream compartilhado
 }
-
 BoundedContext cadastro implements cadastro {
-	Module cadastro {
-	}
+ Module cadastro {
+  Aggregate Cliente {
+   Entity Cliente {
+    aggregateRoot
+    -ClienteIdentificador identificador key
+-Cpf cpf
+String nomeCivil
+nullable String nomeSocial
+Date nascimento
+Date dataCadastro
+-Endereco endereco
+-List<Contato> contatos
+-QualificacaoCliente qualificacao
+def String nomeExibido();
+    Repository ClienteRepository {
+     @Cliente incluir(@Cliente agregado);
+     @Cliente buscarPorIdentificador(@ClienteIdentificador identificador);
+     boolean existePorIdentificador(@ClienteIdentificador identificador);
+     void alterar(@Cliente agregado);
+     void excluir(@ClienteIdentificador identificador);
+    }
+   }
+   ValueObject ClienteIdentificador { String valor }
+   ValueObject Cpf {
+String valor
+   }
+   ValueObject Endereco {
+String logradouro
+String bairro
+String municipio
+String uf
+String cep
+String codigoIbge
+   }
+   ValueObject Contato {
+String categoria
+String tipo
+String ddd
+String valor
+boolean principal
+   }
+   ValueObject RendaInformada {
+BigDecimal valor
+String periodicidade
+Date referencia
+nullable String descricao
+   }
+   ValueObject QualificacaoCliente {
+String ocupacao
+-RendaInformada renda
+   }
+   // Record aninhado Cliente.DadosCadastrais: retrato imutável sem identidade.
+   ValueObject DadosCadastrais {
+    -Cpf cpf
+    String nomeCivil
+    nullable String nomeSocial
+    Date nascimento
+    Date dataCadastro
+    -Endereco endereco
+    -List<Contato> contatos
+    -QualificacaoCliente qualificacao
+    def @Cliente criarCliente();
+   }
+   Service ClienteServico {
+    @Cliente buscar(@ClienteIdentificador identificador);
+   }
+  }
+  Aggregate SolicitacaoAberturaConta {
+   Entity SolicitacaoAberturaConta {
+    aggregateRoot
+    -SolicitacaoAberturaContaIdentificador identificador key
+String requisicao
+-DadosCadastrais dadosCadastrais
+-List<DocumentoCadastral> documentos
+-AceiteTermos aceite
+-TipoContaSolicitada tipoConta
+-SubtipoContaSolicitada subtipoConta
+-SituacaoSolicitacao situacao
+nullable -DecisaoCadastro decisao
+nullable String contaCriada
+def void decidir(@DecisaoCadastro decisao);
+def void confirmarConta(String conta);
+def @Cliente criarCliente();
+def boolean mesmaEntrada(@SolicitacaoAberturaConta outra);
+    Repository SolicitacaoAberturaContaRepository {
+     @SolicitacaoAberturaConta incluir(@SolicitacaoAberturaConta agregado);
+     @SolicitacaoAberturaConta buscarPorIdentificador(@SolicitacaoAberturaContaIdentificador identificador);
+     boolean existePorIdentificador(@SolicitacaoAberturaContaIdentificador identificador);
+     void alterar(@SolicitacaoAberturaConta agregado);
+     void excluir(@SolicitacaoAberturaContaIdentificador identificador);
+    }
+   }
+   ValueObject SolicitacaoAberturaContaIdentificador { String valor }
+   ValueObject DocumentoCadastral {
+String tipo
+String numero
+String cpf
+Date validade
+String nomeArquivo
+String conteudoBase64
+   }
+   ValueObject AceiteTermos {
+String versaoTermos
+String versaoPrivacidade
+DateTime instante
+String origem
+   }
+   ValueObject DecisaoCadastro {
+boolean aprovada
+String motivo
+String criterio
+DateTime instante
+   }
+   enum TipoContaSolicitada { CONTA_DEPOSITO_A_VISTA, CONTA_POUPANCA, CONTA_PAGAMENTO_PRE_PAGA }
+   enum SubtipoContaSolicitada { INDIVIDUAL, CONJUNTA_SIMPLES, CONJUNTA_SOLIDARIA }
+   enum SituacaoSolicitacao { EM_ANALISE, APROVADA, RECUSADA, CONTA_CONFIRMADA }
+   // Records aninhados da SPI IReferenciasCadastrais, sem persistência operacional.
+   ValueObject Ocupacao {
+    String codigo
+    String descricao
+   }
+   ValueObject Referencias {
+    Collection<String> documentosObrigatorios
+    -Collection<Ocupacao> ocupacoes
+    String versaoTermos
+    String versaoPrivacidade
+   }
+   ValueObject LimitesIniciais {
+    BigDecimal diario
+    BigDecimal noturno
+    BigDecimal porTransacao
+    BigDecimal saque
+   }
+   Service IReferenciasCadastrais {
+    @Referencias vigentes();
+    boolean enderecoCompativel(@Endereco endereco);
+    @LimitesIniciais limitesPara(@QualificacaoCliente qualificacao);
+   }
+   Service IValidacaoCadastral {
+    boolean documentoCompativel(@DocumentoCadastral documento, @Cpf cpf);
+    List<String> restricoes(@Cpf cpf);
+   }
+   Service SolicitacaoAberturaContaServico {
+    @DecisaoCadastro analisar(@SolicitacaoAberturaConta solicitacao, @IReferenciasCadastrais referencias, @IValidacaoCadastral validacao, boolean cpfExistente, DateTime instante);
+    @SolicitacaoAberturaConta buscar(@SolicitacaoAberturaContaIdentificador identificador);
+   }
+  }
+ }
 }
+// Contas, saldo, limites operacionais e lançamentos são dependências externas por interfaces.
+
+// Date -> LocalDate; DateTime -> Instant; BigDecimal é decimal exato.
+// RN001-006: Cpf, Cliente e valores validam os construtores; ClienteServico valida unicidade.
+// RN007-010: analisar consulta SPIs, decidir torna recusa terminal. Consentimento não é credencial.
+// RN011-012: aplicação envia Pedido a IAberturaContaIntegracao, com saldo inicial zero e faixa de limites.
+// Somente confirmação do provedor permite confirmarConta; Conta, saldo e lançamentos não são modelados.

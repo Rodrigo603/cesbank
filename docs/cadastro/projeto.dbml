@@ -1,0 +1,96 @@
+// Persistência exclusiva de F5. Entidades JPA separadas do domínio; listas em tabelas próprias com índice.
+
+Table CLI_CLIENTE {
+ CLI_ID bigint [pk, increment]
+ CLI_VERSAO bigint [not null]
+ CLI_CPF varchar(11) [not null, unique]
+ CLI_NOMECIVIL varchar(70) [not null]
+ CLI_NOMESOCIAL varchar(70)
+ CLI_NASCIMENTO date [not null]
+ CLI_DATACADASTRO date [not null]
+ CLI_ENDERECO_LOGRADOURO text [not null]
+ CLI_ENDERECO_BAIRRO text [not null]
+ CLI_ENDERECO_MUNICIPIO text [not null]
+ CLI_ENDERECO_UF varchar(2) [not null]
+ CLI_ENDERECO_CEP varchar(8) [not null]
+ CLI_ENDERECO_CODIGOIBGE varchar(7) [not null]
+ CLI_QUALIFICACAO_OCUPACAO text [not null]
+ CLI_QUALIFICACAO_RENDA_VALOR decimal(17,2) [not null]
+ CLI_QUALIFICACAO_RENDA_PERIODICIDADE text [not null]
+ CLI_QUALIFICACAO_RENDA_REFERENCIA date [not null]
+ CLI_QUALIFICACAO_RENDA_DESCRICAO text
+}
+
+Table CLC_CONTATO {
+ CLI_ID bigint [not null, ref: > CLI_CLIENTE.CLI_ID]
+ CLC_INDICE integer [not null]
+ CLC_CATEGORIA text [not null]
+ CLC_TIPO text [not null]
+ CLC_DDD text [not null]
+ CLC_VALOR text [not null]
+ CLC_PRINCIPAL boolean [not null]
+ Indexes {
+  (CLI_ID, CLC_INDICE) [pk]
+ }
+}
+
+Table SAC_SOLICITACAO {
+ SAC_ID bigint [pk, increment]
+ SAC_VERSAO bigint [not null]
+ SAC_REQUISICAO varchar(36) [not null, unique]
+ SAC_CPF varchar(11) [not null]
+ SAC_NOMECIVIL varchar(70) [not null]
+ SAC_NOMESOCIAL varchar(70)
+ SAC_NASCIMENTO date [not null]
+ SAC_DATACADASTRO date [not null]
+ SAC_ENDERECO_LOGRADOURO text [not null]
+ SAC_ENDERECO_BAIRRO text [not null]
+ SAC_ENDERECO_MUNICIPIO text [not null]
+ SAC_ENDERECO_UF varchar(2) [not null]
+ SAC_ENDERECO_CEP varchar(8) [not null]
+ SAC_ENDERECO_CODIGOIBGE varchar(7) [not null]
+ SAC_QUALIFICACAO_OCUPACAO text [not null]
+ SAC_QUALIFICACAO_RENDA_VALOR decimal(17,2) [not null]
+ SAC_QUALIFICACAO_RENDA_PERIODICIDADE text [not null]
+ SAC_QUALIFICACAO_RENDA_REFERENCIA date [not null]
+ SAC_QUALIFICACAO_RENDA_DESCRICAO text
+ SAC_ACEITE_VERSAOTERMOS text [not null]
+ SAC_ACEITE_VERSAOPRIVACIDADE text [not null]
+ SAC_ACEITE_INSTANTE timestamptz [not null]
+ SAC_ACEITE_ORIGEM text [not null]
+ SAC_TIPOCONTA text [not null]
+ SAC_SUBTIPOCONTA text [not null]
+ SAC_SITUACAO text [not null]
+ SAC_DECISAO_APROVADA boolean
+ SAC_DECISAO_MOTIVO text
+ SAC_DECISAO_CRITERIO text
+ SAC_DECISAO_INSTANTE timestamptz
+ SAC_CONTACRIADA text
+}
+
+Table SCC_CONTATO {
+ SAC_ID bigint [not null, ref: > SAC_SOLICITACAO.SAC_ID]
+ SCC_INDICE integer [not null]
+ SCC_CATEGORIA text [not null]
+ SCC_TIPO text [not null]
+ SCC_DDD text [not null]
+ SCC_VALOR text [not null]
+ SCC_PRINCIPAL boolean [not null]
+ Indexes {
+  (SAC_ID, SCC_INDICE) [pk]
+ }
+}
+
+Table SCD_DOCUMENTO {
+ SAC_ID bigint [not null, ref: > SAC_SOLICITACAO.SAC_ID]
+ SCD_INDICE integer [not null]
+ SCD_TIPO text [not null]
+ SCD_NUMERO text [not null]
+ SCD_CPF varchar(11) [not null]
+ SCD_VALIDADE date [not null]
+ SCD_NOMEARQUIVO text [not null]
+ SCD_CONTEUDOBASE64 text [not null]
+ Indexes {
+  (SAC_ID, SCD_INDICE) [pk]
+ }
+}
