@@ -50,9 +50,9 @@ describe('F5 — abertura', () => {
     preencher('CPF sem pontuação', '52998224725');
     preencher('Data de nascimento', '1990-01-01');
     await continuar();
+    expect(screen.queryByLabelText(/Código IBGE/i)).not.toBeInTheDocument();
     preencher('CEP', '50000000');
-    preencher('Código IBGE do município', '2611606');
-    preencher('Logradouro', 'Rua A');
+    preencher('Rua', 'Rua A');
     preencher('Bairro', 'Centro');
     preencher('Município', 'Recife');
     preencher('Unidade da Federação', 'PE');
