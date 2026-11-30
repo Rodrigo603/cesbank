@@ -1,0 +1,73 @@
+package br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta;
+
+import br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi.*;
+import br.com.cesbank.cesbank.dominio.cadastro.cliente.*;
+import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.*;
+import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.*;
+import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.spi.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.*;
+
+public final class SolicitacaoAberturaContaAplicacaoServico {
+  private final ClienteServico clientes;
+  private final SolicitacaoAberturaContaServico solicitacoes;
+  private final IClienteRepositorio rc;
+  private final ISolicitacaoAberturaContaRepositorio rs;
+  private final IReferenciasCadastrais referencias;
+  private final IValidacaoCadastral validacao;
+  private final IAberturaContaIntegracao abertura;
+
+  public SolicitacaoAberturaContaAplicacaoServico(
+      ClienteServico clientes,
+      SolicitacaoAberturaContaServico solicitacoes,
+      IClienteRepositorio rc,
+      ISolicitacaoAberturaContaRepositorio rs,
+      IReferenciasCadastrais referencias,
+      IValidacaoCadastral validacao,
+      IAberturaContaIntegracao abertura) {
+    this.clientes = Objects.requireNonNull(clientes);
+    this.solicitacoes = Objects.requireNonNull(solicitacoes);
+    this.rc = Objects.requireNonNull(rc);
+    this.rs = Objects.requireNonNull(rs);
+    this.referencias = Objects.requireNonNull(referencias);
+    this.validacao = Objects.requireNonNull(validacao);
+    this.abertura = Objects.requireNonNull(abertura);
+  }
+
+  public SolicitacaoAberturaConta incluir(SolicitacaoAberturaConta entrada, Instant instante) {
+    Objects.requireNonNull(entrada);
+    Objects.requireNonNull(instante);
+    if (rs.existePorRequisicao(entrada.getRequisicao())) {
+      var anterior = rs.buscarPorRequisicao(entrada.getRequisicao());
+      org.apache.commons.lang3.Validate.isTrue(
+          anterior.mesmaEntrada(entrada), "Requisição repetida com dados diferentes");
+      return anterior;
+    }
+    var s = solicitacoes.incluir(entrada);
+    var decisao =
+        solicitacoes.analisar(
+            s,
+            referencias,
+            validacao,
+            rc.existePorCpf(s.criarCliente().getCpf(), Optional.empty()),
+            instante);
+    rs.alterar(s);
+    if (!decisao.aprovada()) return s;
+    var cliente = clientes.incluir(s.criarCliente());
+    var limites = referencias.limitesPara(cliente.getQualificacao());
+    var conta =
+        abertura.abrir(
+            new IAberturaContaIntegracao.Pedido(
+                s.getRequisicao(),
+                cliente.getIdentificador().orElseThrow().toString(),
+                s.getTipoConta(),
+                s.getSubtipoConta(),
+                cliente.getQualificacao(),
+                limites,
+                BigDecimal.ZERO));
+    s.confirmarConta(conta);
+    rs.alterar(s);
+    return s;
+  }
+}
