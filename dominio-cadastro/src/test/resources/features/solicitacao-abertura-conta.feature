@@ -44,10 +44,11 @@ Funcionalidade: F5 — Abertura de conta
     Então o cadastro é recusado por "Documento vencido"
 
   @F5 @RN007
-  Cenário: Consultar compatibilidade do documento
+  Cenário: Recusar anexo incompatível mesmo com CPF reaproveitado do cadastro
     Dado o verificador informa documento incompatível com o CPF
     Quando o cadastro é analisado
     Então o cadastro é recusado por "Documento incompatível"
+    E a validação do anexo usa o CPF cadastral "52998224725"
 
   @F5 @RN008
   Cenário: Consultar ocupação vigente
