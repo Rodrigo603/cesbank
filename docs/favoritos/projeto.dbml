@@ -1,0 +1,27 @@
+// F008: identidade e destino pertencem a outros módulos; somente retratos/referências são persistidos.
+Table FAV_FAVORITO {
+ FAV_ID bigint [pk, increment]
+ FAV_VERSAO bigint [not null]
+ FAV_CLIENTE text [not null]
+ FAV_APELIDO varchar(100) [not null]
+ FAV_TIPO varchar(20) [not null]
+ FAV_TIPO_CHAVE varchar(20)
+ FAV_CHAVE varchar(500)
+ FAV_INSTITUICAO varchar(500)
+ FAV_AGENCIA varchar(500)
+ FAV_CONTA varchar(500)
+ FAV_DOCUMENTO varchar(500)
+ FAV_DESTINO varchar(500) [not null]
+ FAV_TITULAR text
+ FAV_VALIDADO_EM timestamptz [not null]
+ FAV_INVALIDO boolean [not null]
+ FAV_REMOVIDO boolean [not null]
+ // Chaves derivadas: normalizadas enquanto ativo, NULL quando removido.
+ // NULL libera a chave sem apagar o registro e funciona em PostgreSQL/H2.
+ FAV_APELIDO_ATIVO varchar(100)
+ FAV_DESTINO_ATIVO varchar(500)
+ Indexes {
+  (FAV_CLIENTE, FAV_APELIDO_ATIVO) [unique]
+  (FAV_CLIENTE, FAV_DESTINO_ATIVO) [unique]
+ }
+}

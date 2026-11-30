@@ -8,5 +8,71 @@ ContextMap {
 
 BoundedContext favoritos implements favoritos {
 	Module favoritos {
+		Aggregate Favorito {
+			Entity Favorito {
+				aggregateRoot
+				-FavoritoIdentificador identificador key
+				String cliente
+				String apelido
+				-DestinoValidado destino
+				DateTime validadoEm
+				boolean invalido
+				boolean removido
+				def void editarApelido(String apelido);
+				def void revalidar(@DestinoValidado destino, DateTime instante);
+				def void invalidar();
+				def void remover();
+				def @DestinoValidado paraUso();
+				Repository FavoritoRepository {
+					@Favorito incluir(@Favorito agregado);
+					@Favorito buscarPorIdentificador(@FavoritoIdentificador identificador);
+					boolean existePorIdentificador(@FavoritoIdentificador identificador);
+					void alterar(@Favorito agregado);
+					void excluir(@FavoritoIdentificador identificador);
+					void bloquear(@FavoritoIdentificador identificador);
+					boolean existePorApelido(String cliente, String apelido, @FavoritoIdentificador ignorado);
+					boolean existePorDestino(String cliente, String destino, @FavoritoIdentificador ignorado);
+				}
+			}
+			ValueObject FavoritoIdentificador { String valor }
+			ValueObject DestinoFavorito {
+				-TipoDestinoFavorito tipo
+				nullable String tipoChave
+				nullable String chave
+				nullable String instituicao
+				nullable String agencia
+				nullable String conta
+				nullable String documento
+			}
+			enum TipoDestinoFavorito { PIX, CONTA }
+			ValueObject DestinoValidado {
+				-DestinoFavorito destino
+				String identificadorDestino
+				nullable String nomeTitular
+			}
+			ValueObject PedidoFavorito { String apelido -DestinoFavorito destino }
+			ValueObject ResultadoUsoFavorito {
+				String cliente
+				-FavoritoIdentificador favorito
+				-DestinoFavorito destinoUsado
+				DateTime instante
+				boolean destinoInexistente
+			}
+			Service IClienteFavoritoConsulta { String clienteAutenticado(); }
+			Service IDestinoFavoritoConsulta {
+				@DestinoValidado validar(@DestinoFavorito destino);
+				@DestinoValidado revalidar(@DestinoFavorito destino);
+			}
+			Service IResultadoUsoFavoritoConsulta { @ResultadoUsoFavorito ultimoResultado(String transacao); }
+			Service FavoritoServico {
+				@Favorito buscar(@FavoritoIdentificador identificador);
+				@Favorito cadastrar(@PedidoFavorito pedido, DateTime instante);
+				void editar(@FavoritoIdentificador identificador, @PedidoFavorito pedido, DateTime instante);
+				void remover(@FavoritoIdentificador identificador);
+				boolean revalidar(@FavoritoIdentificador identificador, DateTime instante);
+				@DestinoValidado paraUso(@FavoritoIdentificador identificador);
+				void registrarResultadoUso(String transacao);
+			}
+		}
 	}
 }
