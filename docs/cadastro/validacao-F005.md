@@ -1,0 +1,94 @@
+# F005 — Implementação, validação e limites
+
+## Escopo entregue
+
+Cadastro inicial, validação dos dados e anexos, consentimentos, decisão auditável e pedido de criação de conta com limites iniciais. A aplicação chama uma interface; não implementa conta bancária, saldo, lançamentos, manutenção cadastral F6 ou alteração de limites F7.
+
+O PDF do integrante 2 é a fonte dos requisitos. O mapa `docs/contexto-cesbank.md` identifica os responsáveis: integrante 1 (F2/F13), integrante 2 (F5/F9), integrante 3 (F3/F10), integrante 4 (F11/F12), integrante 5 (F4/F8/F14) e integrante 6 (F1/F6/F7). Prints de encerramento de conta e administração geral não ampliam F5.
+
+## Requisitos e testes
+
+Os nomes abaixo correspondem a testes executáveis, não a testes de documentação.
+
+| Regra | Implementação | Evidência automatizada |
+|---|---|---|
+| RN001 — CPF obrigatório e verificadores | `cliente/Cpf` | `ClienteTest`: CPF válido, verificador incorreto e sequência repetida; BDD “Recusar CPF com dígitos incorretos” |
+| RN002 — CPF único | `ClienteServico`, `IClienteRepositorio` e restrição única `CLI_CPF` | `SolicitacaoAberturaContaTest.cpfUnicoAntesDePersistir`; BDD de cliente duplicado; `ClienteRepositorioTest` verifica a restrição real do banco |
+| RN003 — 18 anos completos | Construtor de `Cliente`, com data do cadastro explícita | `SolicitacaoAberturaContaTest.exigeDezoitoAnosCompletos`, incluindo a véspera e o aniversário; BDD correspondente |
+| RN004 — Nome civil/social | Construtor e `Cliente.nomeExibido` | `preservaNomeCivilEExibeSocial`; BDD com Maria Silva/Lua Silva |
+| RN005 — Endereço | `Endereco` valida formato/UF; análise consulta correspondência CEP/IBGE | `rejeitaUfECodigosMalformados`; BDD de endereço incompatível com provedor mockado |
+| RN006 — Contatos | `Contato` e construtor de `Cliente` | `rejeitaDoisPrincipais`, `copiaContatosProtegeInvariantes`; BDD de dois telefones principais |
+| RN007 — Documentos | `DocumentoCadastral` e `SolicitacaoAberturaContaServico.analisar` | Teste de anexo vazio; BDD de documento vencido e incompatível; persistência recupera anexos após limpar o contexto JPA |
+| RN008 — Qualificação | `RendaInformada`, `QualificacaoCliente`, consulta à tabela de ocupações | BDD de ocupação inválida e renda de 3000,00; a SPI fornece código e descrição da ocupação |
+| RN009 — Consentimentos | `AceiteTermos`, DTO de envio e análise das versões vigentes | BDD de versão desatualizada; formulário exige os dois aceites; servidor determina horário e origem |
+| RN010 — Decisão e recusa terminal | `DecisaoCadastro`, `SolicitacaoAberturaConta.decidir` | `rejeicaoImpedeReabrir`, `naoPermiteForjarSolicitacaoAprovadaSemDecisao`; BDD de restrição/recusa; aplicação não chama abertura quando recusada |
+| RN011 — Solicitar criação após aprovação | `SolicitacaoAberturaContaAplicacaoServico` → `IAberturaContaIntegracao` | Teste de aplicação captura cliente, referência idempotente, tipo/subtipo e saldo inicial zero; confirmação depende do retorno da SPI |
+| RN012 — Limites iniciais | Consulta da faixa pela qualificação e envio no `Pedido` | Teste de aplicação captura os quatro limites; BDD preserva a qualificação na solicitação aprovada |
+
+Arquivos de testes:
+
+- `dominio-cadastro/src/test/resources/features/solicitacao-abertura-conta.feature` — 13 cenários.
+- `dominio-cadastro/src/test/java/.../cliente/ClienteTest.java`.
+- `dominio-cadastro/src/test/java/.../solicitacaoaberturaconta/SolicitacaoAberturaContaTest.java` e `SolicitacaoAberturaContaStepDefinitions.java`.
+- `aplicacao/src/test/java/.../cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaAplicacaoServicoTest.java`.
+- `infraestrutura/src/test/java/.../cadastro/cliente/ClienteRepositorioTest.java` e `.../solicitacaoaberturaconta/SolicitacaoAberturaContaRepositorioTest.java`.
+- `ui-backend/src/test/java/.../cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaControladorTest.java`.
+- `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/AberturaConta.test.tsx`.
+
+## Correspondência entre aulas, modelo e código
+
+| Referência da aula | Artefato e aplicação concreta |
+|---|---|
+| 03 — DDD tático, pp. 13–14 e 39–40 | `projeto.cml` distingue Cliente, solicitação e valores. A solicitação guarda `Cliente.DadosCadastrais`, um retrato imutável sem identidade; não associa diretamente dois agregados persistentes. |
+| 03, pp. 49–55 — BDD e domínio rico | Gherkin usa CPF, datas, nomes e recusas concretas. O construtor do cliente e as operações da solicitação impedem estados inválidos. |
+| 05 — Domínio, pp. 5, 8, 12 e 15 | Construtores validam argumentos; listas do domínio são copiadas; a recusa é terminal; repositórios são interfaces. Não há Spring ou JPA no domínio. |
+| 10 — Infraestrutura, pp. 11–13 | Modelo de persistência separado: `ClienteJpa` e `SolicitacaoAberturaContaJpa`, com valores embutidos e listas ordenadas em tabelas próprias. Conversões reconstituem objetos pelos construtores. |
+| 11 — Aplicação, p. 3 | Aplicação coordena validação, persistência e solicitação de conta. A projeção de resultado não expõe o conteúdo dos anexos. |
+| 12 — Apresentação | REST adapta o pedido; React usa React Hook Form, TanStack Query e `chamarApi`. Estilos são módulos CSS locais. |
+| 14 — Processo, pp. 40–50 | Requisitos → BDD → CML → automação/comportamento → persistência → apresentação. A ressalva de TDD parcial está explicitada abaixo. |
+
+`Date` no CML corresponde a `LocalDate`; `DateTime`, a `Instant`. Datas de negócio usam `America/Sao_Paulo`; instantes de auditoria são UTC. Os nomes dos repositórios usam `Repository` no CML e `I...Repositorio` no Java, conforme a skill local.
+
+As tabelas `CLI_CLIENTE`, `CLC_CONTATO`, `SAC_SOLICITACAO`, `SCC_CONTATO` e `SCD_DOCUMENTO` correspondem ao DBML. Coleções JPA são mutáveis por exigência do ORM; isso não permite modificar as coleções do domínio.
+
+## Integrações pendentes
+
+| Contrato consumidor | Entrega necessária |
+|---|---|
+| `IAberturaContaIntegracao` | Operações bancárias deve criar a conta, manter saldo e aplicar os limites. Deve participar da transação do chamador e deduplicar pela referência da solicitação. A interface não autoriza criar mecanismo bancário em F5. |
+| `IReferenciasCadastrais` | Conectar a fonte adotada de CEP/IBGE, ocupações, versões dos termos e faixas iniciais. Os dados e parâmetros não foram fornecidos; os exemplos existem somente em testes. Esta fonte externa não foi atribuída a outro integrante pelo mapa. |
+| `IValidacaoCadastral` | Conectar evidência de documentos/número/CPF e restrições. A resposta é consultada no servidor; não é um campo de confiança enviado pelo navegador. Não há verificador fictício em produção. |
+| Identidade/acesso — integrante 6 | A segurança existente exige autenticação em `/backend/**`. Abertura anônima permanece indisponível até autorização/entrega dessa integração. Nenhuma configuração ou credencial foi alterada. |
+
+Ausência de adaptador é respondida com 503 e `IntegracaoPendente`. O frontend tem estado de indisponibilidade. A criação operacional real da conta ainda não foi validada; os testes de integração financeira usam mocks.
+
+## Conflitos e desvios de método
+
+- O AGENTS.md e a skill `desenvolver-testes` colocam a automação depois do domínio; as aulas 04 (p. 2) e 14 (pp. 47–50) colocam testes primeiro. A instrução do usuário foi priorizada, mas **o desenvolvimento teve TDD parcial**: a suíte completa do domínio foi ampliada depois de parte do código correspondente. Isso não atende integralmente à exigência de TDD desde o primeiro comportamento.
+- CPF teve execução vermelha comportamental antes da correção: dois testes esperavam `IllegalArgumentException`, mas nada era lançado. A correção acrescentou verificadores e rejeição de dígitos repetidos.
+- A atualização JPA teve falha real `UnsupportedOperationException` antes da correção das coleções de persistência. O navegador também reproduziu tentativa prematura de envio na entrada da revisão; o botão passou a cancelar a ação padrão. O teste JSDOM, isoladamente, não reproduzia essa falha de navegador.
+- Falhas iniciais de compilação/importação não são consideradas evidência suficiente de TDD. A separação dos commits não demonstra a ordem de desenvolvimento.
+- A aula 14 coloca frontend antes do backend; a ordem local backend → frontend foi seguida após definir o contrato da API.
+- Controladores específicos expõem somente comandos/consultas de F5, em vez de herdar o controlador CRUD genérico. Serviços de comando de aplicação são classes Java puras, compostas pelo controlador; o D5 continua fornecendo serviços de agregado, repositórios, conversão e transações POST. Essa adaptação evita expor manutenção cadastral F6.
+- O formato de erro do anexo é acrescentado somente no advice de F5; `mensagem` preserva compatibilidade com o cliente D5. O tratamento global não foi alterado.
+- Menu e autenticação sugeridos pelas skills não foram alterados. Apenas `rotas.tsx` foi autorizado como arquivo compartilhado.
+
+## Verificação e reprodução
+
+Resultado final: 33 testes Java de F5 aprovados (25 de domínio, incluindo 13 cenários BDD; 3 de aplicação; 3 de persistência; 2 HTTP). Os testes HTTP incluem envio completo do cadastro e desserialização dos valores, datas e anexos. No frontend, 2 testes próprios de F5 passaram; a suíte conjunta teve 17 testes aprovados, incluindo os preexistentes. TypeScript e build de produção passaram.
+
+Executar com JDK 25 e Maven, na raiz, `mvn -pl ui-backend -am test`. No ambiente desta entrega foi usado o repositório Maven de apoio `../tmp/m2` e o agente Mockito 5.23.0 via `-DargLine=-javaagent:<caminho-absoluto-do-jar>`. Isso evita o bloqueio de autoanexação no Windows sem mudar configurações do projeto.
+
+No diretório React: `node node_modules/vitest/vitest.mjs run`, `node node_modules/typescript/bin/tsc -b` e `node node_modules/vite/bin/vite.js build`.
+
+O CML foi validado pela skill `validar-modelo`, procurando a mensagem `has been validated without errors`; tipos, fronteiras e invariantes foram conferidos separadamente. Referência sintática adicional: [Context Mapper — padrões táticos](https://contextmapper.org/docs/tactic-ddd/).
+
+O roteiro de navegador na pasta de apoio exercita CPF inválido, cinco etapas, anexo, revisão e resultado, com APIs interceptadas somente no teste. Capturas em `../tmp/qa-f5-f9` foram inspecionadas. Isso verifica apresentação; não comprova integração bancária real.
+
+## Auditoria de escopo
+
+Base preservada: `042fd37`. O checkout estava limpo antes do trabalho. A comparação inclui arquivos já commitados, modificados e novos; cada caminho é confrontado com o manifesto da lista aprovada.
+
+A entrega conjunta F5/F9 contém 144 caminhos da lista aprovada. O único arquivo compartilhado alterado é `ui-frontend/src/main/react/src/app/rotas.tsx`. AGENTS.md, skills, POMs, segurança, credenciais, App, estilos globais e modelos dos demais integrantes permanecem sem alterações.
+
+Os commits são separados por funcionalidade e artefato. Não houve push nem reescrita dos commits preexistentes. Esta implementação foi produzida com assistência de IA nesta conversa; as limitações de método acima fazem parte da entrega.
