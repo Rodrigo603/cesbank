@@ -32,7 +32,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				String valor
 			}
 
-			// O detalhamento dos campos depende da decisão registrada na RN002.
+			// Forma canônica dos códigos de 44 e 47 dígitos, conforme a RN002.
 			ValueObject LinhaDigitavel {
 				String valor
 			}
