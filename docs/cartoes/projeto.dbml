@@ -24,6 +24,7 @@ Table CMP_COMPRA_CARTAO {
   CMP_TAXA_MENSAL decimal(38,2) [not null, note: 'Percentual ao mês; 0 = sem juros']
   CMP_CANAL varchar(20) [not null, note: 'PRESENCIAL, NAO_PRESENCIAL, APROXIMACAO']
   CMP_DATA date [not null]
+  CMP_CONTESTACAO varchar(15) [note: 'Protocolo da contestação (F012) que suspendeu a compra da cobrança']
 }
 
 // F011: parcelas da compra (lista ordenada).
@@ -71,6 +72,7 @@ Table LFT_LANCAMENTO_FATURA {
   LFT_DESCRICAO varchar(150) [not null]
   LFT_VALOR decimal(38,2) [not null, note: 'Negativo no crédito por estorno']
   CMP_ID bigint [note: 'Compra de origem, quando houver']
+  LFT_SUSPENSO boolean [not null, note: 'Em contestação: fora do total e do mínimo']
 
   indexes {
     (FAT_ID, LFT_INDICE) [pk]

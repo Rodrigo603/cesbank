@@ -1,0 +1,45 @@
+// Modelo do banco do subdomínio contestacoes, derivado de docs/contestacoes/projeto.cml.
+
+// F012: ocorrência de contestação. A situação é derivada do histórico e gravada para consulta.
+Table CTS_CONTESTACAO {
+  CTS_PROTOCOLO varchar(15) [pk, note: 'AAAA-NNNNNNNNNN']
+  CTS_CLIENTE varchar(50) [not null, note: 'Login do cliente, titular do objeto contestado']
+  CTS_OBJETO_TIPO varchar(20) [not null, note: 'COMPRA_CARTAO, TRANSACAO_CONTA']
+  CTS_OBJETO_REFERENCIA varchar(50) [not null, note: 'Identificador da compra (CMP_ID) ou da transação']
+  CTS_OBJETO_DESCRICAO varchar(150) [not null]
+  CTS_OBJETO_VALOR decimal(38,2) [not null]
+  CTS_OBJETO_DATA date [not null]
+  CTS_MOTIVO varchar(500) [not null]
+  CTS_INDICIO_FRAUDE boolean [not null]
+  CTS_ABERTA_EM timestamp [not null]
+  CTS_PRAZO_RESPOSTA date [not null, note: '10 dias úteis depois da abertura']
+  CTS_SITUACAO varchar(20) [not null, note: 'ABERTA, EM_ANALISE, PROCEDENTE, IMPROCEDENTE, ENCERRADA']
+
+  indexes {
+    (CTS_OBJETO_TIPO, CTS_OBJETO_REFERENCIA)
+  }
+}
+
+// F012: histórico de situações da ocorrência (RN007).
+Table HCT_HISTORICO_CONTESTACAO {
+  CTS_PROTOCOLO varchar(15) [not null]
+  HCT_INDICE int [not null]
+  HCT_SITUACAO varchar(20) [not null]
+  HCT_MOMENTO timestamp [not null]
+  HCT_RESPONSAVEL varchar(50) [not null]
+  HCT_DETALHE varchar(500) [not null]
+
+  indexes {
+    (CTS_PROTOCOLO, HCT_INDICE) [pk]
+  }
+}
+
+// F012: avisos ao cliente (RN012), enquanto o subdomínio de notificações não define a entrega.
+Table NCL_NOTIFICACAO_CLIENTE {
+  NCL_ID bigint [pk, increment]
+  NCL_CLIENTE varchar(50) [not null]
+  NCL_MENSAGEM varchar(300) [not null]
+  NCL_MOMENTO timestamp [not null]
+}
+
+Ref: HCT_HISTORICO_CONTESTACAO.CTS_PROTOCOLO > CTS_CONTESTACAO.CTS_PROTOCOLO

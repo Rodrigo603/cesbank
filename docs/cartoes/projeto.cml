@@ -91,12 +91,15 @@ BoundedContext cartoes implements cartoes {
 				-Canal canal
 				Date dataCompra
 				-List<ParcelaCompra> parcelas
+				String contestacao nullable
 
 				def BigDecimal calcularTotal();
 				def BigDecimal calcularPrincipalAPartirDo(@CicloFaturamento ciclo);
 				def boolean temParcelaNoCiclo(@CicloFaturamento ciclo);
 				def List<@ParcelaCompra> parcelasAFaturar(@CicloFaturamento ciclo);
 				def @ParcelaCompra anteciparParcela(int numero, @CicloFaturamento cicloAberto, Date data);
+				def void suspenderPorContestacao(String protocolo);
+				def boolean isContestada();
 
 				Repository CompraCartaoRepository {
 					@CompraCartao incluir(@CompraCartao agregado);
@@ -177,6 +180,8 @@ BoundedContext cartoes implements cartoes {
 				def long calcularDiasAtraso(Date referencia);
 				def void registrarBloqueioDoCartao();
 				def void liberarBloqueioDoCartao();
+				def boolean suspenderLancamentosDaCompra(@CompraCartaoIdentificador compra);
+				def BigDecimal getValorSuspenso();
 				def boolean podeTransferirSaldo();
 				def BigDecimal transferirSaldo();
 				def BigDecimal getValorPago();
@@ -215,6 +220,7 @@ BoundedContext cartoes implements cartoes {
 				String descricao
 				BigDecimal valor
 				-CompraCartaoIdentificador compra nullable
+				boolean suspenso
 			}
 
 			// Fica em processamento até a liquidação, no dia seguinte ao registro (RN008).
@@ -259,6 +265,7 @@ BoundedContext cartoes implements cartoes {
 				@Fatura buscarAberta(@CartaoCreditoIdentificador cartaoCredito);
 				List<@LancamentoFatura> preverLancamentos(@Fatura aberta);
 				@Fatura pagar(@FaturaIdentificador identificador, @FormaPagamento forma, BigDecimal valor);
+				void suspenderCobrancaPorContestacao(@CompraCartaoIdentificador compra, String protocolo);
 				@Fatura buscar(@FaturaIdentificador identificador);
 			}
 		}

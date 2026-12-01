@@ -6,7 +6,109 @@ ContextMap {
 	contestacoes Downstream-Upstream compartilhado
 }
 
+// A contestação consulta a compra do cartão e pede a suspensão da cobrança por interfaces próprias
+// (ObjetosContestaveis e CobrancaCartao), implementadas por adaptadores na infraestrutura. Assim ela não
+// conhece o contexto de cartões por dentro.
 BoundedContext contestacoes implements contestacoes {
 	Module contestacoes {
+		// F012
+		Aggregate Contestacao {
+			Entity Contestacao {
+				aggregateRoot
+
+				-Protocolo protocolo key
+				String cliente
+				-ObjetoContestado objeto
+				String motivo
+				boolean indicioFraude
+				DateTime abertaEm
+				Date prazoResposta
+				-List<MudancaSituacaoContestacao> historico
+
+				def @SituacaoContestacao getSituacao();
+
+				Repository ContestacaoRepository {
+					@Contestacao incluir(@Contestacao agregado);
+					boolean existePorIdentificador(@Protocolo identificador);
+					@Contestacao buscarPorIdentificador(@Protocolo identificador);
+					void alterar(@Contestacao agregado);
+					void excluir(@Protocolo identificador);
+					@Protocolo buscarUltimoProtocolo(int ano);
+					@Contestacao buscarEmAberto(@TipoObjetoContestado tipo, String referencia);
+				}
+			}
+
+			// natural: ano e sequencial de 10 dígitos, AAAA-NNNNNNNNNN
+			ValueObject Protocolo {
+				String valor
+
+				def int getAno();
+				def long getSequencial();
+			}
+
+			ValueObject ObjetoContestado {
+				-TipoObjetoContestado tipo
+				String referencia
+				String titular
+				String descricao
+				BigDecimal valor
+				Date data
+			}
+
+			ValueObject MudancaSituacaoContestacao {
+				-SituacaoContestacao situacao
+				DateTime momento
+				String responsavel
+				String detalhe
+			}
+
+			enum TipoObjetoContestado {
+				COMPRA_CARTAO, TRANSACAO_CONTA
+			}
+
+			enum SituacaoContestacao {
+				ABERTA, EM_ANALISE, PROCEDENTE, IMPROCEDENTE, ENCERRADA
+			}
+
+			// Evento do padrão Observer, avisado a cada mudança de situação.
+			DomainEvent ContestacaoAlterada {
+				-Protocolo protocolo
+				String cliente
+				-ObjetoContestado objeto
+				-SituacaoContestacao situacao
+				DateTime momento
+				Date prazoResposta
+			}
+
+			Service ContestacaoServico {
+				@Contestacao abrir(@TipoObjetoContestado tipo, String referencia, String motivo, boolean indicioFraude);
+				@Contestacao buscar(@Protocolo identificador);
+				void adicionarObservador(@ContestacaoAlteradaObserver observador);
+			}
+
+			// Observadores do padrão Observer: avisam o cliente e suspendem a compra na cobrança do cartão.
+			Service ContestacaoAlteradaObserver {
+				void observarContestacaoAlterada(@ContestacaoAlterada evento);
+			}
+
+			// Interfaces com os outros contextos, implementadas na infraestrutura.
+			Service ObjetosContestaveis {
+				@ObjetoContestado buscar(@TipoObjetoContestado tipo, String referencia);
+			}
+
+			Service CobrancaCartao {
+				void suspender(String compra, @Protocolo protocolo);
+			}
+
+			Service NotificadorCliente {
+				void notificar(String cliente, String mensagem, DateTime momento);
+			}
+
+			// Padrão Iterator: percorre os dias úteis para achar o prazo de resposta.
+			Service CalendarioDiasUteis {
+				boolean isDiaUtil(Date data);
+				Date somarDiasUteis(Date data, int quantidade);
+			}
+		}
 	}
 }
