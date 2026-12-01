@@ -64,7 +64,7 @@ public final class FaturaProjecao implements IProjecao<Fatura> {
 		this.diasAntecedencia = fatura.getDiasAntecedencia();
 		this.lancamentos = List.copyOf(lancamentos);
 		this.valorTotal = disponivel ? fatura.getValorTotal()
-				: lancamentos.stream().map(LancamentoFatura::getValor).reduce(BigDecimal.ZERO.setScale(2),
+				: lancamentos.stream().filter(lancamento -> !lancamento.isSuspenso()).map(LancamentoFatura::getValor).reduce(BigDecimal.ZERO.setScale(2),
 						BigDecimal::add);
 		this.valorMinimo = disponivel ? fatura.getValorMinimo() : null;
 		this.historico = fatura.getHistorico();

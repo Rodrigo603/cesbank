@@ -41,7 +41,7 @@ public class CompraCartaoRepositorio
 				p.getAntecipadaEm().orElse(null))).toList();
 		return new CompraCartaoJpa(identificador, cartao, agregado.getAutorizacaoCompra().toString(),
 				agregado.getEstabelecimento(), agregado.getValor(), agregado.getTaxaMensal(), agregado.getCanal(),
-				agregado.getDataCompra(), parcelas);
+				agregado.getDataCompra(), parcelas, agregado.getContestacao().orElse(null));
 	}
 
 	@Override
@@ -56,7 +56,8 @@ public class CompraCartaoRepositorio
 				new CartaoCreditoIdentificador(entidadeJpa.getCartaoCredito().getIdentificador()),
 				new AutorizacaoCompraIdentificador(entidadeJpa.getAutorizacaoCompra()),
 				entidadeJpa.getEstabelecimento(), entidadeJpa.getValor(), entidadeJpa.getTaxaMensal(),
-				entidadeJpa.getCanal(), entidadeJpa.getDataCompra(), parcelas);
+				entidadeJpa.getCanal(), entidadeJpa.getDataCompra(), parcelas,
+				Optional.ofNullable(entidadeJpa.getContestacao()));
 	}
 
 	@Override

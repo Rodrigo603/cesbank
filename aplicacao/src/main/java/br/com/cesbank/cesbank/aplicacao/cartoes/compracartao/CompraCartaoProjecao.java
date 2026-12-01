@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
+
 import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra.Canal;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartao;
@@ -27,6 +29,7 @@ public final class CompraCartaoProjecao implements IProjecao<CompraCartao> {
 	private final LocalDate dataCompra;
 	private final BigDecimal total;
 	private final List<ParcelaCompra> parcelas;
+	private final @Nullable String contestacao;
 
 	public CompraCartaoProjecao(CompraCartao compra) {
 		Objects.requireNonNull(compra);
@@ -39,6 +42,12 @@ public final class CompraCartaoProjecao implements IProjecao<CompraCartao> {
 		this.dataCompra = compra.getDataCompra();
 		this.total = compra.calcularTotal();
 		this.parcelas = compra.getParcelas();
+		this.contestacao = compra.getContestacao().orElse(null);
+	}
+
+	/** Protocolo da contestação (F012) que suspendeu a compra da cobrança, se houver. */
+	public @Nullable String getContestacao() {
+		return contestacao;
 	}
 
 	public CompraCartaoIdentificador getIdentificador() {

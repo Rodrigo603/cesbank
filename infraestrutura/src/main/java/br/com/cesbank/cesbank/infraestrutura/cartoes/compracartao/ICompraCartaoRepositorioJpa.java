@@ -30,6 +30,16 @@ public interface ICompraCartaoRepositorioJpa extends JpaRepository<CompraCartaoJ
 			""")
 	List<CompraCartaoJpa> pesquisarPorCiclo(String cartaoCredito, String ciclo);
 
+	/** Compras do titular feitas a partir da data, para a contestação (F012). */
+	@Query("""
+			select c
+			  from CompraCartaoJpa c
+			 where c.cartaoCredito.titular = :titular
+			   and c.dataCompra >= :desde
+			 order by c.dataCompra desc, c.identificador desc
+			""")
+	List<CompraCartaoJpa> listarPorTitularDesde(String titular, java.time.LocalDate desde);
+
 	@Query("""
 			select c
 			  from CompraCartaoJpa c

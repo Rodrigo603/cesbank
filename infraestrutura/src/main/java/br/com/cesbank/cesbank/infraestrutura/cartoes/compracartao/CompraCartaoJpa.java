@@ -78,12 +78,17 @@ public class CompraCartaoJpa implements IAgregadoJpa<CompraCartao> {
 	@Valid
 	private List<ParcelaCompraJpa> parcelas = new ArrayList<>();
 
+	/** Protocolo da contestação (F012) que suspendeu a compra da cobrança, se houver. */
+	@Column(name = "CMP_CONTESTACAO")
+	@Size(max = 15)
+	private @Nullable String contestacao;
+
 	protected CompraCartaoJpa() {
 	}
 
 	public CompraCartaoJpa(@Nullable Long identificador, CartaoCreditoJpa cartaoCredito, String autorizacaoCompra,
 			String estabelecimento, BigDecimal valor, BigDecimal taxaMensal, Canal canal, LocalDate dataCompra,
-			List<ParcelaCompraJpa> parcelas) {
+			List<ParcelaCompraJpa> parcelas, @Nullable String contestacao) {
 		this.identificador = identificador;
 		this.cartaoCredito = cartaoCredito;
 		this.autorizacaoCompra = autorizacaoCompra;
@@ -93,6 +98,11 @@ public class CompraCartaoJpa implements IAgregadoJpa<CompraCartao> {
 		this.canal = canal;
 		this.dataCompra = dataCompra;
 		this.parcelas = new ArrayList<>(parcelas);
+		this.contestacao = contestacao;
+	}
+
+	public @Nullable String getContestacao() {
+		return contestacao;
 	}
 
 	public @Nullable Long getIdentificador() {

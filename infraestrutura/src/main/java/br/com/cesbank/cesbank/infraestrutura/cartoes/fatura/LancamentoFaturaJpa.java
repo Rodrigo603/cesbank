@@ -39,16 +39,25 @@ public class LancamentoFaturaJpa {
 	@Column(name = "CMP_ID")
 	private @Nullable Long compra;
 
+	/** Em contestação (F012): fica na fatura, fora do total e do mínimo. */
+	@Column(name = "LFT_SUSPENSO", columnDefinition = "boolean default false not null")
+	private boolean suspenso;
+
 	protected LancamentoFaturaJpa() {
 	}
 
 	public LancamentoFaturaJpa(TipoLancamentoFatura tipo, LocalDate data, String descricao, BigDecimal valor,
-			@Nullable Long compra) {
+			@Nullable Long compra, boolean suspenso) {
 		this.tipo = tipo;
 		this.data = data;
 		this.descricao = descricao;
 		this.valor = valor;
 		this.compra = compra;
+		this.suspenso = suspenso;
+	}
+
+	public boolean isSuspenso() {
+		return suspenso;
 	}
 
 	public TipoLancamentoFatura getTipo() {
