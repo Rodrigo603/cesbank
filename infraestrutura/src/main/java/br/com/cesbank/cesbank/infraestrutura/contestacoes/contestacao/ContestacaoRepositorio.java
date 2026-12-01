@@ -5,6 +5,8 @@ import java.util.Optional;
 
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.Contestacao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ContestacaoServico;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.DevolucaoContestacao;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.PrazosDevolucao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.MudancaSituacaoContestacao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ObjetoContestado;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.Protocolo;
@@ -28,10 +30,19 @@ public class ContestacaoRepositorio extends AgregadoRepositorioAbstrato<Protocol
 		var objeto = agregado.getObjeto();
 		var historico = agregado.getHistorico().stream().map(m -> new MudancaSituacaoContestacaoJpa(m.getSituacao(),
 				m.getMomento(), m.getResponsavel(), m.getDetalhe())).toList();
-		return new ContestacaoJpa(agregado.getProtocolo().toString(), agregado.getCliente(), objeto.getTipo(),
+		var entidade = new ContestacaoJpa(agregado.getProtocolo().toString(), agregado.getCliente(), objeto.getTipo(),
 				objeto.getReferencia(), objeto.getDescricao(), objeto.getValor(), objeto.getData(), agregado.getMotivo(),
 				agregado.isIndicioFraude(), agregado.getAbertaEm(), agregado.getPrazoResposta(), agregado.getSituacao(),
 				historico);
+		var devolucao = agregado.getDevolucao();
+		entidade.registrarAnalise(agregado.getJustificativaProrrogacao().orElse(null),
+				agregado.getJustificativaDecisao().orElse(null), devolucao.map(DevolucaoContestacao::getMotivo).orElse(null),
+				devolucao.map(DevolucaoContestacao::getValor).orElse(null),
+				devolucao.map(DevolucaoContestacao::getSolicitadaEm).orElse(null),
+				devolucao.map(DevolucaoContestacao::getIniciarAte).orElse(null),
+				devolucao.map(DevolucaoContestacao::getEfetivarAte).orElse(null),
+				devolucao.flatMap(DevolucaoContestacao::getEfetivadaEm).orElse(null));
+		return entidade;
 	}
 
 	/** O titular do objeto contestado é o próprio cliente que abriu a ocorrência. */
@@ -45,7 +56,21 @@ public class ContestacaoRepositorio extends AgregadoRepositorioAbstrato<Protocol
 				m.getMomento(), m.getResponsavel(), m.getDetalhe())).toList();
 		return new Contestacao(new Protocolo(entidadeJpa.getProtocolo()), entidadeJpa.getCliente(), objeto,
 				entidadeJpa.getMotivo(), entidadeJpa.isIndicioFraude(), entidadeJpa.getAbertaEm(),
-				entidadeJpa.getPrazoResposta(), historico);
+				entidadeJpa.getPrazoResposta(), Optional.ofNullable(entidadeJpa.getJustificativaProrrogacao()),
+				Optional.ofNullable(entidadeJpa.getJustificativaDecisao()), paraDevolucao(entidadeJpa), historico);
+	}
+
+	private static Optional<DevolucaoContestacao> paraDevolucao(ContestacaoJpa entidadeJpa) {
+		var motivo = entidadeJpa.getDevolucaoMotivo();
+		var valor = entidadeJpa.getDevolucaoValor();
+		var solicitadaEm = entidadeJpa.getDevolucaoSolicitadaEm();
+		var iniciarAte = entidadeJpa.getDevolucaoIniciarAte();
+		var efetivarAte = entidadeJpa.getDevolucaoEfetivarAte();
+		if (motivo == null || valor == null || solicitadaEm == null || iniciarAte == null || efetivarAte == null) {
+			return Optional.empty();
+		}
+		return Optional.of(new DevolucaoContestacao(motivo, valor, solicitadaEm,
+				new PrazosDevolucao(iniciarAte, efetivarAte), Optional.ofNullable(entidadeJpa.getDevolucaoEfetivadaEm())));
 	}
 
 	@Override

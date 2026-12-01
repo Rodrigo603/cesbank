@@ -39,7 +39,8 @@ public class FaturaRepositorio extends AgregadoRepositorioAbstrato<FaturaIdentif
 		var cartao = cartaoCreditoRepositorioJpa.getReferenceById(agregado.getCartaoCredito().toString());
 		var lancamentos = agregado.getLancamentos().stream()
 				.map(l -> new LancamentoFaturaJpa(l.getTipo(), l.getData(), l.getDescricao(), l.getValor(),
-						l.getCompra().map(compra -> Long.valueOf(compra.toString())).orElse(null), l.isSuspenso()))
+						l.getCompra().map(compra -> Long.valueOf(compra.toString())).orElse(null), l.isSuspenso(),
+						l.isRetomado()))
 				.toList();
 		var historico = agregado.getHistorico().stream()
 				.map(m -> new MudancaSituacaoFaturaJpa(m.getSituacao(), m.getMomento(), m.getResponsavel())).toList();
@@ -58,7 +59,7 @@ public class FaturaRepositorio extends AgregadoRepositorioAbstrato<FaturaIdentif
 		var lancamentos = entidadeJpa.getLancamentos().stream()
 				.map(l -> new LancamentoFatura(l.getTipo(), l.getData(), l.getDescricao(), l.getValor(),
 						Optional.ofNullable(l.getCompra()).map(compra -> new CompraCartaoIdentificador(compra.toString())),
-						l.isSuspenso()))
+						l.isSuspenso(), l.isRetomado()))
 				.toList();
 		var historico = entidadeJpa.getHistorico().stream()
 				.map(m -> new MudancaSituacaoFatura(m.getSituacao(), m.getMomento(), m.getResponsavel())).toList();
@@ -108,6 +109,12 @@ public class FaturaRepositorio extends AgregadoRepositorioAbstrato<FaturaIdentif
 	public List<Fatura> pesquisarEmCobranca(CartaoCreditoIdentificador cartaoCredito) {
 		Objects.requireNonNull(cartaoCredito);
 		return repositorioJpa.pesquisarEmCobranca(cartaoCredito.toString()).stream().map(this::paraAgregado).toList();
+	}
+
+	@Override
+	public List<Fatura> pesquisarDisponiveis(CartaoCreditoIdentificador cartaoCredito) {
+		Objects.requireNonNull(cartaoCredito);
+		return repositorioJpa.pesquisarFechadas(cartaoCredito.toString()).stream().map(this::paraAgregado).toList();
 	}
 
 	@Override

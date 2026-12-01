@@ -42,6 +42,15 @@ public interface IFaturaRepositorioJpa extends JpaRepository<FaturaJpa, Long> {
 			select f
 			  from FaturaJpa f
 			 where f.cartaoCredito.identificador = :cartaoCredito
+			   and f.situacao <> br.com.cesbank.cesbank.dominio.cartoes.fatura.SituacaoFatura.ABERTA
+			 order by f.ciclo
+			""")
+	List<FaturaJpa> pesquisarFechadas(String cartaoCredito);
+
+	@Query("""
+			select f
+			  from FaturaJpa f
+			 where f.cartaoCredito.identificador = :cartaoCredito
 			   and f.bloqueouCartao = true
 			""")
 	Optional<FaturaJpa> buscarQueBloqueouCartao(String cartaoCredito);

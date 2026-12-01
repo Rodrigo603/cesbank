@@ -43,17 +43,26 @@ public class LancamentoFaturaJpa {
 	@Column(name = "LFT_SUSPENSO", columnDefinition = "boolean default false not null")
 	private boolean suspenso;
 
+	/** Suspenso e já decidido: a cobrança passou para outra fatura (F012, RN011). */
+	@Column(name = "LFT_RETOMADO", columnDefinition = "boolean default false not null")
+	private boolean retomado;
+
 	protected LancamentoFaturaJpa() {
 	}
 
 	public LancamentoFaturaJpa(TipoLancamentoFatura tipo, LocalDate data, String descricao, BigDecimal valor,
-			@Nullable Long compra, boolean suspenso) {
+			@Nullable Long compra, boolean suspenso, boolean retomado) {
 		this.tipo = tipo;
 		this.data = data;
 		this.descricao = descricao;
 		this.valor = valor;
 		this.compra = compra;
 		this.suspenso = suspenso;
+		this.retomado = retomado;
+	}
+
+	public boolean isRetomado() {
+		return retomado;
 	}
 
 	public boolean isSuspenso() {

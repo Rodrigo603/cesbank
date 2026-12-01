@@ -1,5 +1,6 @@
 package br.com.cesbank.cesbank.infraestrutura.contestacoes.contestacao;
 
+import java.math.BigDecimal;
 import java.util.Objects;
 
 import org.springframework.stereotype.Component;
@@ -21,5 +22,11 @@ public class CobrancaCartaoAdaptador implements ICobrancaCartao {
 	@Override
 	public void suspender(String compra, Protocolo protocolo) {
 		faturaServico.suspenderCobrancaPorContestacao(new CompraCartaoIdentificador(compra), protocolo.toString());
+	}
+
+	@Override
+	public void resolver(String compra, Protocolo protocolo, boolean procedente, BigDecimal valorDevolvido) {
+		faturaServico.resolverContestacao(new CompraCartaoIdentificador(compra), protocolo.toString(), procedente,
+				valorDevolvido);
 	}
 }

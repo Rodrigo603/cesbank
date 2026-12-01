@@ -24,6 +24,7 @@ import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito.Limite
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.Contestacao;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.MotivoDevolucao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ObjetoContestado;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.Protocolo;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.SituacaoContestacao;
@@ -86,6 +87,28 @@ class ContestacaoRepositorioTest {
 		assertEquals(LocalDate.of(2026, 12, 15), buscada.getPrazoResposta());
 		assertEquals(ABERTURA, buscada.getHistorico().getFirst().getMomento());
 		assertEquals("u", buscada.getHistorico().getFirst().getResponsavel());
+	}
+
+	@Test
+	void gravaAProrrogacaoADecisaoEADevolucao() {
+		var contestacao = repositorio.incluir(contestacao(Protocolo.de(2026, 1), "7", "u"));
+		var analise = ABERTURA.plusDays(1);
+		contestacao.iniciarAnalise(analise, "a");
+		contestacao.prorrogar("Aguardando o estabelecimento", LocalDate.of(2026, 12, 30));
+		contestacao.decidirProcedente(MotivoDevolucao.FR01, new BigDecimal("250.00"), analise, "a");
+		contestacao.efetivarDevolucao(analise);
+		repositorio.alterar(contestacao);
+
+		var buscada = repositorio.buscarPorIdentificador(Protocolo.de(2026, 1));
+		assertEquals(SituacaoContestacao.PROCEDENTE, buscada.getSituacao());
+		assertEquals(Optional.of("Aguardando o estabelecimento"), buscada.getJustificativaProrrogacao());
+		assertEquals(LocalDate.of(2026, 12, 30), buscada.getPrazoResposta());
+		var devolucao = buscada.getDevolucao().orElseThrow();
+		assertEquals(MotivoDevolucao.FR01, devolucao.getMotivo());
+		assertEquals(new BigDecimal("250.00"), devolucao.getValor());
+		assertEquals(analise.plusHours(78), devolucao.getEfetivarAte());
+		assertEquals(Optional.of(analise), devolucao.getEfetivadaEm());
+		assertEquals(3, buscada.getHistorico().size());
 	}
 
 	@Test

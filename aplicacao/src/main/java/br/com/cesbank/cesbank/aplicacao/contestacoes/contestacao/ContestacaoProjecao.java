@@ -5,7 +5,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
+
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.Contestacao;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.DevolucaoContestacao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.MudancaSituacaoContestacao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ObjetoContestado;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.Protocolo;
@@ -24,6 +27,9 @@ public final class ContestacaoProjecao implements IProjecao<Contestacao> {
 	private final LocalDate prazoResposta;
 	private final SituacaoContestacao situacao;
 	private final List<MudancaSituacaoContestacao> historico;
+	private final @Nullable String justificativaProrrogacao;
+	private final @Nullable String justificativaDecisao;
+	private final @Nullable DevolucaoContestacao devolucao;
 
 	public ContestacaoProjecao(Contestacao contestacao) {
 		Objects.requireNonNull(contestacao);
@@ -36,6 +42,25 @@ public final class ContestacaoProjecao implements IProjecao<Contestacao> {
 		this.prazoResposta = contestacao.getPrazoResposta();
 		this.situacao = contestacao.getSituacao();
 		this.historico = contestacao.getHistorico();
+		this.justificativaProrrogacao = contestacao.getJustificativaProrrogacao().orElse(null);
+		this.justificativaDecisao = contestacao.getJustificativaDecisao().orElse(null);
+		this.devolucao = contestacao.getDevolucao().orElse(null);
+	}
+
+	public boolean isProrrogada() {
+		return justificativaProrrogacao != null;
+	}
+
+	public @Nullable String getJustificativaProrrogacao() {
+		return justificativaProrrogacao;
+	}
+
+	public @Nullable String getJustificativaDecisao() {
+		return justificativaDecisao;
+	}
+
+	public @Nullable DevolucaoContestacao getDevolucao() {
+		return devolucao;
 	}
 
 	public Protocolo getProtocolo() {
