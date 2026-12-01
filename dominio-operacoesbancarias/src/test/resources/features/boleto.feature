@@ -70,23 +70,24 @@ Funcionalidade: Pagamento e agendamento de boleto
     E nenhum débito deve ser efetuado no ato do agendamento
 
   @RN009
-  Cenário: Notificar o cliente quando as tentativas forem esgotadas
-    Dado um pagamento agendado cuja primeira tentativa falhou por saldo insuficiente
-    Quando todas as tentativas permitidas no mesmo dia falharem pelo mesmo motivo
-    Então o agendamento deve ficar com falha definitiva
-    E o cliente deve ser notificado
+  Cenário: Informar ao executor que deve tratar saldo insuficiente
+    Dado um boleto elegível para pagamento na data de execução
+    E a conta pagadora está com saldo disponível insuficiente
+    Quando a F4 solicitar a execução do pagamento agendado
+    Então a operação deve ser recusada com o código "SaldoInsuficiente"
+    E nenhum novo débito deve ser registrado
 
   @RN009
   Cenário: Cancelar o pagamento até a véspera da execução
     Dado um pagamento agendado para amanhã
     Quando o cliente solicitar seu cancelamento hoje
-    Então o agendamento deve ficar cancelado
+    Então o cancelamento deve ser encaminhado à F4 com o cliente solicitante
 
   @RN010
   Cenário: Registrar lançamento e emitir comprovante
     Dado um boleto pagável e uma conta com saldo e limite suficientes
     Quando o pagamento for efetivado
-    Então o extrato deve conter um lançamento do tipo boleto
+    Então a integração deve receber o pagamento para lançamento do tipo boleto
     E o comprovante deve conter código de autenticação, linha digitável, valor nominal, encargos, valor pago e data de liquidação
 
   @RN011

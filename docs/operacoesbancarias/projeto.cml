@@ -24,6 +24,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 					@Boleto incluir(@Boleto agregado);
 					@Boleto buscarPorIdentificador(@BoletoIdentificador identificador);
 					@Boleto buscarPorLinhaDigitavel(@LinhaDigitavel linhaDigitavel);
+					@Boleto bloquearPorIdentificador(@BoletoIdentificador identificador);
 					void alterar(@Boleto agregado);
 				}
 			}
@@ -74,9 +75,11 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 			}
 
 			Service PagamentoBoletoServico {
-				@PagamentoBoleto liquidar(@BoletoIdentificador boleto, String contaPagadora);
-				void agendar(@BoletoIdentificador boleto, String contaPagadora, Date dataExecucao);
-				@PagamentoBoleto pagarAposRecurso(@BoletoIdentificador boleto, String contaPagadora);
+				void consultarPrevia(@BoletoIdentificador boleto, String cliente);
+				void confirmar(@BoletoIdentificador boleto, String cliente, String contaPagadora);
+				void agendar(@BoletoIdentificador boleto, String cliente, String contaPagadora, Date dataExecucao);
+				void cancelar(String agendamento, String cliente);
+				@PagamentoBoleto executarAgendado(@BoletoIdentificador boleto, String cliente, String contaPagadora);
 			}
 		}
 
@@ -118,6 +121,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				void recorrer(@BoletoIdentificador boleto, @RecursoBeneficiario recurso);
 				@RecursoBeneficiario consultarEvidencias(@BoletoIdentificador boleto);
 				void manter(@BoletoIdentificador boleto);
+				void encerrarPrazo(@BoletoIdentificador boleto, Date referencia);
 			}
 		}
 

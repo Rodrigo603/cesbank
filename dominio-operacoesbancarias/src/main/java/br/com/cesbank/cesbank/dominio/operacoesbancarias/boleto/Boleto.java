@@ -39,6 +39,15 @@ public final class Boleto implements IAgregado<BoletoIdentificador> {
         this.vencimento = this.linhaDigitavel.resolverVencimento(vencimento);
     }
 
+    public static Boleto restaurar(BoletoIdentificador identificador, String linhaDigitavel, String beneficiario,
+            BigDecimal valorNominal, LocalDate vencimento, Optional<RejeicaoBoletoIdentificador> rejeicao,
+            Optional<PagamentoBoletoIdentificador> pagamento) {
+        var boleto = new Boleto(identificador, linhaDigitavel, beneficiario, valorNominal, vencimento);
+        boleto.rejeicao = requireNonNull(rejeicao);
+        boleto.pagamento = requireNonNull(pagamento);
+        return boleto;
+    }
+
     private static BigDecimal validarValorNominal(BigDecimal valor) {
         requireNonNull(valor);
         Validate.isTrue(valor.signum() > 0 && valor.stripTrailingZeros().scale() <= 2,
