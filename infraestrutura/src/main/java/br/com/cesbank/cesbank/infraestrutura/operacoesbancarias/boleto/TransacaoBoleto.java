@@ -5,15 +5,18 @@ import static java.util.Objects.requireNonNull;
 import java.util.function.Supplier;
 
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.ITransacaoBoleto;
 
 @Component
 public class TransacaoBoleto implements ITransacaoBoleto {
     @Override
-    @Transactional
     public <T> T executar(Supplier<T> operacao) {
-        return requireNonNull(operacao).get();
+        requireNonNull(operacao);
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("A operação de boleto exige uma transação do chamador.");
+        }
+        return operacao.get();
     }
 }

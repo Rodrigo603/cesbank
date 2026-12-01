@@ -3,6 +3,8 @@ package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.pagamentoboleto
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import org.jspecify.annotations.Nullable;
+
 import br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.boleto.BoletoJpa;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.PagamentoBoleto;
@@ -11,6 +13,8 @@ import dev.sauloaraujo.d5.framework.infraestrutura.IAgregadoJpa;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -22,12 +26,17 @@ import jakarta.validation.constraints.Size;
 @Table(name = "PAB_PAGAMENTO_BOLETO")
 public class PagamentoBoletoJpa implements IAgregadoJpa<PagamentoBoleto> {
     @Id
-    @Column(name = "PAB_IDENTIFICADOR", updatable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "PAB_ID", updatable = false)
+    private @Nullable Long chave;
+
+    @Column(name = "PAB_IDENTIFICADOR", unique = true, updatable = false)
+    @NotNull
     @Size(max = PagamentoBoletoIdentificador.TAMANHO)
     private String identificador;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "BOL_IDENTIFICADOR", unique = true, updatable = false)
+    @JoinColumn(name = "BOL_ID", unique = true, updatable = false)
     @NotNull
     private BoletoJpa boleto;
 
@@ -64,7 +73,8 @@ public class PagamentoBoletoJpa implements IAgregadoJpa<PagamentoBoleto> {
     protected PagamentoBoletoJpa() {
     }
 
-    public PagamentoBoletoJpa(PagamentoBoleto pagamento, BoletoJpa boleto) {
+    public PagamentoBoletoJpa(@Nullable Long chave, PagamentoBoleto pagamento, BoletoJpa boleto) {
+        this.chave = chave;
         identificador = pagamento.getIdentificador().orElseThrow().toString();
         this.boleto = boleto;
         contaPagadora = pagamento.getContaPagadora();

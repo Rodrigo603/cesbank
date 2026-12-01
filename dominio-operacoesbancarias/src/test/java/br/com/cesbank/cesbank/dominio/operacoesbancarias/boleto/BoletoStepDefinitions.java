@@ -40,6 +40,8 @@ import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.Rejeicao
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.RejeicaoBoletoServico;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.spi.IAvisoRejeicaoBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.spi.IRejeicaoBoletoRepositorio;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
+import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
 import io.cucumber.java.pt.Dado;
 import io.cucumber.java.pt.Entao;
 import io.cucumber.java.pt.Quando;
@@ -72,11 +74,13 @@ public class BoletoStepDefinitions {
             return operacao.get();
         }
     };
-    private final BoletoServico consulta = new BoletoServico(boletos);
-    private final PagamentoBoletoServico liquidacao = new PagamentoBoletoServico(boletos, pagamentos, rejeicoes,
-            registro, contas, agendamentos, transacao, new PoliticaLiquidacaoBoleto());
+    private final ISegurancaServico seguranca = mock(ISegurancaServico.class);
+    private final BoletoServico consulta = new BoletoServico(seguranca, boletos);
+    private final PagamentoBoletoServico liquidacao = new PagamentoBoletoServico(seguranca, boletos, pagamentos, rejeicoes, Optional.of(registro),
+            Optional.of(contas), mock(IContaBancariaRepositorio.class), Optional.of(agendamentos), transacao,
+            Optional.of(new PoliticaLiquidacaoBoleto()));
     private final RejeicaoBoletoServico rejeicaoServico =
-            new RejeicaoBoletoServico(boletos, rejeicoes, registro, avisos, transacao);
+            new RejeicaoBoletoServico(seguranca, boletos, rejeicoes, Optional.of(registro), Optional.of(avisos), transacao);
     private Boleto boleto;
     private Boleto boletoPorCodigo;
     private RejeicaoBoleto rejeicao;
@@ -86,6 +90,10 @@ public class BoletoStepDefinitions {
     private RuntimeException erro;
     private Instant agora = ANTES_DO_CORTE;
     private String codigoInformado = CODIGO;
+
+    public BoletoStepDefinitions() {
+        when(seguranca.possuiAutorizacao("USUARIO")).thenReturn(true);
+    }
 
     @Dado("^um boleto (?:válido com vencimento e valor nominal no código|elegível para pagamento na data de execução|válido cujo vencimento ainda é futuro|pagável e uma conta com saldo e limite suficientes|em aberto (?:na lista vinculada|vinculado) ao CPF do cliente)$")
     public void boletoEmAberto() {

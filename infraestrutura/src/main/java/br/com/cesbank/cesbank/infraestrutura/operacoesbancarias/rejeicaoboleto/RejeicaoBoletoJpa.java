@@ -19,6 +19,8 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
@@ -30,7 +32,12 @@ import jakarta.validation.constraints.Size;
 @Table(name = "REB_REJEICAO_BOLETO")
 public class RejeicaoBoletoJpa implements IAgregadoJpa<RejeicaoBoleto> {
     @Id
-    @Column(name = "REB_IDENTIFICADOR", updatable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "REB_ID", updatable = false)
+    private @Nullable Long chave;
+
+    @Column(name = "REB_IDENTIFICADOR", unique = true, updatable = false)
+    @NotNull
     @Size(max = RejeicaoBoletoIdentificador.TAMANHO)
     private String identificador;
 
@@ -58,7 +65,7 @@ public class RejeicaoBoletoJpa implements IAgregadoJpa<RejeicaoBoleto> {
     private @Nullable LocalDate dataRecurso;
 
     @ElementCollection
-    @CollectionTable(name = "ARB_ANEXO_RECURSO_BOLETO", joinColumns = @JoinColumn(name = "REB_IDENTIFICADOR"))
+    @CollectionTable(name = "ARB_ANEXO_RECURSO_BOLETO", joinColumns = @JoinColumn(name = "REB_ID"))
     @OrderColumn(name = "ARB_INDICE")
     @Column(name = "ARB_REFERENCIA", columnDefinition = "text", nullable = false)
     private List<String> anexos = new ArrayList<>();
@@ -66,7 +73,8 @@ public class RejeicaoBoletoJpa implements IAgregadoJpa<RejeicaoBoleto> {
     protected RejeicaoBoletoJpa() {
     }
 
-    public RejeicaoBoletoJpa(RejeicaoBoleto rejeicao) {
+    public RejeicaoBoletoJpa(@Nullable Long chave, RejeicaoBoleto rejeicao) {
+        this.chave = chave;
         identificador = rejeicao.getIdentificador().orElseThrow().toString();
         motivo = rejeicao.getMotivo();
         data = rejeicao.getData();

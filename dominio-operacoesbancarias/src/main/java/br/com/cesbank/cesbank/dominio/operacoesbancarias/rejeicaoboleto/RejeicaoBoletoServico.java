@@ -2,11 +2,15 @@ package br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto;
 
 import static java.util.Objects.requireNonNull;
 
+import java.util.Optional;
+
 import java.time.LocalDate;
 import java.util.UUID;
 
 import org.apache.commons.lang3.Validate;
 
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoAutorizacoes;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.IntegracaoBoletoIndisponivelExcecao;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.Boleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IBoletoRepositorio;
@@ -16,15 +20,29 @@ import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.Rejeicao
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.spi.IAvisoRejeicaoBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.spi.IRejeicaoBoletoRepositorio;
 
-public final class RejeicaoBoletoServico {
+import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoServicoAbstrato;
+import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
+
+public final class RejeicaoBoletoServico extends
+        AgregadoServicoAbstrato<RejeicaoBoletoIdentificador, RejeicaoBoleto, BoletoAutorizacoes<RejeicaoBoleto>> {
+    public static final String INEXISTENTE_MODELO = "Rejeição de boleto %s não encontrada.";
+
+    @Override
+    public BoletoAutorizacoes<RejeicaoBoleto> criarAutorizacoes(Optional<RejeicaoBoletoIdentificador> identificador) {
+        requireNonNull(identificador);
+        return BoletoAutorizacoes.criar(getSegurancaServico(), false);
+    }
+
     private final IBoletoRepositorio boletos;
     private final IRejeicaoBoletoRepositorio rejeicoes;
-    private final IRegistroCobrancaBoleto registro;
-    private final IAvisoRejeicaoBoleto avisos;
+    private final Optional<IRegistroCobrancaBoleto> registro;
+    private final Optional<IAvisoRejeicaoBoleto> avisos;
     private final ITransacaoBoleto transacao;
 
-    public RejeicaoBoletoServico(IBoletoRepositorio boletos, IRejeicaoBoletoRepositorio rejeicoes,
-            IRegistroCobrancaBoleto registro, IAvisoRejeicaoBoleto avisos, ITransacaoBoleto transacao) {
+    public RejeicaoBoletoServico(ISegurancaServico seguranca, IBoletoRepositorio boletos,
+            IRejeicaoBoletoRepositorio rejeicoes, Optional<IRegistroCobrancaBoleto> registro,
+            Optional<IAvisoRejeicaoBoleto> avisos, ITransacaoBoleto transacao) {
+        super(seguranca, rejeicoes, "Rejeição de boleto %s existente.", INEXISTENTE_MODELO);
         this.boletos = requireNonNull(boletos);
         this.rejeicoes = requireNonNull(rejeicoes);
         this.registro = requireNonNull(registro);
@@ -34,27 +52,30 @@ public final class RejeicaoBoletoServico {
 
     public RejeicaoBoleto rejeitar(BoletoIdentificador identificador, String cliente, String motivo,
             LocalDate data, LocalDate prazoRecurso) {
+        validarAutorizacao(Optional.empty(), BoletoAutorizacoes::getOperar);
         requireNonNull(identificador);
         return transacao.executar(() -> {
             var boleto = boletos.bloquearPorIdentificador(identificador);
-            registro.validarPagador(identificador, cliente);
+            registro().validarPagador(identificador, cliente);
             var id = new RejeicaoBoletoIdentificador(UUID.randomUUID().toString());
             var rejeicao = new RejeicaoBoleto(id, motivo, data, prazoRecurso);
             boleto.rejeitar(id);
             rejeicoes.incluir(rejeicao);
             boletos.alterar(boleto);
-            avisos.registrarAvisoAoBeneficiario(identificador, id);
+            avisos.orElseThrow(() -> new IntegracaoBoletoIndisponivelExcecao(
+                    "Integração de notificações indisponível para boletos.")).registrarAvisoAoBeneficiario(identificador, id);
             return rejeicao;
         });
     }
 
     public RejeicaoBoleto recorrer(BoletoIdentificador identificador, String beneficiario,
             RecursoBeneficiario recurso) {
+        validarAutorizacao(Optional.empty(), BoletoAutorizacoes::getOperar);
         requireNonNull(identificador);
         requireNonNull(recurso);
         return transacao.executar(() -> {
             var boleto = boletos.bloquearPorIdentificador(identificador);
-            registro.validarBeneficiario(identificador, beneficiario);
+            registro().validarBeneficiario(identificador, beneficiario);
             var rejeicao = buscarRejeicao(boleto);
             rejeicao.registrarRecurso(recurso);
             rejeicoes.alterar(rejeicao);
@@ -63,17 +84,19 @@ public final class RejeicaoBoletoServico {
     }
 
     public RecursoBeneficiario consultarEvidencias(BoletoIdentificador identificador, String cliente) {
+        validarAutorizacao(Optional.empty(), BoletoAutorizacoes::getOperar);
         var boleto = boletos.buscarPorIdentificador(requireNonNull(identificador));
-        registro.validarPagador(identificador, cliente);
+        registro().validarPagador(identificador, cliente);
         return buscarRejeicao(boleto).getRecurso()
                 .orElseThrow(() -> new IllegalStateException("Ainda não há recurso para este boleto."));
     }
 
     public RejeicaoBoleto manter(BoletoIdentificador identificador, String cliente) {
+        validarAutorizacao(Optional.empty(), BoletoAutorizacoes::getOperar);
         requireNonNull(identificador);
         return transacao.executar(() -> {
             var boleto = boletos.bloquearPorIdentificador(identificador);
-            registro.validarPagador(identificador, cliente);
+            registro().validarPagador(identificador, cliente);
             var rejeicao = buscarRejeicao(boleto);
             rejeicao.manter();
             rejeicoes.alterar(rejeicao);
@@ -89,6 +112,11 @@ public final class RejeicaoBoletoServico {
             rejeicoes.alterar(rejeicao);
             return rejeicao;
         });
+    }
+
+    private IRegistroCobrancaBoleto registro() {
+        return registro.orElseThrow(() -> new IntegracaoBoletoIndisponivelExcecao(
+                "Integração de registro de cobrança indisponível para boletos."));
     }
 
     private RejeicaoBoleto buscarRejeicao(Boleto boleto) {

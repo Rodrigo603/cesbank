@@ -85,20 +85,22 @@ Table TRH_TRANSFERENCIA_HISTORICO {
 }
 
 // F003 - Pagamento e agendamento de boleto
-// Identificadores UUID são atribuídos pelo domínio antes das gravações da transação.
+// Chaves locais são geradas pelo banco. Os UUIDs identificam os agregados fora da persistência.
 
 Table BOL_BOLETO {
-  BOL_IDENTIFICADOR varchar(36) [pk]
+  BOL_ID bigint [pk, increment]
+  BOL_IDENTIFICADOR varchar(36) [not null, unique]
   BOL_LINHA_DIGITAVEL varchar(47) [not null, unique]
   BOL_BENEFICIARIO varchar(255) [not null]
   BOL_VALOR_NOMINAL numeric(17,2) [not null]
   BOL_VENCIMENTO date [not null]
-  REB_IDENTIFICADOR varchar(36) [unique, ref: > REB_REJEICAO_BOLETO.REB_IDENTIFICADOR]
+  REB_ID bigint [unique, ref: > REB_REJEICAO_BOLETO.REB_ID]
 }
 
 Table PAB_PAGAMENTO_BOLETO {
-  PAB_IDENTIFICADOR varchar(36) [pk]
-  BOL_IDENTIFICADOR varchar(36) [not null, unique, ref: > BOL_BOLETO.BOL_IDENTIFICADOR]
+  PAB_ID bigint [pk, increment]
+  PAB_IDENTIFICADOR varchar(36) [not null, unique]
+  BOL_ID bigint [not null, unique, ref: > BOL_BOLETO.BOL_ID]
   PAB_CONTA_PAGADORA varchar(255) [not null, note: 'Referência a resolver na integração com contas']
   PAB_VALOR_NOMINAL numeric(17,2) [not null]
   PAB_MULTA numeric(17,2) [not null]
@@ -109,7 +111,8 @@ Table PAB_PAGAMENTO_BOLETO {
 }
 
 Table REB_REJEICAO_BOLETO {
-  REB_IDENTIFICADOR varchar(36) [pk]
+  REB_ID bigint [pk, increment]
+  REB_IDENTIFICADOR varchar(36) [not null, unique]
   REB_MOTIVO text [not null]
   REB_DATA date [not null]
   REB_PRAZO_RECURSO date [not null]
@@ -119,11 +122,11 @@ Table REB_REJEICAO_BOLETO {
 }
 
 Table ARB_ANEXO_RECURSO_BOLETO {
-  REB_IDENTIFICADOR varchar(36) [not null, ref: > REB_REJEICAO_BOLETO.REB_IDENTIFICADOR]
+  REB_ID bigint [not null, ref: > REB_REJEICAO_BOLETO.REB_ID]
   ARB_INDICE integer [not null]
   ARB_REFERENCIA text [not null]
 
   indexes {
-    (REB_IDENTIFICADOR, ARB_INDICE) [pk]
+    (REB_ID, ARB_INDICE) [pk]
   }
 }

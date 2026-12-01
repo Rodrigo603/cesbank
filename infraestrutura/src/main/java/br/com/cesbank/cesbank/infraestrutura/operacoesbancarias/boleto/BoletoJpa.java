@@ -16,6 +16,8 @@ import dev.sauloaraujo.d5.framework.infraestrutura.IAgregadoJpa;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -27,7 +29,12 @@ import jakarta.validation.constraints.Size;
 @Table(name = "BOL_BOLETO")
 public class BoletoJpa implements IAgregadoJpa<Boleto> {
     @Id
-    @Column(name = "BOL_IDENTIFICADOR", updatable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "BOL_ID", updatable = false)
+    private @Nullable Long chave;
+
+    @Column(name = "BOL_IDENTIFICADOR", unique = true, updatable = false)
+    @NotNull
     @Size(max = BoletoIdentificador.TAMANHO)
     private String identificador;
 
@@ -50,13 +57,14 @@ public class BoletoJpa implements IAgregadoJpa<Boleto> {
     private LocalDate vencimento;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "REB_IDENTIFICADOR", unique = true)
+    @JoinColumn(name = "REB_ID", unique = true)
     private @Nullable RejeicaoBoletoJpa rejeicao;
 
     protected BoletoJpa() {
     }
 
-    public BoletoJpa(Boleto boleto, @Nullable RejeicaoBoletoJpa rejeicao) {
+    public BoletoJpa(@Nullable Long chave, Boleto boleto, @Nullable RejeicaoBoletoJpa rejeicao) {
+        this.chave = chave;
         identificador = boleto.getIdentificador().orElseThrow().toString();
         linhaDigitavel = boleto.getLinhaDigitavel();
         beneficiario = boleto.getBeneficiario();

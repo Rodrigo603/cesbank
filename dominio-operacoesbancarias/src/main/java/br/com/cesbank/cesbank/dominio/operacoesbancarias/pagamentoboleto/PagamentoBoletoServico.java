@@ -6,15 +6,20 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import org.apache.commons.lang3.Validate;
 
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoAutorizacoes;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.IntegracaoBoletoIndisponivelExcecao;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.Boleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IBoletoRepositorio;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IRegistroCobrancaBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.ITransacaoBoleto;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaIdentificador;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.spi.IAgendamentoPagamentoBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.spi.IOperacoesContaBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.spi.IPagamentoBoletoRepositorio;
@@ -22,7 +27,19 @@ import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.Rejeicao
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.RejeicaoBoletoIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.spi.IRejeicaoBoletoRepositorio;
 
-public final class PagamentoBoletoServico {
+import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoServicoAbstrato;
+import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
+
+public final class PagamentoBoletoServico extends
+        AgregadoServicoAbstrato<PagamentoBoletoIdentificador, PagamentoBoleto, BoletoAutorizacoes<PagamentoBoleto>> {
+    public static final String INEXISTENTE_MODELO = "Pagamento de boleto %s não encontrado.";
+
+    @Override
+    public BoletoAutorizacoes<PagamentoBoleto> criarAutorizacoes(Optional<PagamentoBoletoIdentificador> identificador) {
+        requireNonNull(identificador);
+        return BoletoAutorizacoes.criar(getSegurancaServico(), false);
+    }
+
     public record Previa(LocalDate dataLiquidacao, PagamentoBoleto.Valores valores) {
         public Previa {
             requireNonNull(dataLiquidacao);
@@ -49,15 +66,19 @@ public final class PagamentoBoletoServico {
     private final IBoletoRepositorio boletos;
     private final IPagamentoBoletoRepositorio pagamentos;
     private final IRejeicaoBoletoRepositorio rejeicoes;
-    private final IRegistroCobrancaBoleto registro;
-    private final IOperacoesContaBoleto contas;
-    private final IAgendamentoPagamentoBoleto agendamentos;
+    private final Optional<IRegistroCobrancaBoleto> registro;
+    private final Optional<IOperacoesContaBoleto> contas;
+    private final IContaBancariaRepositorio contasBancarias;
+    private final Optional<IAgendamentoPagamentoBoleto> agendamentos;
     private final ITransacaoBoleto transacao;
     private final PoliticaLiquidacaoBoleto politica;
 
-    public PagamentoBoletoServico(IBoletoRepositorio boletos, IPagamentoBoletoRepositorio pagamentos,
-            IRejeicaoBoletoRepositorio rejeicoes, IRegistroCobrancaBoleto registro, IOperacoesContaBoleto contas,
-            IAgendamentoPagamentoBoleto agendamentos, ITransacaoBoleto transacao, PoliticaLiquidacaoBoleto politica) {
+    public PagamentoBoletoServico(ISegurancaServico seguranca, IBoletoRepositorio boletos,
+            IPagamentoBoletoRepositorio pagamentos, IRejeicaoBoletoRepositorio rejeicoes,
+            Optional<IRegistroCobrancaBoleto> registro, Optional<IOperacoesContaBoleto> contas,
+            IContaBancariaRepositorio contasBancarias, Optional<IAgendamentoPagamentoBoleto> agendamentos,
+            ITransacaoBoleto transacao, Optional<PoliticaLiquidacaoBoleto> politica) {
+        super(seguranca, pagamentos, "Pagamento de boleto %s existente.", INEXISTENTE_MODELO);
         this.boletos = requireNonNull(boletos);
         this.pagamentos = requireNonNull(pagamentos);
         this.rejeicoes = requireNonNull(rejeicoes);
@@ -65,11 +86,13 @@ public final class PagamentoBoletoServico {
         this.contas = requireNonNull(contas);
         this.agendamentos = requireNonNull(agendamentos);
         this.transacao = requireNonNull(transacao);
-        this.politica = requireNonNull(politica);
+        this.politica = requireNonNull(politica).orElseGet(PoliticaLiquidacaoBoleto::new);
+        this.contasBancarias = requireNonNull(contasBancarias);
     }
 
     public Previa consultarPrevia(BoletoIdentificador identificador, String cliente,
             Optional<RejeicaoBoletoIdentificador> rejeicaoAceita, Instant agora) {
+        validarAutorizacao(Optional.empty(), BoletoAutorizacoes::getOperar);
         var boleto = boletos.buscarPorIdentificador(requireNonNull(identificador));
         validarSituacao(boleto, cliente, rejeicaoAceita);
         return calcularPrevia(boleto, politica.dataLiquidacao(agora));
@@ -77,13 +100,14 @@ public final class PagamentoBoletoServico {
 
     public Confirmacao confirmar(UUID requisicao, BoletoIdentificador identificador, String cliente, String conta,
             Optional<RejeicaoBoletoIdentificador> rejeicaoAceita, Previa previaAceita, Instant agora) {
+        validarAutorizacao(Optional.empty(), BoletoAutorizacoes::getOperar);
         requireNonNull(identificador);
         requireNonNull(requisicao);
         requireNonNull(previaAceita);
         var dataLiquidacao = politica.dataLiquidacao(agora);
         return transacao.executar(() -> {
             var boleto = boletos.bloquearPorIdentificador(identificador);
-            contas.validarTitularidade(cliente, conta);
+            validarTitularidade(cliente, conta);
             var rejeicao = validarSituacao(boleto, cliente, rejeicaoAceita);
             var previa = calcularPrevia(boleto, dataLiquidacao);
             Validate.validState(previa.equals(previaAceita), "A data ou o valor mudou. Confirme a nova prévia.");
@@ -97,12 +121,13 @@ public final class PagamentoBoletoServico {
 
     public Programado agendar(UUID requisicao, BoletoIdentificador identificador, String cliente, String conta,
             LocalDate solicitada, Instant agora) {
+        validarAutorizacao(Optional.empty(), BoletoAutorizacoes::getOperar);
         requireNonNull(identificador);
         requireNonNull(requisicao);
         requireNonNull(solicitada);
         return transacao.executar(() -> {
             var boleto = boletos.bloquearPorIdentificador(identificador);
-            contas.validarTitularidade(cliente, conta);
+            validarTitularidade(cliente, conta);
             validarSituacao(boleto, cliente, Optional.empty());
             politica.validarAgendamento(solicitada, boleto.getVencimento(), agora);
             LocalDate efetiva = politica.primeiroDiaUtilEmOuApos(solicitada);
@@ -114,7 +139,8 @@ public final class PagamentoBoletoServico {
     }
 
     public void cancelar(String agendamento, String cliente) {
-        agendamentos.cancelar(Validate.notBlank(agendamento, "Informe o agendamento."),
+        validarAutorizacao(Optional.empty(), BoletoAutorizacoes::getOperar);
+        agendamentos().cancelar(Validate.notBlank(agendamento, "Informe o agendamento."),
                 Validate.notBlank(cliente, "Informe o cliente."));
     }
 
@@ -127,7 +153,7 @@ public final class PagamentoBoletoServico {
         LocalDate dataExecucao = politica.dataLocal(agora);
         return transacao.executar(() -> {
             var boleto = boletos.bloquearPorIdentificador(identificador);
-            contas.validarTitularidade(cliente, conta);
+            validarTitularidade(cliente, conta);
             if (boleto.getPagamento().filter(pagamentoId::equals).isPresent()) {
                 var anterior = pagamentos.buscarPorIdentificador(pagamentoId);
                 Validate.validState(anterior.getContaPagadora().equals(conta)
@@ -148,7 +174,7 @@ public final class PagamentoBoletoServico {
     private Programado programar(UUID requisicao, BoletoIdentificador identificador, String cliente, String conta,
             Previa previa, Optional<RejeicaoBoletoIdentificador> rejeicaoAceita, Instant solicitacao) {
         var data = previa.dataLiquidacao();
-        String agendamento = agendamentos.agendar(requisicao, identificador, cliente, conta, data, previa.valores().total(),
+        String agendamento = agendamentos().agendar(requisicao, identificador, cliente, conta, data, previa.valores().total(),
                 rejeicaoAceita, solicitacao);
         return new Programado(agendamento, data);
     }
@@ -163,7 +189,7 @@ public final class PagamentoBoletoServico {
         if (rejeicaoAceita.isPresent() || boleto.getRejeicao().isPresent()) {
             Validate.validState(rejeicaoAceita.isPresent() && rejeicaoAceita.equals(boleto.getRejeicao()),
                     "O boleto possui uma rejeição vigente.");
-            registro.validarPagador(identificador, cliente);
+            registro().validarPagador(identificador, cliente);
             var rejeicao = rejeicoes.buscarPorIdentificador(rejeicaoAceita.orElseThrow());
             Validate.validState(rejeicao.getSituacao() == RejeicaoBoleto.Situacao.RECORRIDA,
                     "A rejeição não possui recurso apto para pagamento.");
@@ -173,8 +199,29 @@ public final class PagamentoBoletoServico {
     }
 
     private Previa calcularPrevia(Boleto boleto, LocalDate data) {
-        var condicoes = registro.consultarCondicoes(boleto.getIdentificador().orElseThrow());
+        var condicoes = registro().consultarCondicoes(boleto.getIdentificador().orElseThrow());
         return new Previa(data, condicoes.calcular(boleto, data, politica));
+    }
+
+    public void validarTitularidade(String cliente, String identificadorConta) {
+        if (contas.isPresent()) {
+            contas.orElseThrow().validarTitularidade(cliente, identificadorConta);
+            return;
+        }
+        var conta = contasBancarias.buscarPorIdentificador(new ContaBancariaIdentificador(identificadorConta));
+        if (!conta.getCliente().equals(cliente)) {
+            throw new NoSuchElementException("Conta pagadora não encontrada.");
+        }
+    }
+
+    private IRegistroCobrancaBoleto registro() {
+        return registro.orElseThrow(() -> new IntegracaoBoletoIndisponivelExcecao(
+                "Integração de registro de cobrança indisponível para boletos."));
+    }
+
+    private IAgendamentoPagamentoBoleto agendamentos() {
+        return agendamentos.orElseThrow(() -> new IntegracaoBoletoIndisponivelExcecao(
+                "Integração de agendamento indisponível para boletos."));
     }
 
     private PagamentoBoleto liquidar(PagamentoBoletoIdentificador pagamentoId, Boleto boleto, String conta, Previa previa,
@@ -182,7 +229,8 @@ public final class PagamentoBoletoServico {
         var pagamento = new PagamentoBoleto(pagamentoId,
                 boleto.getIdentificador().orElseThrow(), conta, previa.valores(), previa.dataLiquidacao(),
                 UUID.randomUUID().toString());
-        contas.debitar(pagamento);
+        contas.orElseThrow(() -> new IntegracaoBoletoIndisponivelExcecao(
+                "Integração de débito e lançamento indisponível para boletos.")).debitar(pagamento);
         pagamentos.incluir(pagamento);
         if (rejeicao.isPresent()) {
             var recorrida = rejeicao.orElseThrow();

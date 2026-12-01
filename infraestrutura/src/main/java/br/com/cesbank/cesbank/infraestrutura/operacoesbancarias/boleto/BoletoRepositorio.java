@@ -4,30 +4,27 @@ import static java.util.Objects.requireNonNull;
 
 import java.util.NoSuchElementException;
 
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.Boleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoIdentificador;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoServico;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.LinhaDigitavel;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IBoletoRepositorio;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.PagamentoBoletoIdentificador;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.RejeicaoBoletoServico;
 import br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.pagamentoboleto.IPagamentoBoletoRepositorioJpa;
 import br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.rejeicaoboleto.IRejeicaoBoletoRepositorioJpa;
 import dev.sauloaraujo.d5.framework.dominio.AgregadoInexistenteExcecao;
 import dev.sauloaraujo.d5.framework.infraestrutura.AgregadoRepositorioAbstrato;
 
-@Transactional
-public class BoletoRepositorio extends AgregadoRepositorioAbstrato<BoletoIdentificador, Boleto, String, BoletoJpa>
+public class BoletoRepositorio extends AgregadoRepositorioAbstrato<BoletoIdentificador, Boleto, Long, BoletoJpa>
         implements IBoletoRepositorio {
-    private static final String INEXISTENTE = "Boleto %s não encontrado.";
     private final IBoletoRepositorioJpa boletos;
     private final IRejeicaoBoletoRepositorioJpa rejeicoes;
     private final IPagamentoBoletoRepositorioJpa pagamentos;
 
     public BoletoRepositorio(IBoletoRepositorioJpa boletos, IRejeicaoBoletoRepositorioJpa rejeicoes,
             IPagamentoBoletoRepositorioJpa pagamentos) {
-        super(boletos, INEXISTENTE);
+        super(boletos, BoletoServico.INEXISTENTE_MODELO);
         this.boletos = boletos;
         this.rejeicoes = requireNonNull(rejeicoes);
         this.pagamentos = requireNonNull(pagamentos);
@@ -40,16 +37,17 @@ public class BoletoRepositorio extends AgregadoRepositorioAbstrato<BoletoIdentif
     }
 
     @Override
-    @Transactional(propagation = Propagation.MANDATORY)
     public Boleto bloquearPorIdentificador(BoletoIdentificador identificador) {
-        return boletos.bloquear(paraIdentificadorJpa(identificador)).map(this::paraAgregado)
-                .orElseThrow(() -> new AgregadoInexistenteExcecao(INEXISTENTE.formatted(identificador)));
+        return boletos.bloquear(identificador.toString()).map(this::paraAgregado)
+                .orElseThrow(() -> new AgregadoInexistenteExcecao(BoletoServico.INEXISTENTE_MODELO.formatted(identificador)));
     }
 
     @Override
     protected BoletoJpa paraJpa(Boleto boleto) {
-        var rejeicao = boleto.getRejeicao().map(id -> rejeicoes.getReferenceById(id.toString())).orElse(null);
-        return new BoletoJpa(boleto, rejeicao);
+        var rejeicao = boleto.getRejeicao().map(id -> rejeicoes.findByIdentificador(id.toString())
+                .orElseThrow(() -> new AgregadoInexistenteExcecao(RejeicaoBoletoServico.INEXISTENTE_MODELO.formatted(id)))).orElse(null);
+        return new BoletoJpa(boletos.buscarChave(boleto.getIdentificador().orElseThrow().toString())
+                .orElse(null), boleto, rejeicao);
     }
 
     @Override
@@ -60,7 +58,13 @@ public class BoletoRepositorio extends AgregadoRepositorioAbstrato<BoletoIdentif
     }
 
     @Override
-    protected String paraIdentificadorJpa(BoletoIdentificador identificador) {
-        return requireNonNull(identificador).toString();
+    protected Long paraIdentificadorJpa(BoletoIdentificador identificador) {
+        return boletos.buscarChave(requireNonNull(identificador).toString())
+                .orElseThrow(() -> new AgregadoInexistenteExcecao(BoletoServico.INEXISTENTE_MODELO.formatted(identificador)));
+    }
+
+    @Override
+    public boolean existePorIdentificador(BoletoIdentificador identificador) {
+        return boletos.buscarChave(requireNonNull(identificador).toString()).isPresent();
     }
 }

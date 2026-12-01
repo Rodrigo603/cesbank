@@ -2,10 +2,12 @@ package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.boleto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoConsulta;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.Boleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.LinhaDigitavel;
@@ -81,6 +84,11 @@ class BoletoRepositorioTest {
         var restaurado = boletos.buscarPorLinhaDigitavel(new LinhaDigitavel(BARRAS));
         assertEquals(Boleto.Situacao.LIQUIDADO, restaurado.getSituacao());
         assertEquals(pagamento.getIdentificador(), restaurado.getPagamento());
+        assertTrue(boletosJpa.buscarChave(identificador.toString()).orElseThrow() > 0);
+        assertTrue(rejeicoesJpa.buscarChave(rejeicaoId.toString()).orElseThrow() > 0);
+        assertTrue(pagamentosJpa.buscarChave(pagamento.getIdentificador().orElseThrow().toString()).orElseThrow() > 0);
+        assertEquals(pagamento.getIdentificador(),
+                pagamentos.buscarPorIdentificador(pagamento.getIdentificador().orElseThrow()).getIdentificador());
         var rejeicaoRestaurada = rejeicoes.buscarPorIdentificador(rejeicaoId);
         assertEquals(RejeicaoBoleto.Situacao.ENCERRADA_POR_PAGAMENTO, rejeicaoRestaurada.getSituacao());
         assertEquals(recurso, rejeicaoRestaurada.getRecurso().orElseThrow());
@@ -93,9 +101,32 @@ class BoletoRepositorioTest {
 
         assertThrows(DataIntegrityViolationException.class, () -> {
             var segundo = criarPagamento();
-            pagamentosJpa.saveAndFlush(new PagamentoBoletoJpa(segundo,
-                    boletosJpa.getReferenceById(identificador.toString())));
+            pagamentosJpa.saveAndFlush(new PagamentoBoletoJpa(null, segundo,
+                    boletosJpa.findByIdentificador(identificador.toString()).orElseThrow()));
         });
+    }
+
+    @Test
+    void pesquisaD5DevolveSomenteTitulosVinculadosEPendentes() {
+        var repositorio = new BoletoAplicacaoRepositorio(boletosJpa);
+        var consulta = new BoletoConsulta(Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(1));
+        var inexistente = new BoletoIdentificador(UUID.randomUUID().toString());
+
+        assertEquals(0, repositorio.pesquisar(consulta.paraVinculados(List.of(inexistente))).getTotal());
+        var vinculados = consulta.paraVinculados(List.of(identificador));
+        var resultado = repositorio.pesquisar(vinculados);
+        assertEquals(1, resultado.getTotal());
+        assertEquals(identificador.toString(), resultado.getProjecoes().getFirst().identificador());
+        assertEquals("EM_ABERTO", resultado.getProjecoes().getFirst().situacao());
+
+        pagamentos.incluir(criarPagamento());
+        assertEquals(0, repositorio.pesquisar(vinculados).getTotal());
+    }
+
+    @Test
+    void aFachadaTransacionalUsaATransacaoExistente() {
+        var transacao = new TransacaoBoleto();
+        assertEquals("em transação", transacao.executar(() -> "em transação"));
     }
 
     private PagamentoBoleto criarPagamento() {

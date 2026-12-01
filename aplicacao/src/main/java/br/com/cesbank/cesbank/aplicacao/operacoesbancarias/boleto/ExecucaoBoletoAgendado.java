@@ -41,7 +41,7 @@ public final class ExecucaoBoletoAgendado implements IExecucaoPagamento {
 
     private Destino interpretarDestino(String destino) {
         if (!destino.startsWith(PREFIXO_DESTINO)) {
-            return new Destino(consulta.consultarPorCodigo(destino).getIdentificador().orElseThrow(), Optional.empty());
+            return new Destino(consulta.buscarParaExecucao(destino).getIdentificador().orElseThrow(), Optional.empty());
         }
         var campos = destino.substring(PREFIXO_DESTINO.length()).split(":", -1);
         Validate.isTrue(campos.length == 1 || campos.length == 2, "Destino de boleto agendado inválido.");
