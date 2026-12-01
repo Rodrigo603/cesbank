@@ -52,6 +52,12 @@ export function PagarFatura({ fatura }: { fatura: Fatura }) {
       }}
     >
       <h2>Pagar a fatura de {formatarCiclo(fatura.ciclo)}</h2>
+      {fatura.situacao === 'EM_ATRASO' && (
+        <p className={estilos['aviso']}>
+          Esta fatura venceu em {formatarData(fatura.dataVencimento)} sem o pagamento do mínimo. A
+          multa de 2% e os juros de mora de 1% ao mês entram na próxima fatura.
+        </p>
+      )}
       {aPagar ? (
         <p>
           Vence em {formatarData(fatura.dataVencimento)}. Falta pagar{' '}

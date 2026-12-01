@@ -14,6 +14,7 @@ import {
   type Canal,
   type Compra,
   type OpcaoParcelamento,
+  type Parcela,
 } from './compra-cartao.api';
 export { carregarCompra as loader } from './compra-cartao.api';
 
@@ -51,6 +52,26 @@ export function CompraCartao() {
   const [erro, definirErro] = useState('');
   const [realizada, definirRealizada] = useState<Compra>();
   const [abertas, definirAbertas] = useState<string[]>([]);
+  const [avisoCompras, definirAvisoCompras] = useState('');
+  const [erroCompras, definirErroCompras] = useState('');
+
+  const antecipacao = useMutation({
+    mutationFn: ({ compra, parcela }: { compra: string; parcela: Parcela }) =>
+      compraCartaoApi.antecipar(compra, parcela.numero),
+    onMutate: () => {
+      definirAvisoCompras('');
+      definirErroCompras('');
+    },
+    onSuccess: async (_compra, { parcela }) => {
+      definirAvisoCompras(
+        `Parcela ${parcela.numero}/${parcela.quantidade} antecipada: você pagou ` +
+          `${formatarMoeda(parcela.principal)} e economizou ${formatarMoeda(parcela.encargos)} de juros. ` +
+          'O limite já foi liberado.',
+      );
+      await atualizarCompras();
+    },
+    onError: (e) => definirErroCompras(mensagemErro(e)),
+  });
 
   function alternar(identificador: string) {
     definirAbertas((atuais) =>
@@ -302,6 +323,16 @@ export function CompraCartao() {
 
       <section className={estilos['cartao']} aria-label="Minhas compras">
         <h2>Minhas compras</h2>
+        {erroCompras && (
+          <p role="alert" className={estilos['erro']}>
+            {erroCompras}
+          </p>
+        )}
+        {avisoCompras && (
+          <p role="status" className={estilos['sucesso']}>
+            {avisoCompras}
+          </p>
+        )}
         {compras.length === 0 ? (
           <div className={estilos['vazio']}>Nenhuma compra no cartão ainda.</div>
         ) : (
@@ -353,6 +384,7 @@ export function CompraCartao() {
                                   <th className={estilos['numero']}>Principal</th>
                                   <th className={estilos['numero']}>Juros</th>
                                   <th className={estilos['numero']}>Valor</th>
+                                  <th>Antecipação</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -370,6 +402,27 @@ export function CompraCartao() {
                                       {formatarMoeda(p.encargos)}
                                     </td>
                                     <td className={estilos['numero']}>{formatarMoeda(p.valor)}</td>
+                                    <td>
+                                      {p.antecipada && p.antecipadaEm ? (
+                                        `Antecipada em ${formatarData(p.antecipadaEm)}`
+                                      ) : p.ciclo >= dados.cicloAtual ? (
+                                        <button
+                                          type="button"
+                                          className={estilos['ligacao']}
+                                          disabled={antecipacao.isPending}
+                                          onClick={() =>
+                                            antecipacao.mutate({
+                                              compra: c.identificador,
+                                              parcela: p,
+                                            })
+                                          }
+                                        >
+                                          Antecipar por {formatarMoeda(p.principal)}
+                                        </button>
+                                      ) : (
+                                        'Já faturada'
+                                      )}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>

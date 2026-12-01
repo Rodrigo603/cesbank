@@ -50,6 +50,7 @@ export interface Fatura {
   minimoAPagar: Valor;
   saldoTransferido: Valor | null;
   pagamentos: PagamentoFatura[];
+  bloqueouCartao: boolean;
 }
 
 export interface DadosFaturas {

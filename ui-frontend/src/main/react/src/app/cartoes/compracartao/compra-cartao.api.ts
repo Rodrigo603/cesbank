@@ -39,6 +39,8 @@ export interface Parcela {
   principal: Valor;
   encargos: Valor;
   ciclo: string;
+  antecipada: boolean;
+  antecipadaEm: string | null;
 }
 
 export interface Compra {
@@ -101,6 +103,8 @@ export const compraCartaoApi = {
       method: 'POST',
       corpo: { valor: dinheiroEnvio(valor), taxaMensal: dinheiroEnvio(taxaMensal || '0') },
     }),
+  antecipar: (compra: string, parcela: number) =>
+    chamarApi<Compra>(`${BASE}/antecipar`, { method: 'POST', corpo: { compra, parcela } }),
   comprar: (compra: NovaCompra) =>
     chamarApi<Compra>(`${BASE}/comprar`, {
       method: 'POST',

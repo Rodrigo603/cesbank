@@ -156,6 +156,13 @@ export function Faturas() {
         </section>
       )}
 
+      {cartao?.situacao === 'BLOQUEADO' && fechadas.some((f) => f.bloqueouCartao) && (
+        <p role="alert" className={estilos['erro']}>
+          Seu cartão está bloqueado para novas compras porque uma fatura passou de 5 dias de atraso.
+          Ele volta a funcionar quando o pagamento de ao menos o mínimo for liquidado.
+        </p>
+      )}
+
       {emCobranca.map((f) => (
         <PagarFatura key={f.identificador} fatura={f} />
       ))}

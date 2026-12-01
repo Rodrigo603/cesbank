@@ -36,6 +36,7 @@ const aberta: Fatura = {
   minimoAPagar: 0,
   saldoTransferido: null,
   pagamentos: [],
+  bloqueouCartao: false,
 };
 
 const fechada: Fatura = {
@@ -131,6 +132,55 @@ describe('F011 — faturas', () => {
       screen.getByText(
         /\(mínimo\) em 26\/11\/2026 10:00: em processamento, liquida em 27\/11\/2026/,
       ),
+    ).toBeInTheDocument();
+  });
+
+  it('avisa do atraso e do cartão bloqueado pela fatura', () => {
+    clienteConsultas.setQueryData(consultaFaturas.queryKey, {
+      cartoes: [
+        {
+          identificador: CARTAO,
+          conta: '0001-0007654321',
+          situacao: 'BLOQUEADO',
+          validade: '2031-12',
+          limiteTotal: 20000,
+          limiteUtilizado: 750,
+          limiteDisponivel: 19250,
+        },
+      ],
+      hoje: '2026-12-16',
+      abertas: [aberta],
+    });
+    clienteConsultas.setQueryData(consultaFaturasFechadas.queryKey, {
+      resultado: {
+        total: 1,
+        projecoes: [
+          {
+            ...fechada,
+            situacao: 'EM_ATRASO',
+            valorEmProcessamento: 0,
+            valorAPagar: 350,
+            minimoAPagar: 52.5,
+            pagamentos: [],
+            bloqueouCartao: true,
+          },
+        ],
+      },
+    });
+
+    render(
+      <QueryClientProvider client={clienteConsultas}>
+        <MemoryRouter>
+          <NotificacoesProvider>
+            <Faturas />
+          </NotificacoesProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/cartão está bloqueado/);
+    expect(
+      screen.getByText(/venceu em 10\/12\/2026 sem o pagamento do mínimo/),
     ).toBeInTheDocument();
   });
 
