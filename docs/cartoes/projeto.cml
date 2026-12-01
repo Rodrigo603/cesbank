@@ -8,5 +8,244 @@ ContextMap {
 
 BoundedContext cartoes implements cartoes {
 	Module cartoes {
+		// F010 (Integrante 3). Declarado aqui como está no código, porque a F011 o referencia.
+		Aggregate CartaoCredito {
+			Entity CartaoCredito {
+				aggregateRoot
+
+				-CartaoCreditoIdentificador identificador key
+				String titular
+				String conta
+				String criterioEmissao
+				-SituacaoCartao situacao
+				String validade
+				BigDecimal limiteTotal
+				-LimitesPorCanal limitesPorCanal
+
+				def @AutorizacaoCompra autorizarCompra(@AutorizacaoCompraIdentificador identificador, BigDecimal valor, @Canal canal, BigDecimal utilizadoEmCompras);
+				def BigDecimal calcularLimiteDisponivel(DateTime instante, BigDecimal utilizadoEmCompras);
+				def void bloquear();
+				def void desbloquear();
+
+				Repository CartaoCreditoRepository {
+					@CartaoCredito incluir(@CartaoCredito agregado);
+					boolean existePorIdentificador(@CartaoCreditoIdentificador identificador);
+					@CartaoCredito buscarPorIdentificador(@CartaoCreditoIdentificador identificador);
+					void alterar(@CartaoCredito agregado);
+					void excluir(@CartaoCreditoIdentificador identificador);
+				}
+			}
+
+			// artificial
+			ValueObject CartaoCreditoIdentificador {
+				String valor
+			}
+
+			ValueObject LimitesPorCanal {
+				BigDecimal presencial
+				BigDecimal naoPresencial
+				BigDecimal aproximacao
+			}
+
+			enum SituacaoCartao {
+				INATIVO, ATIVO, BLOQUEADO, CANCELADO
+			}
+		}
+
+		// F010 (Integrante 3). A F011 confirma a autorização e cria a compra.
+		Aggregate AutorizacaoCompra {
+			Entity AutorizacaoCompra {
+				aggregateRoot
+
+				-AutorizacaoCompraIdentificador identificador key
+				-CartaoCreditoIdentificador cartaoCredito
+				BigDecimal valor
+				-Canal canal
+				DateTime criadaEm
+				DateTime expiraEm
+
+				def void confirmar(DateTime instante);
+			}
+
+			// artificial
+			ValueObject AutorizacaoCompraIdentificador {
+				String valor
+			}
+
+			enum Canal {
+				PRESENCIAL, NAO_PRESENCIAL, APROXIMACAO
+			}
+		}
+
+		// F011
+		Aggregate CompraCartao {
+			Entity CompraCartao {
+				aggregateRoot
+
+				-CompraCartaoIdentificador identificador key nullable
+				-CartaoCreditoIdentificador cartaoCredito
+				-AutorizacaoCompraIdentificador autorizacaoCompra
+				String estabelecimento
+				BigDecimal valor
+				BigDecimal taxaMensal
+				-Canal canal
+				Date dataCompra
+				-List<ParcelaCompra> parcelas
+
+				def BigDecimal calcularTotal();
+				def BigDecimal calcularPrincipalAPartirDo(@CicloFaturamento ciclo);
+				def boolean temParcelaNoCiclo(@CicloFaturamento ciclo);
+
+				Repository CompraCartaoRepository {
+					@CompraCartao incluir(@CompraCartao agregado);
+					boolean existePorIdentificador(@CompraCartaoIdentificador identificador);
+					@CompraCartao buscarPorIdentificador(@CompraCartaoIdentificador identificador);
+					void alterar(@CompraCartao agregado);
+					void excluir(@CompraCartaoIdentificador identificador);
+					BigDecimal somarPrincipalAPartirDoCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
+					List<@CompraCartao> pesquisarPorCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
+				}
+			}
+
+			// artificial
+			ValueObject CompraCartaoIdentificador {
+				String valor
+			}
+
+			ValueObject ParcelaCompra {
+				int numero
+				int quantidade
+				BigDecimal valor
+				BigDecimal principal
+				BigDecimal encargos
+				-CicloFaturamento ciclo
+			}
+
+			ValueObject OpcaoParcelamento {
+				int quantidade
+				BigDecimal valorParcela
+				BigDecimal total
+			}
+
+			// natural: mês de fechamento no formato AAAA-MM
+			ValueObject CicloFaturamento {
+				String valor
+
+				def Date getDataFechamento();
+				def Date getDataVencimento();
+				def @CicloFaturamento proximo();
+				def @CicloFaturamento anterior();
+				def String getDescricao();
+				def boolean isAntesDe(@CicloFaturamento outro);
+			}
+
+			Service CompraCartaoServico {
+				List<@OpcaoParcelamento> simular(BigDecimal valor, BigDecimal taxaMensal);
+				@CompraCartao comprar(@CartaoCreditoIdentificador cartaoCredito, String estabelecimento, BigDecimal valor, int quantidadeParcelas, BigDecimal taxaMensal, @Canal canal);
+				@CompraCartao buscar(@CompraCartaoIdentificador identificador);
+				BigDecimal calcularLimiteDisponivel(@CartaoCreditoIdentificador cartaoCredito);
+			}
+		}
+
+		// F011
+		Aggregate Fatura {
+			Entity Fatura {
+				aggregateRoot
+
+				-FaturaIdentificador identificador key nullable
+				-CartaoCreditoIdentificador cartaoCredito
+				-CicloFaturamento ciclo
+				-List<LancamentoFatura> lancamentos
+				-List<MudancaSituacaoFatura> historico
+				-List<PagamentoFatura> pagamentos
+				BigDecimal saldoTransferido nullable
+
+				def void fechar(List<@LancamentoFatura> lancamentosDoCiclo, DateTime momento, String responsavel);
+				def @PagamentoFatura pagar(@FormaPagamento forma, BigDecimal valorInformado, DateTime momento, String responsavel);
+				def boolean liquidarPagamentos(DateTime momento, String responsavel);
+				def boolean podeTransferirSaldo();
+				def BigDecimal transferirSaldo();
+				def BigDecimal getValorPago();
+				def BigDecimal getValorEmProcessamento();
+				def BigDecimal getValorAPagar();
+				def BigDecimal getMinimoAPagar();
+				def @SituacaoFatura getSituacao();
+				def BigDecimal getValorTotal();
+				def BigDecimal getValorMinimo();
+				def BigDecimal getSaldoDevedor();
+				def boolean isDisponivel();
+				def Date getDataDisponibilizacao();
+
+				Repository FaturaRepository {
+					@Fatura incluir(@Fatura agregado);
+					boolean existePorIdentificador(@FaturaIdentificador identificador);
+					@Fatura buscarPorIdentificador(@FaturaIdentificador identificador);
+					void alterar(@Fatura agregado);
+					void excluir(@FaturaIdentificador identificador);
+					@Fatura buscarAberta(@CartaoCreditoIdentificador cartaoCredito);
+					@Fatura buscarPorCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
+					List<@Fatura> pesquisarEmCobranca(@CartaoCreditoIdentificador cartaoCredito);
+					BigDecimal somarSaldoDevedor(@CartaoCreditoIdentificador cartaoCredito);
+				}
+			}
+
+			// artificial
+			ValueObject FaturaIdentificador {
+				String valor
+			}
+
+			ValueObject LancamentoFatura {
+				-TipoLancamentoFatura tipo
+				Date data
+				String descricao
+				BigDecimal valor
+				-CompraCartaoIdentificador compra nullable
+			}
+
+			// Fica em processamento até a liquidação, no dia seguinte ao registro (RN008).
+			ValueObject PagamentoFatura {
+				-FormaPagamento forma
+				BigDecimal valor
+				DateTime momentoRegistro
+				String responsavel
+				DateTime momentoLiquidacao nullable
+
+				def boolean isLiquidado();
+				def Date getDataPrevistaLiquidacao();
+			}
+
+			ValueObject MudancaSituacaoFatura {
+				-SituacaoFatura situacao
+				DateTime momento
+				String responsavel
+			}
+
+			enum SituacaoFatura {
+				ABERTA, FECHADA, PAGA, PAGA_PARCIALMENTE, EM_ATRASO
+			}
+
+			enum TipoLancamentoFatura {
+				COMPRA, SALDO_REMANESCENTE, ENCARGO, TARIFA, CREDITO_ESTORNO
+			}
+
+			// Cada forma tem a sua estratégia de cálculo do valor (padrão Strategy).
+			enum FormaPagamento {
+				TOTAL, MINIMO, PARCIAL
+			}
+
+			// Cálculo dos encargos sobre o valor não pago (padrão Template method): EncargoRotativo e, na
+			// Etapa 5, o encargo por atraso.
+			Service EncargoFinanceiro {
+				@LancamentoFatura calcular(BigDecimal base, Date inicio, Date fim, Date dataLancamento, @CicloFaturamento origem);
+			}
+
+			Service FaturaServico {
+				int atualizarFaturas();
+				@Fatura buscarAberta(@CartaoCreditoIdentificador cartaoCredito);
+				List<@LancamentoFatura> preverLancamentos(@Fatura aberta);
+				@Fatura pagar(@FaturaIdentificador identificador, @FormaPagamento forma, BigDecimal valor);
+				@Fatura buscar(@FaturaIdentificador identificador);
+			}
+		}
 	}
 }

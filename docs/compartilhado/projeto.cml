@@ -68,6 +68,11 @@ BoundedContext compartilhado {
 			enum Autorizacao {
 				ADMINISTRADOR, USUARIO
 			}
+
+			// Data e hora de negócio. Na demonstração, pode ser avançada para simular prazos.
+			Service Relogio {
+				DateTime agora();
+			}
 		}
 	}
 }

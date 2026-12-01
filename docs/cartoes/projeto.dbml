@@ -1,0 +1,111 @@
+// Modelo do banco do subdomínio cartoes, derivado de docs/cartoes/projeto.cml.
+
+// F010 (Integrante 3). Tabela provisória criada pela F011 para gravar o cartão referenciado pelas compras.
+Table CCR_CARTAO_CREDITO {
+  CCR_ID varchar(36) [pk, note: 'Identificador artificial (UUID)']
+  CCR_TITULAR varchar(50) [not null, note: 'Login do cliente titular']
+  CCR_CONTA varchar(30) [not null]
+  CCR_CRITERIO_EMISSAO varchar(200) [not null]
+  CCR_SITUACAO varchar(20) [not null, note: 'INATIVO, ATIVO, BLOQUEADO, CANCELADO']
+  CCR_VALIDADE varchar(7) [not null, note: 'AAAA-MM']
+  CCR_LIMITE_TOTAL decimal(38,2) [not null]
+  CCR_LIMITE_PRESENCIAL decimal(38,2) [not null]
+  CCR_LIMITE_NAO_PRESENCIAL decimal(38,2) [not null]
+  CCR_LIMITE_APROXIMACAO decimal(38,2) [not null]
+}
+
+// F011: compra no cartão.
+Table CMP_COMPRA_CARTAO {
+  CMP_ID bigint [pk, increment]
+  CCR_ID varchar(36) [not null]
+  CMP_AUTORIZACAO varchar(36) [not null, unique, note: 'Autorização de compra confirmada (F010)']
+  CMP_ESTABELECIMENTO varchar(100) [not null]
+  CMP_VALOR decimal(38,2) [not null]
+  CMP_TAXA_MENSAL decimal(38,2) [not null, note: 'Percentual ao mês; 0 = sem juros']
+  CMP_CANAL varchar(20) [not null, note: 'PRESENCIAL, NAO_PRESENCIAL, APROXIMACAO']
+  CMP_DATA date [not null]
+}
+
+// F011: parcelas da compra (lista ordenada).
+Table PCC_PARCELA_COMPRA {
+  CMP_ID bigint [not null]
+  PCC_INDICE int [not null, note: 'Posição da parcela na lista']
+  PCC_NUMERO int [not null]
+  PCC_QUANTIDADE int [not null]
+  PCC_PRINCIPAL decimal(38,2) [not null]
+  PCC_ENCARGOS decimal(38,2) [not null]
+  PCC_CICLO varchar(7) [not null, note: 'Mês de fechamento AAAA-MM']
+
+  indexes {
+    (CMP_ID, PCC_INDICE) [pk]
+  }
+}
+
+Ref: CMP_COMPRA_CARTAO.CCR_ID > CCR_CARTAO_CREDITO.CCR_ID
+Ref: PCC_PARCELA_COMPRA.CMP_ID > CMP_COMPRA_CARTAO.CMP_ID
+
+// F011: fatura do ciclo. Situação, total, mínimo e saldo devedor são derivados do agregado e gravados para consulta.
+Table FAT_FATURA {
+  FAT_ID bigint [pk, increment]
+  CCR_ID varchar(36) [not null]
+  FAT_CICLO varchar(7) [not null, note: 'Mês de fechamento AAAA-MM']
+  FAT_SITUACAO varchar(20) [not null, note: 'ABERTA, FECHADA, PAGA, PAGA_PARCIALMENTE, EM_ATRASO']
+  FAT_VALOR_TOTAL decimal(38,2) [not null]
+  FAT_VALOR_MINIMO decimal(38,2) [not null, note: '15% do total, arredondado para baixo']
+  FAT_SALDO_DEVEDOR decimal(38,2) [not null, note: 'Parte do total que ainda ocupa o limite']
+  FAT_SALDO_TRANSFERIDO decimal(38,2) [note: 'Saldo levado para a fatura seguinte (rotativo); vazio se não houve']
+
+  indexes {
+    (CCR_ID, FAT_CICLO) [unique]
+  }
+}
+
+// F011: lançamentos reunidos no fechamento (lista ordenada).
+Table LFT_LANCAMENTO_FATURA {
+  FAT_ID bigint [not null]
+  LFT_INDICE int [not null]
+  LFT_TIPO varchar(20) [not null, note: 'COMPRA, SALDO_REMANESCENTE, ENCARGO, TARIFA, CREDITO_ESTORNO']
+  LFT_DATA date [not null]
+  LFT_DESCRICAO varchar(150) [not null]
+  LFT_VALOR decimal(38,2) [not null, note: 'Negativo no crédito por estorno']
+  CMP_ID bigint [note: 'Compra de origem, quando houver']
+
+  indexes {
+    (FAT_ID, LFT_INDICE) [pk]
+  }
+}
+
+// F011: histórico de situações da fatura (RN011).
+Table HFT_HISTORICO_FATURA {
+  FAT_ID bigint [not null]
+  HFT_INDICE int [not null]
+  HFT_SITUACAO varchar(20) [not null]
+  HFT_MOMENTO timestamp [not null]
+  HFT_RESPONSAVEL varchar(50) [not null]
+
+  indexes {
+    (FAT_ID, HFT_INDICE) [pk]
+  }
+}
+
+Ref: FAT_FATURA.CCR_ID > CCR_CARTAO_CREDITO.CCR_ID
+Ref: LFT_LANCAMENTO_FATURA.FAT_ID > FAT_FATURA.FAT_ID
+Ref: LFT_LANCAMENTO_FATURA.CMP_ID > CMP_COMPRA_CARTAO.CMP_ID
+Ref: HFT_HISTORICO_FATURA.FAT_ID > FAT_FATURA.FAT_ID
+
+// F011: pagamentos da fatura (RN005 e RN008). Sem liquidação, o pagamento está em processamento.
+Table PGF_PAGAMENTO_FATURA {
+  FAT_ID bigint [not null]
+  PGF_INDICE int [not null]
+  PGF_FORMA varchar(20) [not null, note: 'TOTAL, MINIMO, PARCIAL']
+  PGF_VALOR decimal(38,2) [not null]
+  PGF_MOMENTO_REGISTRO timestamp [not null]
+  PGF_RESPONSAVEL varchar(50) [not null, note: 'Login do cliente que pagou']
+  PGF_MOMENTO_LIQUIDACAO timestamp [note: 'Vazio enquanto em processamento']
+
+  indexes {
+    (FAT_ID, PGF_INDICE) [pk]
+  }
+}
+
+Ref: PGF_PAGAMENTO_FATURA.FAT_ID > FAT_FATURA.FAT_ID
