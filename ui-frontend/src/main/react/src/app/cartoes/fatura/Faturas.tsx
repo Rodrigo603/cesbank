@@ -75,7 +75,14 @@ function Lancamentos({ lancamentos, vazio }: { lancamentos: LancamentoFatura[]; 
           {lancamentos.map((l, indice) => (
             <tr key={indice}>
               <td>{formatarData(l.data)}</td>
-              <td>{l.descricao}</td>
+              <td>
+                {l.descricao}
+                {l.suspenso && (
+                  <span className={`${estilos['estado']} ${estilos['etiqueta']}`}>
+                    em contestação, fora da cobrança
+                  </span>
+                )}
+              </td>
               <td className={estilos['numero']}>{formatarMoeda(l.valor)}</td>
             </tr>
           ))}

@@ -10,6 +10,7 @@ export interface LancamentoFatura {
   descricao: string;
   valor: Valor;
   compra: string | null;
+  suspenso: boolean;
 }
 
 export interface MudancaSituacao {

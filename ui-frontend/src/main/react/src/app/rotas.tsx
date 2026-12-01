@@ -54,6 +54,13 @@ export const rotas = [
             },
           },
           {
+            path: 'contestacoes/contestacao/contestacoes',
+            lazy: async () => {
+              const pagina = await import('./contestacoes/contestacao/Contestacoes');
+              return { Component: pagina.Contestacoes, loader: pagina.loader };
+            },
+          },
+          {
             path: 'cartoes/fatura/faturas',
             lazy: async () => {
               const pagina = await import('./cartoes/fatura/Faturas');

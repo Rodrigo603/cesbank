@@ -51,6 +51,7 @@ describe('F011 — compras no cartão', () => {
             dataCompra: '2026-11-30',
             total: 600,
             quantidadeParcelas: 3,
+            contestacao: null,
             parcelas: [
               {
                 numero: 1,

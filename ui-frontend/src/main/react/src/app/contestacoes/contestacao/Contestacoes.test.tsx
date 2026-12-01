@@ -1,0 +1,93 @@
+import { render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
+import { clienteConsultas } from '../../../d5';
+import { NotificacoesProvider } from '../../../d5';
+import { Contestacoes } from './Contestacoes';
+import { consultaContestacoes, consultaMinhasContestacoes } from './contestacao.api';
+
+describe('F012 — contestações', () => {
+  afterEach(() => clienteConsultas.clear());
+
+  it('lista as compras contestáveis, os avisos e as contestações com o protocolo', () => {
+    clienteConsultas.setQueryData(consultaContestacoes.queryKey, {
+      contestaveis: [
+        {
+          objeto: {
+            tipo: 'COMPRA_CARTAO',
+            referencia: '1',
+            titular: 'u',
+            descricao: 'Loja Exemplo em 30/11/2026',
+            valor: 600,
+            data: '2026-11-30',
+          },
+          protocoloEmAberto: '2026-0000000001',
+        },
+        {
+          objeto: {
+            tipo: 'COMPRA_CARTAO',
+            referencia: '2',
+            titular: 'u',
+            descricao: 'Mercado Bom Preço em 30/11/2026',
+            valor: 1200,
+            data: '2026-11-30',
+          },
+          protocoloEmAberto: null,
+        },
+      ],
+      notificacoes: [
+        {
+          mensagem:
+            'Contestação 2026-0000000001 aberta: Loja Exemplo em 30/11/2026, R$ 600,00. Resposta até 15/12/2026.',
+          momento: '2026-12-01T10:00:00',
+        },
+      ],
+      hoje: '2026-12-01',
+      prazoContestacaoDias: 80,
+      prazoAnaliseDiasUteis: 10,
+    });
+    clienteConsultas.setQueryData(consultaMinhasContestacoes.queryKey, {
+      resultado: {
+        total: 1,
+        projecoes: [
+          {
+            protocolo: '2026-0000000001',
+            cliente: 'u',
+            objeto: {
+              tipo: 'COMPRA_CARTAO',
+              referencia: '1',
+              titular: 'u',
+              descricao: 'Loja Exemplo em 30/11/2026',
+              valor: 600,
+              data: '2026-11-30',
+            },
+            motivo: 'Não reconheço',
+            indicioFraude: false,
+            abertaEm: '2026-12-01T10:00:00',
+            prazoResposta: '2026-12-15',
+            situacao: 'ABERTA',
+            historico: [],
+          },
+        ],
+      },
+    });
+
+    render(
+      <QueryClientProvider client={clienteConsultas}>
+        <MemoryRouter initialEntries={['/contestacoes/contestacao/contestacoes?compra=2']}>
+          <NotificacoesProvider>
+            <Contestacoes />
+          </NotificacoesProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('combobox')).toHaveValue('2');
+    expect(
+      screen.getByRole('option', { name: /Loja Exemplo.*em contestação: 2026-0000000001/ }),
+    ).toBeDisabled();
+    expect(screen.getByText(/Resposta até 15\/12\/2026\./)).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '2026-0000000001' })).toBeInTheDocument();
+    expect(screen.getByText('Aberta')).toBeInTheDocument();
+  });
+});

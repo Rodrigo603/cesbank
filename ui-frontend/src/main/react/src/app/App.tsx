@@ -38,6 +38,13 @@ export function App() {
                       </NavLink>
                     </li>
                   )}
+                  {autorizacoesDe('contestacao')?.buscar && (
+                    <li className="nav-item">
+                      <NavLink className="nav-link" to="/contestacoes/contestacao/contestacoes">
+                        Contestações
+                      </NavLink>
+                    </li>
+                  )}
                 </ul>
                 <ul className="navbar-nav ms-auto">
                   <li className="nav-item">

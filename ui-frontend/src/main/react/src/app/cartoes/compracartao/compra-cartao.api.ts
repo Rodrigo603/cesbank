@@ -54,6 +54,7 @@ export interface Compra {
   total: Valor;
   quantidadeParcelas: number;
   parcelas: Parcela[];
+  contestacao: string | null;
 }
 
 export interface NovaCompra {

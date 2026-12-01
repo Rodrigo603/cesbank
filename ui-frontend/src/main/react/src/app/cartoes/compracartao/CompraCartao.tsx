@@ -355,7 +355,22 @@ export function CompraCartao() {
                     <Fragment key={c.identificador}>
                       <tr>
                         <td>{formatarData(c.dataCompra)}</td>
-                        <td>{c.estabelecimento}</td>
+                        <td>
+                          {c.estabelecimento}
+                          <br />
+                          {c.contestacao ? (
+                            <span className={estilos['estado']}>
+                              Em contestação: {c.contestacao}
+                            </span>
+                          ) : (
+                            <Link
+                              className={estilos['contestar']}
+                              to={`/contestacoes/contestacao/contestacoes?compra=${c.identificador}`}
+                            >
+                              Contestar
+                            </Link>
+                          )}
+                        </td>
                         <td>{descreverParcelamento(c.quantidadeParcelas, c.parcelas[0]!.valor)}</td>
                         <td className={estilos['numero']}>{formatarMoeda(c.valor)}</td>
                         <td className={estilos['numero']}>{formatarMoeda(c.total)}</td>
