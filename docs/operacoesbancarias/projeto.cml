@@ -8,6 +8,119 @@ ContextMap {
 
 BoundedContext operacoesbancarias implements operacoesbancarias {
 	Module operacoesbancarias {
+		// F003/RN001-RN003 e RN011-RN012
+		Aggregate Boleto {
+			Entity Boleto {
+				aggregateRoot
+
+				-BoletoIdentificador identificador key
+				-LinhaDigitavel linhaDigitavel
+				String beneficiario
+				BigDecimal valorNominal
+				Date vencimento
+				-RejeicaoBoletoIdentificador rejeicao nullable
+
+				Repository BoletoRepository {
+					@Boleto incluir(@Boleto agregado);
+					@Boleto buscarPorIdentificador(@BoletoIdentificador identificador);
+					@Boleto buscarPorLinhaDigitavel(@LinhaDigitavel linhaDigitavel);
+					void alterar(@Boleto agregado);
+				}
+			}
+
+			ValueObject BoletoIdentificador {
+				String valor
+			}
+
+			// O detalhamento dos campos depende da decisão registrada na RN002.
+			ValueObject LinhaDigitavel {
+				String valor
+			}
+
+			Service BoletoServico {
+				@Boleto consultarPorCodigo(String codigo);
+			}
+		}
+
+		// F003/RN003-RN010 e RN014
+		Aggregate PagamentoBoleto {
+			Entity PagamentoBoleto {
+				aggregateRoot
+
+				-PagamentoBoletoIdentificador identificador key
+				-BoletoIdentificador boleto
+				// Referência à conta operacional fornecida pela integração.
+				String contaPagadora
+				-ValoresPagamentoBoleto valores
+				Date dataLiquidacao
+				String codigoAutenticacao
+
+				Repository PagamentoBoletoRepository {
+					@PagamentoBoleto incluir(@PagamentoBoleto agregado);
+					@PagamentoBoleto buscarPorIdentificador(@PagamentoBoletoIdentificador identificador);
+					boolean existePorBoleto(@BoletoIdentificador boleto);
+				}
+			}
+
+			ValueObject PagamentoBoletoIdentificador {
+				String valor
+			}
+
+			ValueObject ValoresPagamentoBoleto {
+				BigDecimal nominal
+				BigDecimal multa
+				BigDecimal juros
+				BigDecimal desconto
+			}
+
+			Service PagamentoBoletoServico {
+				@PagamentoBoleto liquidar(@BoletoIdentificador boleto, String contaPagadora);
+				void agendar(@BoletoIdentificador boleto, String contaPagadora, Date dataExecucao);
+				@PagamentoBoleto pagarAposRecurso(@BoletoIdentificador boleto, String contaPagadora);
+			}
+		}
+
+		// F003/RN012-RN014
+		Aggregate RejeicaoBoleto {
+			Entity RejeicaoBoleto {
+				aggregateRoot
+
+				-RejeicaoBoletoIdentificador identificador key
+				String motivo
+				Date data
+				Date prazoRecurso
+				-RecursoBeneficiario recurso nullable
+				-SituacaoRejeicaoBoleto situacao
+
+				Repository RejeicaoBoletoRepository {
+					@RejeicaoBoleto incluir(@RejeicaoBoleto agregado);
+					@RejeicaoBoleto buscarPorIdentificador(@RejeicaoBoletoIdentificador identificador);
+					void alterar(@RejeicaoBoleto agregado);
+				}
+			}
+
+			ValueObject RejeicaoBoletoIdentificador {
+				String valor
+			}
+
+			ValueObject RecursoBeneficiario {
+				String justificativa
+				List<String> anexos
+				Date data
+			}
+
+			enum SituacaoRejeicaoBoleto {
+				AGUARDANDO_RECURSO, RECORRIDA, MANTIDA, ENCERRADA_POR_PAGAMENTO
+			}
+
+			Service RejeicaoBoletoServico {
+				@RejeicaoBoleto rejeitar(@BoletoIdentificador boleto, String motivo);
+				void recorrer(@BoletoIdentificador boleto, @RecursoBeneficiario recurso);
+				@RecursoBeneficiario consultarEvidencias(@BoletoIdentificador boleto);
+				void manter(@BoletoIdentificador boleto);
+			}
+		}
+
 		Aggregate ContaBancaria {
 			Entity ContaBancaria {
 				aggregateRoot
