@@ -1,0 +1,19 @@
+package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.contabancaria;
+
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.contabancaria.ContaBancariaProjecao;
+import java.util.Optional;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.repository.*;
+
+public interface IContaBancariaRepositorioJpa extends JpaRepository<ContaBancariaJpa, Long> {
+  Optional<ContaBancariaJpa> findByInstituicaoAndAgenciaAndNumero(
+      String instituicao, String agencia, String numero);
+
+  @Query(
+      "select new"
+          + " br.com.cesbank.cesbank.aplicacao.operacoesbancarias.contabancaria.ContaBancariaProjecao("
+          + "c.identificador,c.instituicao,c.agencia,c.numero,c.tipoConta,c.ativa,c.moeda,c.saldo,"
+          + "c.bloqueado,c.limiteDiario,c.limitePorTransacao,c.limiteNoturno)"
+          + " from ContaBancariaJpa c where c.cliente=:cliente")
+  Page<ContaBancariaProjecao> pesquisar(String cliente, Pageable pageable);
+}
