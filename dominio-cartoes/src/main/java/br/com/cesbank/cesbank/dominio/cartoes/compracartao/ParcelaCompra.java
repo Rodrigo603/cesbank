@@ -3,9 +3,11 @@ package br.com.cesbank.cesbank.dominio.cartoes.compracartao;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.apache.commons.lang3.Validate;
 import org.jspecify.annotations.Nullable;
@@ -14,7 +16,10 @@ import br.com.cesbank.cesbank.dominio.cartoes.fatura.CicloFaturamento;
 
 import dev.sauloaraujo.d5.framework.dominio.IObjetoValor;
 
-/** Parcela de uma compra, lançada na fatura do seu ciclo (F011, RN003). */
+/**
+ * Parcela de uma compra, lançada na fatura do seu ciclo (F011, RN003). Uma parcela antecipada já foi paga
+ * pelo principal e não entra mais em fatura nem ocupa limite (RN010).
+ */
 public final class ParcelaCompra implements IObjetoValor {
 	public static final int QUANTIDADE_MAXIMA = 12;
 	public static final BigDecimal TAXA_MENSAL_MAXIMA = new BigDecimal("20.00");
@@ -31,9 +36,15 @@ public final class ParcelaCompra implements IObjetoValor {
 	private final BigDecimal principal;
 	private final BigDecimal encargos;
 	private final CicloFaturamento ciclo;
+	private final Optional<LocalDate> antecipadaEm;
 
 	public ParcelaCompra(int numero, int quantidade, BigDecimal principal, BigDecimal encargos,
 			CicloFaturamento ciclo) {
+		this(numero, quantidade, principal, encargos, ciclo, Optional.empty());
+	}
+
+	public ParcelaCompra(int numero, int quantidade, BigDecimal principal, BigDecimal encargos,
+			CicloFaturamento ciclo, Optional<LocalDate> antecipadaEm) {
 		validarQuantidade(quantidade);
 		Validate.isTrue(numero >= 1 && numero <= quantidade, "Número de parcela inválido: %s de %s", numero,
 				quantidade);
@@ -44,6 +55,22 @@ public final class ParcelaCompra implements IObjetoValor {
 		Validate.isTrue(this.principal.signum() > 0, "O principal da parcela deve ser positivo");
 		this.valor = this.principal.add(this.encargos);
 		this.ciclo = Objects.requireNonNull(ciclo);
+		this.antecipadaEm = Objects.requireNonNull(antecipadaEm);
+	}
+
+	/** A mesma parcela, paga antecipadamente na data informada. */
+	public ParcelaCompra antecipar(LocalDate data) {
+		Objects.requireNonNull(data);
+		Validate.validState(!isAntecipada(), "A parcela %s já foi antecipada", numero);
+		return new ParcelaCompra(numero, quantidade, principal, encargos, ciclo, Optional.of(data));
+	}
+
+	public boolean isAntecipada() {
+		return antecipadaEm.isPresent();
+	}
+
+	public Optional<LocalDate> getAntecipadaEm() {
+		return antecipadaEm;
 	}
 
 	static void validarQuantidade(int quantidade) {
@@ -150,11 +177,11 @@ public final class ParcelaCompra implements IObjetoValor {
 		}
 		var outra = (ParcelaCompra) objeto;
 		return numero == outra.numero && quantidade == outra.quantidade && principal.equals(outra.principal)
-				&& encargos.equals(outra.encargos) && ciclo.equals(outra.ciclo);
+				&& encargos.equals(outra.encargos) && ciclo.equals(outra.ciclo) && antecipadaEm.equals(outra.antecipadaEm);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(numero, quantidade, principal, encargos, ciclo);
+		return Objects.hash(numero, quantidade, principal, encargos, ciclo, antecipadaEm);
 	}
 }

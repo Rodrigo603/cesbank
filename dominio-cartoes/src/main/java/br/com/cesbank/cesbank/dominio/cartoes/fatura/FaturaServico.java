@@ -1,12 +1,16 @@
 package br.com.cesbank.cesbank.dominio.cartoes.fatura;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 import br.com.cesbank.cesbank.dominio.Autorizacao;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.spi.ICompraCartaoRepositorio;
@@ -27,7 +31,11 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 	public static final String CARTAO_INEXISTENTE_MODELO = "Não existe cartão de crédito com o identificador %s";
 	public static final String CARTAO_DE_OUTRO_CLIENTE = "Ação não autorizada";
 
+	/** Mais de 5 dias de atraso bloqueiam o cartão (RN009). */
+	public static final int DIAS_ATRASO_PARA_BLOQUEIO = 5;
+
 	private static final EncargoFinanceiro ENCARGO_ROTATIVO = new EncargoRotativo();
+	private static final EncargoFinanceiro ENCARGO_MORATORIO = new EncargoMoratorio();
 
 	private final IFaturaRepositorio repositorio;
 	private final ICompraCartaoRepositorio compraCartaoRepositorio;
@@ -71,15 +79,16 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 	}
 
 	/**
-	 * Liquida os pagamentos que já compensaram e fecha, uma a uma, as faturas de ciclos já encerrados,
-	 * abrindo a do ciclo seguinte. Se o relógio pulou vários fechamentos, cada ciclo vira uma fatura (RN001
-	 * e RN008).
+	 * Liquida os pagamentos que já compensaram, marca as faturas vencidas sem o mínimo como em atraso e
+	 * fecha, uma a uma, as faturas de ciclos já encerrados, abrindo a do ciclo seguinte. Se o relógio pulou
+	 * vários fechamentos, cada ciclo vira uma fatura. Por fim, bloqueia ou desbloqueia o cartão conforme a
+	 * inadimplência (RN001, RN007, RN008 e RN009).
 	 */
 	public int atualizarFaturas(CartaoCreditoIdentificador cartaoCredito) {
 		Objects.requireNonNull(cartaoCredito);
 		var agora = relogio.agora();
 		for (var fatura : repositorio.pesquisarEmCobranca(cartaoCredito)) {
-			if (fatura.liquidarPagamentos(agora, Fatura.RESPONSAVEL_SISTEMA)) {
+			if (atualizarCobranca(fatura, agora)) {
 				repositorio.alterar(fatura);
 			}
 		}
@@ -96,27 +105,85 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 			aberta = repositorio.incluir(
 					Fatura.abrir(cartaoCredito, aberta.getCiclo().proximo(), agora, Fatura.RESPONSAVEL_SISTEMA));
 		}
+		atualizarBloqueio(cartaoCredito, agora.toLocalDate());
 		return fechadas;
+	}
+
+	private static boolean atualizarCobranca(Fatura fatura, LocalDateTime agora) {
+		var liquidou = fatura.liquidarPagamentos(agora, Fatura.RESPONSAVEL_SISTEMA);
+		var atrasou = fatura.verificarAtraso(agora, Fatura.RESPONSAVEL_SISTEMA);
+		return liquidou || atrasou;
 	}
 
 	/**
 	 * O que a fatura anterior deixou sem pagar entra nesta, com os encargos do rotativo do vencimento dela
-	 * até este fechamento (RN006).
+	 * até este fechamento (RN006). Se ela atrasou, entram também a multa e a mora, mesmo que já tenha sido
+	 * paga (RN007).
 	 */
 	private List<LancamentoFatura> levarSaldoAnterior(Fatura aberta) {
-		var anterior = repositorio.buscarPorCiclo(aberta.getCartaoCredito(), aberta.getCiclo().anterior())
-				.filter(Fatura::podeTransferirSaldo);
-		if (anterior.isEmpty()) {
+		var encontrada = repositorio.buscarPorCiclo(aberta.getCartaoCredito(), aberta.getCiclo().anterior())
+				.filter(Fatura::isDisponivel);
+		if (encontrada.isEmpty()) {
 			return List.of();
 		}
-		var fatura = anterior.get();
-		var saldo = fatura.transferirSaldo();
-		repositorio.alterar(fatura);
+		var anterior = encontrada.get();
+		var fechamento = aberta.getDataFechamento();
+		atualizarCobranca(anterior, relogio.agora());
 		var lancamentos = new ArrayList<LancamentoFatura>();
-		lancamentos.add(LancamentoFatura.saldoRemanescente(fatura, saldo));
-		ENCARGO_ROTATIVO.calcular(saldo, fatura.getDataVencimento(), aberta.getDataFechamento(),
-				aberta.getDataFechamento(), fatura.getCiclo()).ifPresent(lancamentos::add);
+		if (anterior.podeTransferirSaldo()) {
+			var saldo = anterior.transferirSaldo();
+			lancamentos.add(LancamentoFatura.saldoRemanescente(anterior, saldo));
+			ENCARGO_ROTATIVO.calcular(saldo, anterior.getDataVencimento(), fechamento, fechamento,
+					anterior.getCiclo()).ifPresent(lancamentos::add);
+		}
+		if (anterior.teveAtraso()) {
+			var fimAtraso = anterior.getDataVencimento().plusDays(anterior.calcularDiasAtraso(fechamento));
+			ENCARGO_MORATORIO.calcular(anterior.getValorEmAtraso(), anterior.getDataVencimento(), fimAtraso,
+					fechamento, anterior.getCiclo()).ifPresent(lancamentos::add);
+		}
+		repositorio.alterar(anterior);
 		return lancamentos;
+	}
+
+	/**
+	 * Bloqueia o cartão ativo quando alguma fatura passa de 5 dias de atraso sem regularização, e desfaz o
+	 * bloqueio quando o atraso é regularizado. Só desbloqueia o que a própria fatura bloqueou: o bloqueio
+	 * feito pelo cliente continua (RN009).
+	 */
+	private void atualizarBloqueio(CartaoCreditoIdentificador cartaoCredito, LocalDate hoje) {
+		var inadimplente = repositorio.pesquisarEmCobranca(cartaoCredito).stream()
+				.filter(fatura -> fatura.getSituacao() == SituacaoFatura.EM_ATRASO)
+				.filter(fatura -> ChronoUnit.DAYS.between(fatura.getDataVencimento(),
+						hoje) > DIAS_ATRASO_PARA_BLOQUEIO)
+				.filter(fatura -> !regularizadaNaFaturaSeguinte(fatura)).findFirst();
+		var bloqueadora = repositorio.buscarQueBloqueouCartao(cartaoCredito);
+		var cartao = cartaoCreditoRepositorio.buscarPorIdentificador(cartaoCredito);
+		if (inadimplente.isPresent() && bloqueadora.isEmpty()
+				&& cartao.getSituacao() == CartaoCredito.Situacao.ATIVO) {
+			cartao.bloquear();
+			cartaoCreditoRepositorio.alterar(cartao);
+			inadimplente.get().registrarBloqueioDoCartao();
+			repositorio.alterar(inadimplente.get());
+		} else if (inadimplente.isEmpty() && bloqueadora.isPresent()) {
+			if (cartao.getSituacao() == CartaoCredito.Situacao.BLOQUEADO) {
+				cartao.desbloquear();
+				cartaoCreditoRepositorio.alterar(cartao);
+			}
+			bloqueadora.get().liberarBloqueioDoCartao();
+			repositorio.alterar(bloqueadora.get());
+		}
+	}
+
+	/**
+	 * Uma fatura em atraso cujo saldo já foi para a fatura seguinte fica regularizada quando a seguinte
+	 * recebe, liquidado, ao menos o seu mínimo, que inclui o saldo levado.
+	 */
+	private boolean regularizadaNaFaturaSeguinte(Fatura fatura) {
+		if (fatura.getSaldoTransferido().isEmpty()) {
+			return false;
+		}
+		return repositorio.buscarPorCiclo(fatura.getCartaoCredito(), fatura.getCiclo().proximo())
+				.filter(seguinte -> seguinte.getValorPago().compareTo(seguinte.getValorMinimo()) >= 0).isPresent();
 	}
 
 	/**
@@ -135,11 +202,11 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 		return fatura;
 	}
 
-	/** Parcelas de todas as compras do cartão que caem no ciclo (RN002). */
+	/** Parcelas de todas as compras do cartão que caem no ciclo, menos as antecipadas (RN002 e RN010). */
 	private List<LancamentoFatura> comporLancamentos(CartaoCreditoIdentificador cartaoCredito,
 			CicloFaturamento ciclo) {
 		return compraCartaoRepositorio.pesquisarPorCiclo(cartaoCredito, ciclo).stream()
-				.flatMap(compra -> compra.getParcelas().stream().filter(parcela -> parcela.getCiclo().equals(ciclo))
+				.flatMap(compra -> compra.parcelasAFaturar(ciclo).stream()
 						.map(parcela -> LancamentoFatura.daParcela(compra, parcela)))
 				.sorted(LancamentoFatura.ORDEM).toList();
 	}

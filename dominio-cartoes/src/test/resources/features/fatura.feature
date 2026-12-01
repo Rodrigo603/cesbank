@@ -39,7 +39,7 @@ Funcionalidade: Fechar e consultar a fatura do cartão de crédito (F011)
     E a fatura "2026-11" tem total de "350.00" e mínimo de "52.50"
     E o cartão tem uma fatura aberta do ciclo "2026-12"
 
-  # RN002, RN006
+  # RN002, RN006, RN007
   Cenário: A fatura seguinte reúne a parcela do mês, as compras feitas depois do fechamento e o que não foi pago
     Dado que as faturas do cartão foram atualizadas
     Quando a data atual passa a ser "26/12/2026" e as faturas do cartão são atualizadas
@@ -49,13 +49,16 @@ Funcionalidade: Fechar e consultar a fatura do cartão de crédito (F011)
       | 26/11/2026 | Farmácia                                                         | 80.00  |
       | 10/12/2026 | Saldo remanescente da fatura nov/2026                            | 350.00 |
       | 25/12/2026 | Encargos do rotativo da fatura nov/2026 (12% ao mês por 15 dias) | 21.00  |
-    E a fatura "2026-12" tem total de "651.00" e mínimo de "97.65"
+      | 25/12/2026 | Multa de 2% e juros de mora da fatura nov/2026 (15 dias de atraso) | 8.75   |
+    E a fatura "2026-12" tem total de "659.75" e mínimo de "98.96"
 
   # RN001
   Cenário: Quando vários fechamentos passaram, cada ciclo vira uma fatura
     Dado que as faturas do cartão foram atualizadas
     Quando a data atual passa a ser "26/01/2027" e as faturas do cartão são atualizadas
-    Então as faturas "2026-11", "2026-12" e "2027-01" estão fechadas
+    Então as faturas "2026-11", "2026-12" e "2027-01" estão disponíveis
+    E a fatura "2026-11" está "EM_ATRASO"
+    E a fatura "2027-01" está "FECHADA"
     E o cartão tem uma fatura aberta do ciclo "2027-02"
 
   # RN002

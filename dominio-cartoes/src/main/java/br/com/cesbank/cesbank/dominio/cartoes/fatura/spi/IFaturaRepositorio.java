@@ -20,6 +20,9 @@ public interface IFaturaRepositorio extends IAgregadoRepositorio<FaturaIdentific
 	/** Faturas fechadas que ainda podem receber ou liquidar pagamentos: fechada, paga parcialmente ou em atraso. */
 	List<Fatura> pesquisarEmCobranca(CartaoCreditoIdentificador cartaoCredito);
 
+	/** A fatura em atraso que bloqueou o cartão, se houver (RN009). */
+	Optional<Fatura> buscarQueBloqueouCartao(CartaoCreditoIdentificador cartaoCredito);
+
 	/** Soma do saldo devedor das faturas fechadas e ainda não pagas, que ocupa o limite do cartão. */
 	BigDecimal somarSaldoDevedor(CartaoCreditoIdentificador cartaoCredito);
 }

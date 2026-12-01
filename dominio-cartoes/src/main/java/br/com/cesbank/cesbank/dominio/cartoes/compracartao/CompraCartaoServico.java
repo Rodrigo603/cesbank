@@ -59,8 +59,8 @@ public final class CompraCartaoServico
 	public CompraCartaoAutorizacoes criarAutorizacoes(Optional<CompraCartaoIdentificador> identificador) {
 		Objects.requireNonNull(identificador);
 		var cliente = getSegurancaServico().possuiAutorizacao(Autorizacao.USUARIO.name());
-		var buscar = cliente && identificador.map(this::pertenceAoUsuario).orElse(true);
-		return new CompraCartaoAutorizacoes(false, buscar, false, false, cliente);
+		var doCliente = cliente && identificador.map(this::pertenceAoUsuario).orElse(true);
+		return new CompraCartaoAutorizacoes(false, doCliente, false, false, cliente, doCliente);
 	}
 
 	private boolean pertenceAoUsuario(CompraCartaoIdentificador identificador) {
@@ -105,6 +105,22 @@ public final class CompraCartaoServico
 		return repositorio.incluir(compraProposta);
 	}
 
+	/**
+	 * Antecipa uma parcela ainda não faturada: o cliente paga o principal, ganha de desconto os encargos e
+	 * o limite correspondente é liberado na hora (RN010). Quando a conta da F2 existir, o principal é
+	 * debitado dela neste momento.
+	 */
+	public ParcelaCompra anteciparParcela(CompraCartaoIdentificador identificador, int numero) {
+		Objects.requireNonNull(identificador);
+		validarAutorizacao(Optional.of(identificador), CompraCartaoAutorizacoes::getAntecipar);
+		validarExistencia(identificador);
+		var compra = repositorio.buscarPorIdentificador(identificador);
+		var hoje = relogio.hoje();
+		var antecipada = compra.anteciparParcela(numero, calcularCicloAberto(compra.getCartaoCredito()), hoje);
+		repositorio.alterar(compra);
+		return antecipada;
+	}
+
 	/** Limite disponível do cartão, descontado o que está em uso (RN003). */
 	public BigDecimal calcularLimiteDisponivel(CartaoCreditoIdentificador cartaoCredito) {
 		Objects.requireNonNull(cartaoCredito);
@@ -120,10 +136,14 @@ public final class CompraCartaoServico
 	 * das parcelas futuras ainda não correram e por isso não ocupam o limite.
 	 */
 	private BigDecimal calcularUtilizado(CartaoCreditoIdentificador cartaoCredito) {
-		var cicloAberto = faturaRepositorio.buscarAberta(cartaoCredito).map(Fatura::getCiclo)
-				.orElseGet(() -> CicloFaturamento.daData(relogio.hoje()));
-		return repositorio.somarPrincipalAPartirDoCiclo(cartaoCredito, cicloAberto)
+		return repositorio.somarPrincipalAPartirDoCiclo(cartaoCredito, calcularCicloAberto(cartaoCredito))
 				.add(faturaRepositorio.somarSaldoDevedor(cartaoCredito)).setScale(2);
+	}
+
+	/** O ciclo da fatura aberta: tudo dele em diante ainda não foi faturado. */
+	private CicloFaturamento calcularCicloAberto(CartaoCreditoIdentificador cartaoCredito) {
+		return faturaRepositorio.buscarAberta(cartaoCredito).map(Fatura::getCiclo)
+				.orElseGet(() -> CicloFaturamento.daData(relogio.hoje()));
 	}
 
 	private CartaoCredito buscarCartaoDoUsuario(CartaoCreditoIdentificador cartaoCredito) {

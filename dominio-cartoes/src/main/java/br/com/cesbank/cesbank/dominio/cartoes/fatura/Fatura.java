@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -49,17 +50,18 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 	private final List<MudancaSituacaoFatura> historico;
 	private final List<PagamentoFatura> pagamentos;
 	private Optional<BigDecimal> saldoTransferido;
+	private boolean bloqueouCartao;
 
 	public Fatura(Optional<FaturaIdentificador> identificador, CartaoCreditoIdentificador cartaoCredito,
 			CicloFaturamento ciclo, Collection<LancamentoFatura> lancamentos,
 			Collection<MudancaSituacaoFatura> historico) {
-		this(identificador, cartaoCredito, ciclo, lancamentos, historico, List.of(), Optional.empty());
+		this(identificador, cartaoCredito, ciclo, lancamentos, historico, List.of(), Optional.empty(), false);
 	}
 
 	public Fatura(Optional<FaturaIdentificador> identificador, CartaoCreditoIdentificador cartaoCredito,
 			CicloFaturamento ciclo, Collection<LancamentoFatura> lancamentos,
 			Collection<MudancaSituacaoFatura> historico, Collection<PagamentoFatura> pagamentos,
-			Optional<BigDecimal> saldoTransferido) {
+			Optional<BigDecimal> saldoTransferido, boolean bloqueouCartao) {
 		this.identificador = Objects.requireNonNull(identificador);
 		this.cartaoCredito = Objects.requireNonNull(cartaoCredito);
 		this.ciclo = Objects.requireNonNull(ciclo);
@@ -67,6 +69,7 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 		this.historico = new ArrayList<>(Objects.requireNonNull(historico));
 		this.pagamentos = new ArrayList<>(Objects.requireNonNull(pagamentos));
 		this.saldoTransferido = Objects.requireNonNull(saldoTransferido).map(valor -> valor.setScale(2));
+		this.bloqueouCartao = bloqueouCartao;
 		validarHistorico();
 		Validate.isTrue(getSituacao() != SituacaoFatura.ABERTA || this.lancamentos.isEmpty(),
 				"A fatura aberta ainda não tem lançamentos: eles entram no fechamento");
@@ -169,6 +172,81 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 			}
 		}
 		return mudou;
+	}
+
+	/**
+	 * No dia seguinte ao vencimento, se os pagamentos registrados até o vencimento não cobrem o mínimo, a
+	 * fatura fica em atraso (RN007 e RN011). Quem pagou ao menos o mínimo em dia só paga o rotativo. Diz
+	 * se a situação mudou.
+	 */
+	public boolean verificarAtraso(LocalDateTime momento, String responsavel) {
+		Objects.requireNonNull(momento);
+		if (getSituacao() != SituacaoFatura.FECHADA || !momento.toLocalDate().isAfter(getDataVencimento())) {
+			return false;
+		}
+		if (getPagoAteVencimento().compareTo(getValorMinimo()) >= 0) {
+			return false;
+		}
+		mudarSituacao(SituacaoFatura.EM_ATRASO, momento, responsavel);
+		return true;
+	}
+
+	/** Pagamentos registrados até o dia do vencimento, inclusive, que contam como pagos em dia. */
+	public BigDecimal getPagoAteVencimento() {
+		return somar(pagamentos.stream()
+				.filter(pagamento -> !pagamento.getMomentoRegistro().toLocalDate().isAfter(getDataVencimento()))
+				.toList());
+	}
+
+	public boolean teveAtraso() {
+		return historico.stream().anyMatch(mudanca -> mudanca.getSituacao() == SituacaoFatura.EM_ATRASO);
+	}
+
+	/** O que estava sem pagar no vencimento, base da multa e da mora (RN007). */
+	public BigDecimal getValorEmAtraso() {
+		return teveAtraso() ? getValorTotal().subtract(getPagoAteVencimento()).max(ZERO) : ZERO;
+	}
+
+	/** Dia do pagamento que, depois do vencimento, completou o mínimo e encerrou o atraso. */
+	public Optional<LocalDate> getDataRegularizacao() {
+		if (!teveAtraso()) {
+			return Optional.empty();
+		}
+		var acumulado = ZERO;
+		var ordenados = pagamentos.stream()
+				.sorted(Comparator.comparing(PagamentoFatura::getMomentoRegistro)).toList();
+		for (var pagamento : ordenados) {
+			acumulado = acumulado.add(pagamento.getValor());
+			if (acumulado.compareTo(getValorMinimo()) >= 0) {
+				return Optional.of(pagamento.getMomentoRegistro().toLocalDate());
+			}
+		}
+		return Optional.empty();
+	}
+
+	/** Dias de atraso até a regularização ou, se ela ainda não aconteceu, até a data de referência. */
+	public long calcularDiasAtraso(LocalDate referencia) {
+		Objects.requireNonNull(referencia);
+		if (!teveAtraso()) {
+			return 0;
+		}
+		var fim = getDataRegularizacao().filter(data -> data.isBefore(referencia)).orElse(referencia);
+		return Math.max(0, ChronoUnit.DAYS.between(getDataVencimento(), fim));
+	}
+
+	/** A fatura registra que foi ela que bloqueou o cartão, para só desfazer o próprio bloqueio (RN009). */
+	public void registrarBloqueioDoCartao() {
+		Validate.validState(getSituacao() == SituacaoFatura.EM_ATRASO, "Só uma fatura em atraso bloqueia o cartão");
+		bloqueouCartao = true;
+	}
+
+	public void liberarBloqueioDoCartao() {
+		Validate.validState(bloqueouCartao, "Esta fatura não bloqueou o cartão");
+		bloqueouCartao = false;
+	}
+
+	public boolean isBloqueouCartao() {
+		return bloqueouCartao;
 	}
 
 	/** Se a fatura fechada ainda deve algo, esse saldo pode ir para a fatura seguinte (RN006). */

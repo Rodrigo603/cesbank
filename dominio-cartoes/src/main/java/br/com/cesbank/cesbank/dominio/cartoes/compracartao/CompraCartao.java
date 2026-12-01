@@ -2,6 +2,7 @@ package br.com.cesbank.cesbank.dominio.cartoes.compracartao;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import dev.sauloaraujo.d5.framework.dominio.IAgregado;
 /** Compra confirmada no cartão de crédito, à vista ou parcelada (F011). */
 public final class CompraCartao implements IAgregado<CompraCartaoIdentificador> {
 	public static final int ESTABELECIMENTO_TAMANHO = 100;
+	public static final String PARCELA_FATURADA_MODELO = "A parcela %s já foi faturada e não pode ser antecipada";
 
 	private final Optional<CompraCartaoIdentificador> identificador;
 	private final CartaoCreditoIdentificador cartaoCredito;
@@ -43,7 +45,7 @@ public final class CompraCartao implements IAgregado<CompraCartaoIdentificador> 
 		this.taxaMensal = ParcelaCompra.validarTaxa(taxaMensal);
 		this.canal = Objects.requireNonNull(canal);
 		this.dataCompra = Objects.requireNonNull(dataCompra);
-		this.parcelas = List.copyOf(Objects.requireNonNull(parcelas));
+		this.parcelas = new ArrayList<>(Objects.requireNonNull(parcelas));
 		validarParcelas();
 	}
 
@@ -78,17 +80,42 @@ public final class CompraCartao implements IAgregado<CompraCartaoIdentificador> 
 		return parcelas.stream().map(ParcelaCompra::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
 
-	/** Principal das parcelas do ciclo informado em diante, que ainda não foram faturadas (RN003). */
+	/**
+	 * Principal das parcelas do ciclo informado em diante, que ainda não foram faturadas nem antecipadas
+	 * (RN003 e RN010).
+	 */
 	public BigDecimal calcularPrincipalAPartirDo(CicloFaturamento ciclo) {
 		Objects.requireNonNull(ciclo);
 		return parcelas.stream().filter(parcela -> !parcela.getCiclo().isAntesDe(ciclo))
-				.map(ParcelaCompra::getPrincipal).reduce(BigDecimal.ZERO, BigDecimal::add);
+				.filter(parcela -> !parcela.isAntecipada()).map(ParcelaCompra::getPrincipal)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
 
-	/** Compras com alguma parcela no ciclo entram na fatura desse ciclo (RN002). */
-	public boolean temParcelaNoCiclo(CicloFaturamento ciclo) {
+	/** Parcelas que entram na fatura do ciclo: as do ciclo que não foram antecipadas (RN002 e RN010). */
+	public List<ParcelaCompra> parcelasAFaturar(CicloFaturamento ciclo) {
 		Objects.requireNonNull(ciclo);
-		return parcelas.stream().anyMatch(parcela -> parcela.getCiclo().equals(ciclo));
+		return parcelas.stream().filter(parcela -> parcela.getCiclo().equals(ciclo))
+				.filter(parcela -> !parcela.isAntecipada()).toList();
+	}
+
+	/** Compras com alguma parcela a faturar no ciclo entram na fatura desse ciclo (RN002). */
+	public boolean temParcelaNoCiclo(CicloFaturamento ciclo) {
+		return !parcelasAFaturar(ciclo).isEmpty();
+	}
+
+	/**
+	 * Antecipa uma parcela que ainda não foi faturada: o cliente paga só o principal e ganha de desconto os
+	 * encargos que ainda não correram (RN010).
+	 */
+	public ParcelaCompra anteciparParcela(int numero, CicloFaturamento cicloAberto, LocalDate data) {
+		Objects.requireNonNull(cicloAberto);
+		Objects.requireNonNull(data);
+		Validate.isTrue(numero >= 1 && numero <= parcelas.size(), "A compra não tem a parcela %s", numero);
+		var parcela = parcelas.get(numero - 1);
+		Validate.validState(!parcela.getCiclo().isAntesDe(cicloAberto), PARCELA_FATURADA_MODELO, numero);
+		var antecipada = parcela.antecipar(data);
+		parcelas.set(numero - 1, antecipada);
+		return antecipada;
 	}
 
 	@Override
@@ -129,6 +156,6 @@ public final class CompraCartao implements IAgregado<CompraCartaoIdentificador> 
 	}
 
 	public List<ParcelaCompra> getParcelas() {
-		return parcelas;
+		return List.copyOf(parcelas);
 	}
 }

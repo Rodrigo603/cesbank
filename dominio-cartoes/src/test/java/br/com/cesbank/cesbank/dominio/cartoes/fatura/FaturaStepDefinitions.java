@@ -33,6 +33,7 @@ import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRe
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartao;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoServico;
+import br.com.cesbank.cesbank.dominio.cartoes.compracartao.ParcelaCompra;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.spi.ICompraCartaoRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.spi.IFaturaRepositorio;
 import br.com.cesbank.cesbank.dominio.spi.IRelogio;
@@ -67,6 +68,7 @@ public final class FaturaStepDefinitions {
 
 	private RuntimeException excecao;
 	private String cicloPago = "";
+	private ParcelaCompra parcelaAntecipada;
 
 	public FaturaStepDefinitions() {
 		when(segurancaServico.possuiAutorizacao(Autorizacao.USUARIO.name())).thenReturn(true);
@@ -115,6 +117,14 @@ public final class FaturaStepDefinitions {
 				chamada -> faturas.stream().anyMatch(f -> f.getIdentificador().orElseThrow().equals(chamada.getArgument(0))));
 		when(repositorio.buscarPorIdentificador(any())).thenAnswer(chamada -> faturas.stream()
 				.filter(f -> f.getIdentificador().orElseThrow().equals(chamada.getArgument(0))).findFirst().orElseThrow());
+		when(repositorio.buscarQueBloqueouCartao(any())).thenAnswer(chamada -> faturas.stream()
+				.filter(f -> f.getCartaoCredito().equals(chamada.getArgument(0))).filter(Fatura::isBloqueouCartao)
+				.findFirst());
+		when(compraCartaoRepositorio.existePorIdentificador(any())).thenAnswer(chamada -> compras.stream()
+				.anyMatch(c -> c.getIdentificador().orElseThrow().equals(chamada.getArgument(0))));
+		when(compraCartaoRepositorio.buscarPorIdentificador(any())).thenAnswer(chamada -> compras.stream()
+				.filter(c -> c.getIdentificador().orElseThrow().equals(chamada.getArgument(0))).findFirst()
+				.orElseThrow());
 		when(repositorio.somarSaldoDevedor(any())).thenAnswer(chamada -> faturas.stream()
 				.filter(f -> f.getCartaoCredito().equals(chamada.getArgument(0))).map(Fatura::getSaldoDevedor)
 				.reduce(BigDecimal.ZERO, BigDecimal::add));
@@ -286,10 +296,10 @@ public final class FaturaStepDefinitions {
 		assertEquals(SituacaoFatura.valueOf(situacao), fatura(ciclo).getSituacao());
 	}
 
-	@Então("as faturas {string}, {string} e {string} estão fechadas")
-	public void as_faturas_estao_fechadas(String primeira, String segunda, String terceira) {
+	@Então("as faturas {string}, {string} e {string} estão disponíveis")
+	public void as_faturas_estao_disponiveis(String primeira, String segunda, String terceira) {
 		for (var ciclo : List.of(primeira, segunda, terceira)) {
-			a_fatura_esta(ciclo, SituacaoFatura.FECHADA.name());
+			assertTrue(fatura(ciclo).isDisponivel(), "A fatura " + ciclo + " deveria estar fechada");
 		}
 	}
 
@@ -362,6 +372,72 @@ public final class FaturaStepDefinitions {
 				"Lançamento não encontrado na prévia: " + descricao);
 	}
 
+	@Dado("que o cliente bloqueou o cartão")
+	public void que_o_cliente_bloqueou_o_cartao() {
+		cartoes.get(CARTAO.toString()).bloquear();
+	}
+
+	@Dado("que o cartão está {string}")
+	@Então("o cartão está {string}")
+	public void o_cartao_esta(String situacao) {
+		assertEquals(CartaoCredito.Situacao.valueOf(situacao), cartoes.get(CARTAO.toString()).getSituacao());
+	}
+
+	@Então("uma nova compra de {string} é recusada com a mensagem {string}")
+	public void uma_nova_compra_e_recusada(String valor, String mensagem) {
+		excecao = null;
+		try {
+			compraCartaoServico.comprar(CARTAO, "Outra Loja", new BigDecimal(valor), 1, BigDecimal.ZERO,
+					Canal.PRESENCIAL);
+		} catch (RuntimeException e) {
+			excecao = e;
+		}
+		a_operacao_e_recusada(mensagem);
+	}
+
+	@Dado("que antecipei a parcela {int} da compra em {string}")
+	public void que_antecipei_a_parcela(int numero, String estabelecimento) {
+		antecipar(numero, estabelecimento);
+		assertEquals(null, excecao, () -> "A antecipação deveria ter sido aceita: " + excecao.getMessage());
+	}
+
+	@Quando("eu antecipo a parcela {int} da compra em {string}")
+	public void eu_antecipo_a_parcela(int numero, String estabelecimento) {
+		antecipar(numero, estabelecimento);
+	}
+
+	@Quando("o cliente {string} tenta antecipar a parcela {int} da compra em {string}")
+	public void o_cliente_tenta_antecipar(String cliente, int numero, String estabelecimento) {
+		when(segurancaServico.getUsuario()).thenReturn(cliente);
+		antecipar(numero, estabelecimento);
+	}
+
+	private void antecipar(int numero, String estabelecimento) {
+		excecao = null;
+		var compra = compras.stream().filter(c -> c.getEstabelecimento().equals(estabelecimento)).findFirst()
+				.orElseThrow();
+		try {
+			parcelaAntecipada = compraCartaoServico.anteciparParcela(compra.getIdentificador().orElseThrow(), numero);
+		} catch (RuntimeException e) {
+			excecao = e;
+		}
+	}
+
+	@Então("pago {string} pela parcela, com desconto de {string}")
+	public void pago_pela_parcela_com_desconto(String principal, String desconto) {
+		assertEquals(null, excecao, () -> "A antecipação deveria ter sido aceita: " + excecao.getMessage());
+		assertTrue(parcelaAntecipada.isAntecipada());
+		assertEquals(new BigDecimal(principal), parcelaAntecipada.getPrincipal());
+		assertEquals(new BigDecimal(desconto), parcelaAntecipada.getEncargos());
+	}
+
+	@Então("a fatura {string} não tem o lançamento {string}")
+	public void a_fatura_nao_tem_o_lancamento(String ciclo, String descricao) {
+		assertFalse(fatura(ciclo).getLancamentos().stream().anyMatch(l -> l.getDescricao().equals(descricao)),
+				"Lançamento inesperado: " + descricao);
+	}
+
+	@Dado("que o limite disponível do cartão é {string}")
 	@Então("o limite disponível do cartão é {string}")
 	public void o_limite_disponivel_e(String limite) {
 		assertEquals(new BigDecimal(limite), compraCartaoServico.calcularLimiteDisponivel(CARTAO));
