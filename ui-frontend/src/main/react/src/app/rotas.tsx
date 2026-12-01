@@ -53,6 +53,20 @@ export const rotas = [
               return { Component: pagina.DetalheContratoEmprestimo, loader: pagina.loader };
             },
           },
+          {
+            path: 'cartoes/fatura/faturas',
+            lazy: async () => {
+              const pagina = await import('./cartoes/fatura/Faturas');
+              return { Component: pagina.Faturas, loader: pagina.loader };
+            },
+          },
+          {
+            path: 'cartoes/compra-cartao/compra',
+            lazy: async () => {
+              const pagina = await import('./cartoes/compracartao/CompraCartao');
+              return { Component: pagina.CompraCartao, loader: pagina.loader };
+            },
+          },
           { index: true, element: <Navigate to="/inicio" replace /> },
           {
             path: 'inicio',

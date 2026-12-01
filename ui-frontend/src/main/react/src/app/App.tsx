@@ -1,10 +1,10 @@
-import { Link, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { NotificacoesProvider, sair, useAutenticacao } from '../d5';
 import { Notificacoes } from '../d5/bootstrap/Notificacoes';
 import { ReautenticacaoProvider } from '../d5/bootstrap/ReautenticacaoProvider';
 
 export function App() {
-  const { autenticado } = useAutenticacao();
+  const { autenticado, autorizacoesDe } = useAutenticacao();
   const navegar = useNavigate();
 
   async function aoSair() {
@@ -24,6 +24,20 @@ export function App() {
               <div className="navbar-collapse show">
                 <ul className="navbar-nav">
                   {/* Um item de menu por agregado, protegido por autorizacoesDe('agregado')?.buscar */}
+                  {autorizacoesDe('compraCartao')?.buscar && (
+                    <li className="nav-item">
+                      <NavLink className="nav-link" to="/cartoes/compra-cartao/compra">
+                        Compras no cartão
+                      </NavLink>
+                    </li>
+                  )}
+                  {autorizacoesDe('fatura')?.buscar && (
+                    <li className="nav-item">
+                      <NavLink className="nav-link" to="/cartoes/fatura/faturas">
+                        Faturas
+                      </NavLink>
+                    </li>
+                  )}
                 </ul>
                 <ul className="navbar-nav ms-auto">
                   <li className="nav-item">
