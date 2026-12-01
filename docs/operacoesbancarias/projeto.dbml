@@ -15,6 +15,7 @@ Table CBA_CONTA_BANCARIA {
  CBA_LIMITE_DIARIO numeric(17,2) [not null]
  CBA_LIMITE_POR_TRANSACAO numeric(17,2) [not null]
  CBA_LIMITE_NOTURNO numeric(17,2) [not null]
+ CBA_REFERENCIA_ABERTURA varchar(64) [unique]
  Indexes {
   (CBA_INSTITUICAO, CBA_AGENCIA, CBA_NUMERO) [unique]
   CBA_CLIENTE
@@ -33,6 +34,7 @@ Table LAN_LANCAMENTO_CONTA {
  LAN_DESCRICAO varchar(140) [not null]
  Indexes {
   (CBA_ID, LAN_INSTANTE)
+  (CBA_ID, LAN_NATUREZA, LAN_REFERENCIA)
  }
 }
 

@@ -31,7 +31,7 @@ class TransferenciaRepositorioTest {
             true,
             Dinheiro.reais("1000.00"),
             Dinheiro.reais("0.00"),
-            LimitesTransferencia.maximos()));
+            LimitesTransferencia.maximos(), Optional.empty()));
   }
 
   Transferencia efetivada(

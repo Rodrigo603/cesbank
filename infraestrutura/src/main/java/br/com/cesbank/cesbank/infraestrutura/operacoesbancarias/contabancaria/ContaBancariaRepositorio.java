@@ -65,6 +65,25 @@ public final class ContaBancariaRepositorio
   }
 
   @Override
+  public boolean existePorDadosBancarios(DadosBancarios dados) {
+    Objects.requireNonNull(dados);
+    return jpa.existsByInstituicaoAndAgenciaAndNumero(
+        dados.instituicao(), dados.agencia(), dados.numero());
+  }
+
+  @Override
+  public boolean existePorReferenciaAbertura(String referencia) {
+    return jpa.existsByReferenciaAbertura(Objects.requireNonNull(referencia));
+  }
+
+  @Override
+  public ContaBancaria buscarPorReferenciaAbertura(String referencia) {
+    return jpa.findByReferenciaAbertura(Objects.requireNonNull(referencia))
+        .map(ContaBancariaJpa::paraDominio)
+        .orElseThrow(() -> new NoSuchElementException("Conta bancária inexistente"));
+  }
+
+  @Override
   public void bloquear(ContaBancariaIdentificador id) {
     var entidade =
         jpa.findById(paraIdentificadorJpa(id))

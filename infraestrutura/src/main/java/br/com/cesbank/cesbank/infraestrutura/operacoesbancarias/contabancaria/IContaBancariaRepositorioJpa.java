@@ -9,6 +9,13 @@ public interface IContaBancariaRepositorioJpa extends JpaRepository<ContaBancari
   Optional<ContaBancariaJpa> findByInstituicaoAndAgenciaAndNumero(
       String instituicao, String agencia, String numero);
 
+  boolean existsByInstituicaoAndAgenciaAndNumero(
+      String instituicao, String agencia, String numero);
+
+  boolean existsByReferenciaAbertura(String referenciaAbertura);
+
+  Optional<ContaBancariaJpa> findByReferenciaAbertura(String referenciaAbertura);
+
   @Query(
       "select new"
           + " br.com.cesbank.cesbank.aplicacao.operacoesbancarias.contabancaria.ContaBancariaProjecao("

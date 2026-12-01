@@ -7,5 +7,11 @@ public interface IContaBancariaRepositorio
     extends IAgregadoRepositorio<ContaBancariaIdentificador, ContaBancaria> {
   ContaBancaria buscarPorDadosBancarios(DadosBancarios dadosBancarios);
 
+  boolean existePorDadosBancarios(DadosBancarios dadosBancarios);
+
+  boolean existePorReferenciaAbertura(String referencia);
+
+  ContaBancaria buscarPorReferenciaAbertura(String referencia);
+
   void bloquear(ContaBancariaIdentificador identificador);
 }
