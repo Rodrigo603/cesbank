@@ -4,7 +4,7 @@ import { Notificacoes } from '../d5/bootstrap/Notificacoes';
 import { ReautenticacaoProvider } from '../d5/bootstrap/ReautenticacaoProvider';
 
 export function App() {
-  const { autenticado } = useAutenticacao();
+  const { autenticado, autorizacoesDe } = useAutenticacao();
   const navegar = useNavigate();
 
   async function aoSair() {
@@ -23,7 +23,11 @@ export function App() {
             {autenticado && (
               <div className="navbar-collapse show">
                 <ul className="navbar-nav">
-                  {/* Um item de menu por agregado, protegido por autorizacoesDe('agregado')?.buscar */}
+                  {autorizacoesDe('cartaoCredito')?.buscar && (
+                    <li className="nav-item">
+                      <Link className="nav-link" to="/cartoes/cartao-credito/pesquisa">Cartões</Link>
+                    </li>
+                  )}
                 </ul>
                 <ul className="navbar-nav ms-auto">
                   <li className="nav-item">

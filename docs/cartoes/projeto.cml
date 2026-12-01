@@ -18,12 +18,26 @@ BoundedContext cartoes implements cartoes {
                 String situacao
                 BigDecimal limiteTotal
                 -LimitesPorCanal limitesPorCanal
+                def void ativar();
+                def void bloquear();
+                def void desbloquear();
+                def void cancelar();
+                def void configurarLimitesPorCanal(@LimitesPorCanal limites);
+                Repository CartaoCreditoRepository {
+                    @CartaoCredito buscarPorIdentificador(@CartaoCreditoIdentificador identificador);
+                    boolean existeNaoCanceladoNaConta(String conta);
+                }
             }
             ValueObject CartaoCreditoIdentificador { String valor }
             ValueObject LimitesPorCanal {
                 BigDecimal presencial
                 BigDecimal naoPresencial
                 BigDecimal aproximacao
+            }
+            Service CartaoCreditoServico {
+                @CartaoCredito emitir(String titular, String conta, DateTime agora);
+                void ativar(@CartaoCredito cartao, String senha, DateTime agora);
+                void renovarSeDevido(@CartaoCreditoIdentificador identificador, String mes);
             }
         }
         Aggregate CartaoVirtual {
@@ -33,6 +47,10 @@ BoundedContext cartoes implements cartoes {
                 -CartaoCreditoIdentificador cartaoCredito
                 String numero
                 boolean descartado
+                def void descartar();
+                Repository CartaoVirtualRepository {
+                    @CartaoVirtual buscarPorIdentificador(@CartaoVirtualIdentificador identificador);
+                }
             }
             ValueObject CartaoVirtualIdentificador { String valor }
         }
@@ -47,6 +65,11 @@ BoundedContext cartoes implements cartoes {
                 String situacao
                 DateTime criadaEm
                 DateTime expiraEm
+                def void confirmar(DateTime instante);
+                def void expirar(DateTime instante);
+                Repository AutorizacaoCompraRepository {
+                    @AutorizacaoCompra buscarPorIdentificador(@AutorizacaoCompraIdentificador identificador);
+                }
             }
             ValueObject AutorizacaoCompraIdentificador { String valor }
         }

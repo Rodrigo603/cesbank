@@ -33,6 +33,20 @@ export const rotas = [
         loader: exigirAutenticacao,
         children: [
           {
+            path: 'cartoes/cartao-credito/pesquisa',
+            lazy: async () => {
+              const pagina = await import('./cartoes/cartaocredito/Cartoes');
+              return { Component: pagina.Cartoes, loader: pagina.loader };
+            },
+          },
+          {
+            path: 'cartoes/cartao-credito/:identificador/visualizacao',
+            lazy: async () => {
+              const pagina = await import('./cartoes/cartaocredito/DetalheCartao');
+              return { Component: pagina.DetalheCartao, loader: pagina.loader };
+            },
+          },
+          {
             path: 'credito/proposta-credito/inclusao',
             lazy: async () => {
               const pagina = await import('./credito/emprestimo/SimulacaoEmprestimo');

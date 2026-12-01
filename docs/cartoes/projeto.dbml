@@ -1,0 +1,38 @@
+Table car_cartao_credito {
+  identificador varchar(36) [pk]
+  cba_id bigint [not null]
+  titular varchar [not null]
+  conta_com_cartao_vigente bigint [unique, note: 'Nulo depois do cancelamento']
+  criterio_emissao varchar [not null]
+  validade varchar(7) [not null]
+  situacao varchar [not null]
+  limite_total decimal(17,2) [not null]
+  presencial decimal(17,2) [not null]
+  nao_presencial decimal(17,2) [not null]
+  aproximacao decimal(17,2) [not null]
+}
+
+Table cav_cartao_virtual {
+  identificador varchar(36) [pk]
+  car_id varchar(36) [not null, ref: > car_cartao_credito.identificador]
+  numero varchar(19) [not null, unique, note: 'Número interno de demonstração']
+  descartado boolean [not null]
+}
+
+Table auc_autorizacao_compra {
+  identificador varchar(36) [pk]
+  car_id varchar(36) [not null, ref: > car_cartao_credito.identificador]
+  cav_id varchar(36) [ref: > cav_cartao_virtual.identificador]
+  valor decimal(17,2) [not null]
+  canal varchar [not null]
+  situacao varchar [not null]
+  criada_em timestamptz [not null]
+  expira_em timestamptz [not null]
+}
+
+Table cas_senha_cartao {
+  car_id varchar(36) [pk, ref: - car_cartao_credito.identificador]
+  hash varchar [not null]
+  falhas int [not null]
+  desbloqueio timestamptz
+}
