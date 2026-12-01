@@ -7,6 +7,7 @@ import org.apache.commons.lang3.Validate;
 
 public final class RequisicaoChavePix implements IAgregado<RequisicaoChavePixIdentificador> {
   private final RequisicaoChavePixIdentificador identificador;
+  private final String assinaturaPedido;
   private final String cliente;
   private final String conta;
   private final TipoOperacaoChavePix operacao;

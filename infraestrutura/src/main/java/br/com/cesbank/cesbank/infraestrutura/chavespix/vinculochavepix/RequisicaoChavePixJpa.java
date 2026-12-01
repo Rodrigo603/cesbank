@@ -74,7 +74,6 @@ public class RequisicaoChavePixJpa implements IAgregadoJpa<RequisicaoChavePix> {
     return jpa;
   }
 
-  @Override
   public RequisicaoChavePix paraDominio() {
     return new RequisicaoChavePix(
         new RequisicaoChavePixIdentificador(requestId),

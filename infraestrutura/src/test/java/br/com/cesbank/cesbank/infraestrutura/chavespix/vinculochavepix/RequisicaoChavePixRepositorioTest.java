@@ -12,6 +12,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 @DataJpaTest
 class RequisicaoChavePixRepositorioTest {
   @Autowired IRequisicaoChavePixRepositorioJpa jpa;
+  @Autowired jakarta.persistence.EntityManager entidades;
 
   @Test
   void persisteResultadoOriginalDaRequisicao() {
@@ -30,7 +31,7 @@ class RequisicaoChavePixRepositorioTest {
             Optional.of("PENDENTE_CONFIRMACAO"));
     jpa.saveAndFlush(RequisicaoChavePixJpa.de(original));
     jpa.flush();
-    jpa.clear();
+    entidades.clear();
 
     var recuperada = jpa.findById(id.toString()).orElseThrow().paraDominio();
     assertEquals(original.resultado(), recuperada.resultado());
