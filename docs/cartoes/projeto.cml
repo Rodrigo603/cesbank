@@ -1,12 +1,54 @@
 import "../compartilhado/projeto.cml"
 
 ContextMap {
-	contains cartoes, compartilhado
-
-	cartoes Downstream-Upstream compartilhado
+    contains cartoes, compartilhado
+    cartoes Downstream-Upstream compartilhado
 }
 
 BoundedContext cartoes implements cartoes {
-	Module cartoes {
-	}
+    Module cartoes {
+        Aggregate CartaoCredito {
+            Entity CartaoCredito {
+                aggregateRoot
+                -CartaoCreditoIdentificador identificador key
+                String titular
+                String conta
+                String criterioEmissao
+                String validade
+                String situacao
+                BigDecimal limiteTotal
+                -LimitesPorCanal limitesPorCanal
+            }
+            ValueObject CartaoCreditoIdentificador { String valor }
+            ValueObject LimitesPorCanal {
+                BigDecimal presencial
+                BigDecimal naoPresencial
+                BigDecimal aproximacao
+            }
+        }
+        Aggregate CartaoVirtual {
+            Entity CartaoVirtual {
+                aggregateRoot
+                -CartaoVirtualIdentificador identificador key
+                -CartaoCreditoIdentificador cartaoCredito
+                String numero
+                boolean descartado
+            }
+            ValueObject CartaoVirtualIdentificador { String valor }
+        }
+        Aggregate AutorizacaoCompra {
+            Entity AutorizacaoCompra {
+                aggregateRoot
+                -AutorizacaoCompraIdentificador identificador key
+                -CartaoCreditoIdentificador cartaoCredito
+                -CartaoVirtualIdentificador cartaoVirtual nullable
+                BigDecimal valor
+                String canal
+                String situacao
+                DateTime criadaEm
+                DateTime expiraEm
+            }
+            ValueObject AutorizacaoCompraIdentificador { String valor }
+        }
+    }
 }
