@@ -1,0 +1,141 @@
+package br.com.cesbank.cesbank.dominio.cartoes.compracartao;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.apache.commons.lang3.Validate;
+
+import br.com.cesbank.cesbank.dominio.Autorizacao;
+import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra.Canal;
+import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompraIdentificador;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
+import br.com.cesbank.cesbank.dominio.cartoes.compracartao.spi.ICompraCartaoRepositorio;
+import br.com.cesbank.cesbank.dominio.cartoes.fatura.CicloFaturamento;
+import br.com.cesbank.cesbank.dominio.cartoes.fatura.Fatura;
+import br.com.cesbank.cesbank.dominio.cartoes.fatura.spi.IFaturaRepositorio;
+import br.com.cesbank.cesbank.dominio.spi.IRelogio;
+
+import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoServicoAbstrato;
+import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
+import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
+
+/** Simulação e realização de compras no cartão de crédito (F011, RN001 e RN003). */
+public final class CompraCartaoServico
+		extends AgregadoServicoAbstrato<CompraCartaoIdentificador, CompraCartao, CompraCartaoAutorizacoes> {
+	public static final String IDENTIFICADOR_INEXISTENTE_MODELO = "Não existe compra com o identificador %s";
+	public static final String IDENTIFICADOR_EXISTENTE_MODELO = "Já existe uma compra com o identificador %s";
+	public static final String CARTAO_INEXISTENTE_MODELO = "Não existe cartão de crédito com o identificador %s";
+	public static final String CARTAO_DE_OUTRO_CLIENTE = "Ação não autorizada";
+	/** Acima deste valor, a compra por aproximação exige a senha do cartão (F010). */
+	public static final BigDecimal TETO_APROXIMACAO_SEM_SENHA = new BigDecimal("200.00");
+	/** Tempo da reserva de limite da autorização (F010). */
+	public static final long HORAS_RESERVA = 48;
+
+	private final ICompraCartaoRepositorio repositorio;
+	private final ICartaoCreditoRepositorio cartaoCreditoRepositorio;
+	private final IFaturaRepositorio faturaRepositorio;
+	private final IRelogio relogio;
+
+	public CompraCartaoServico(ISegurancaServico segurancaServico, ICompraCartaoRepositorio repositorio,
+			ICartaoCreditoRepositorio cartaoCreditoRepositorio, IFaturaRepositorio faturaRepositorio,
+			IRelogio relogio) {
+		super(segurancaServico, repositorio, IDENTIFICADOR_EXISTENTE_MODELO, IDENTIFICADOR_INEXISTENTE_MODELO);
+		this.repositorio = Objects.requireNonNull(repositorio);
+		this.cartaoCreditoRepositorio = Objects.requireNonNull(cartaoCreditoRepositorio);
+		this.faturaRepositorio = Objects.requireNonNull(faturaRepositorio);
+		this.relogio = Objects.requireNonNull(relogio);
+	}
+
+	/**
+	 * Compras só entram pela ação comprar, que passa pela autorização do cartão. Por isso a inclusão
+	 * direta, a alteração e a exclusão nunca são permitidas.
+	 */
+	@Override
+	public CompraCartaoAutorizacoes criarAutorizacoes(Optional<CompraCartaoIdentificador> identificador) {
+		Objects.requireNonNull(identificador);
+		var cliente = getSegurancaServico().possuiAutorizacao(Autorizacao.USUARIO.name());
+		var buscar = cliente && identificador.map(this::pertenceAoUsuario).orElse(true);
+		return new CompraCartaoAutorizacoes(false, buscar, false, false, cliente);
+	}
+
+	private boolean pertenceAoUsuario(CompraCartaoIdentificador identificador) {
+		if (!repositorio.existePorIdentificador(identificador)) {
+			return true;
+		}
+		var compra = repositorio.buscarPorIdentificador(identificador);
+		return cartaoCreditoRepositorio.buscarPorIdentificador(compra.getCartaoCredito()).getTitular()
+				.equals(getSegurancaServico().getUsuario());
+	}
+
+	/** Opções de 1 a 12 parcelas para o valor e a taxa informados, sem comprometer o limite. */
+	public List<OpcaoParcelamento> simular(BigDecimal valor, BigDecimal taxaMensal) {
+		Objects.requireNonNull(valor);
+		validarAutorizacao(Optional.empty(), CompraCartaoAutorizacoes::getComprar);
+		return OpcaoParcelamento.simular(valor, taxaMensal, CicloFaturamento.daData(relogio.hoje()));
+	}
+
+	/**
+	 * Autoriza a compra no cartão (regras de situação, validade, canal e limite da F010), confirma a
+	 * autorização e registra a compra com as parcelas nos seus ciclos.
+	 */
+	public CompraCartao comprar(CartaoCreditoIdentificador cartaoCredito, String estabelecimento, BigDecimal valor,
+			int quantidadeParcelas, BigDecimal taxaMensal, Canal canal) {
+		Objects.requireNonNull(cartaoCredito);
+		Objects.requireNonNull(canal);
+		Validate.notBlank(estabelecimento, "Informe o estabelecimento");
+		var hoje = relogio.hoje();
+		var compraProposta = CompraCartao.realizar(cartaoCredito, new AutorizacaoCompraIdentificador(novoUuid()),
+				estabelecimento, valor, quantidadeParcelas, taxaMensal, canal, hoje);
+
+		validarAutorizacao(Optional.empty(), CompraCartaoAutorizacoes::getComprar);
+		var cartao = buscarCartaoDoUsuario(cartaoCredito);
+
+		var agora = relogio.agoraNoFuso();
+		var utilizado = calcularUtilizado(cartaoCredito);
+		var autorizacao = cartao.autorizarCompra(compraProposta.getAutorizacaoCompra(), compraProposta.getValor(),
+				canal, Optional.empty(), agora, agora.plusHours(HORAS_RESERVA).toInstant(), TETO_APROXIMACAO_SEM_SENHA,
+				false, utilizado, List.of());
+		autorizacao.confirmar(agora.toInstant());
+
+		return repositorio.incluir(compraProposta);
+	}
+
+	/** Limite disponível do cartão, descontado o que está em uso (RN003). */
+	public BigDecimal calcularLimiteDisponivel(CartaoCreditoIdentificador cartaoCredito) {
+		Objects.requireNonNull(cartaoCredito);
+		validarAutorizacao(Optional.empty(), CompraCartaoAutorizacoes::getBuscar);
+		var cartao = buscarCartaoDoUsuario(cartaoCredito);
+		var utilizado = calcularUtilizado(cartaoCredito);
+		return cartao.calcularLimiteDisponivel(relogio.agoraNoFuso().toInstant(), utilizado, List.of());
+	}
+
+	/**
+	 * Valor em uso no cartão: o saldo das faturas fechadas e não pagas, que já inclui os encargos das
+	 * parcelas faturadas, mais o principal das parcelas que ainda vão ser faturadas (RN003). Os encargos
+	 * das parcelas futuras ainda não correram e por isso não ocupam o limite.
+	 */
+	private BigDecimal calcularUtilizado(CartaoCreditoIdentificador cartaoCredito) {
+		var cicloAberto = faturaRepositorio.buscarAberta(cartaoCredito).map(Fatura::getCiclo)
+				.orElseGet(() -> CicloFaturamento.daData(relogio.hoje()));
+		return repositorio.somarPrincipalAPartirDoCiclo(cartaoCredito, cicloAberto)
+				.add(faturaRepositorio.somarSaldoDevedor(cartaoCredito)).setScale(2);
+	}
+
+	private CartaoCredito buscarCartaoDoUsuario(CartaoCreditoIdentificador cartaoCredito) {
+		validarExistencia(cartaoCreditoRepositorio::existePorIdentificador, cartaoCredito, CARTAO_INEXISTENTE_MODELO);
+		var cartao = cartaoCreditoRepositorio.buscarPorIdentificador(cartaoCredito);
+		if (!cartao.getTitular().equals(getSegurancaServico().getUsuario())) {
+			throw new NaoAutorizadoExcecao(CARTAO_DE_OUTRO_CLIENTE);
+		}
+		return cartao;
+	}
+
+	private static String novoUuid() {
+		return UUID.randomUUID().toString();
+	}
+}
