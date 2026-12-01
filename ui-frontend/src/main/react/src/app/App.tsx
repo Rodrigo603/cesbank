@@ -1,7 +1,11 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { NotificacoesProvider, sair, useAutenticacao } from '../d5';
+import type { IAgregadoAutorizacoes } from '../d5/autenticacao';
 import { Notificacoes } from '../d5/bootstrap/Notificacoes';
 import { ReautenticacaoProvider } from '../d5/bootstrap/ReautenticacaoProvider';
+
+/** Autorizações da contestação (F012): o cliente abre; o analista conduz a análise. */
+type AutorizacoesContestacao = IAgregadoAutorizacoes & { abrir: boolean; analisar: boolean };
 
 export function App() {
   const { autenticado, autorizacoesDe } = useAutenticacao();
@@ -38,10 +42,17 @@ export function App() {
                       </NavLink>
                     </li>
                   )}
-                  {autorizacoesDe('contestacao')?.buscar && (
+                  {autorizacoesDe<AutorizacoesContestacao>('contestacao')?.abrir && (
                     <li className="nav-item">
                       <NavLink className="nav-link" to="/contestacoes/contestacao/contestacoes">
                         Contestações
+                      </NavLink>
+                    </li>
+                  )}
+                  {autorizacoesDe<AutorizacoesContestacao>('contestacao')?.analisar && (
+                    <li className="nav-item">
+                      <NavLink className="nav-link" to="/contestacoes/contestacao/atendimento">
+                        Atendimento
                       </NavLink>
                     </li>
                   )}

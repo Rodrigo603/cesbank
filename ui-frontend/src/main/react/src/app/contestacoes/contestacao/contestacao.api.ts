@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { chamarApi, clienteConsultas } from '../../../d5';
+import { dinheiroEnvio } from '../../cartoes/compracartao/compra-cartao.api';
 
 export type Valor = number | string;
 export type TipoObjetoContestado = 'COMPRA_CARTAO' | 'TRANSACAO_CONTA';
@@ -32,6 +33,18 @@ export interface MudancaSituacao {
   detalhe: string;
 }
 
+export type MotivoDevolucao = 'MD06' | 'BE08' | 'FR01';
+
+export interface DevolucaoContestacao {
+  motivo: MotivoDevolucao;
+  valor: Valor;
+  solicitadaEm: string;
+  iniciarAte: string;
+  efetivarAte: string;
+  efetivadaEm: string | null;
+  efetivada: boolean;
+}
+
 export interface Contestacao {
   protocolo: string;
   cliente: string;
@@ -42,6 +55,15 @@ export interface Contestacao {
   prazoResposta: string;
   situacao: SituacaoContestacao;
   historico: MudancaSituacao[];
+  prorrogada: boolean;
+  justificativaProrrogacao: string | null;
+  justificativaDecisao: string | null;
+  devolucao: DevolucaoContestacao | null;
+}
+
+export interface DadosAtendimento {
+  hoje: string;
+  motivos: { codigo: MotivoDevolucao; descricao: string }[];
 }
 
 export interface DadosContestacoes {
@@ -77,6 +99,20 @@ export const consultaMinhasContestacoes = queryOptions({
   retry: false,
 });
 
+export const consultaAtendimento = queryOptions({
+  queryKey: ['F12', 'atendimento'],
+  queryFn: ({ signal }) => chamarApi<DadosAtendimento>(`${BASE}/atendimento`, { signal }),
+  retry: false,
+});
+
+export async function carregarAtendimento() {
+  await Promise.all([
+    clienteConsultas.ensureQueryData(consultaAtendimento),
+    clienteConsultas.ensureQueryData(consultaMinhasContestacoes),
+  ]);
+  return null;
+}
+
 export async function carregarContestacoes() {
   await Promise.all([
     clienteConsultas.ensureQueryData(consultaContestacoes),
@@ -85,7 +121,32 @@ export async function carregarContestacoes() {
   return null;
 }
 
+export interface Decisao {
+  procedente: boolean;
+  motivo?: MotivoDevolucao;
+  valor?: string;
+  justificativa?: string;
+}
+
 export const contestacaoApi = {
+  iniciarAnalise: (protocolo: string) =>
+    chamarApi<Contestacao>(`${BASE}/iniciar-analise`, { method: 'POST', corpo: { protocolo } }),
+  prorrogar: (protocolo: string, justificativa: string) =>
+    chamarApi<Contestacao>(`${BASE}/prorrogar`, {
+      method: 'POST',
+      corpo: { protocolo, justificativa },
+    }),
+  decidir: (protocolo: string, decisao: Decisao) =>
+    chamarApi<Contestacao>(`${BASE}/decidir`, {
+      method: 'POST',
+      corpo: {
+        protocolo,
+        ...decisao,
+        valor: decisao.procedente && decisao.valor ? dinheiroEnvio(decisao.valor) : null,
+      },
+    }),
+  encerrar: (protocolo: string) =>
+    chamarApi<Contestacao>(`${BASE}/encerrar`, { method: 'POST', corpo: { protocolo } }),
   abrir: (nova: NovaContestacao) =>
     chamarApi<Contestacao>(`${BASE}/abrir`, { method: 'POST', corpo: nova }),
 };
