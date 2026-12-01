@@ -99,6 +99,7 @@ BoundedContext cartoes implements cartoes {
 				def List<@ParcelaCompra> parcelasAFaturar(@CicloFaturamento ciclo);
 				def @ParcelaCompra anteciparParcela(int numero, @CicloFaturamento cicloAberto, Date data);
 				def void suspenderPorContestacao(String protocolo);
+				def void encerrarContestacao(String protocolo);
 				def boolean isContestada();
 
 				Repository CompraCartaoRepository {
@@ -182,6 +183,10 @@ BoundedContext cartoes implements cartoes {
 				def void liberarBloqueioDoCartao();
 				def boolean suspenderLancamentosDaCompra(@CompraCartaoIdentificador compra);
 				def BigDecimal getValorSuspenso();
+				def void incluirLancamento(@LancamentoFatura lancamento);
+				def BigDecimal retomarLancamentosDaCompra(@CompraCartaoIdentificador compra);
+				def boolean podeTransferirCredito();
+				def BigDecimal transferirCredito();
 				def boolean podeTransferirSaldo();
 				def BigDecimal transferirSaldo();
 				def BigDecimal getValorPago();
@@ -204,6 +209,7 @@ BoundedContext cartoes implements cartoes {
 					@Fatura buscarAberta(@CartaoCreditoIdentificador cartaoCredito);
 					@Fatura buscarPorCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
 					List<@Fatura> pesquisarEmCobranca(@CartaoCreditoIdentificador cartaoCredito);
+					List<@Fatura> pesquisarDisponiveis(@CartaoCreditoIdentificador cartaoCredito);
 					@Fatura buscarQueBloqueouCartao(@CartaoCreditoIdentificador cartaoCredito);
 					BigDecimal somarSaldoDevedor(@CartaoCreditoIdentificador cartaoCredito);
 				}
@@ -221,6 +227,7 @@ BoundedContext cartoes implements cartoes {
 				BigDecimal valor
 				-CompraCartaoIdentificador compra nullable
 				boolean suspenso
+				boolean retomado
 			}
 
 			// Fica em processamento até a liquidação, no dia seguinte ao registro (RN008).
@@ -266,6 +273,7 @@ BoundedContext cartoes implements cartoes {
 				List<@LancamentoFatura> preverLancamentos(@Fatura aberta);
 				@Fatura pagar(@FaturaIdentificador identificador, @FormaPagamento forma, BigDecimal valor);
 				void suspenderCobrancaPorContestacao(@CompraCartaoIdentificador compra, String protocolo);
+				void resolverContestacao(@CompraCartaoIdentificador compra, String protocolo, boolean procedente, BigDecimal valorDevolvido);
 				@Fatura buscar(@FaturaIdentificador identificador);
 			}
 		}

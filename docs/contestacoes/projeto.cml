@@ -23,9 +23,19 @@ BoundedContext contestacoes implements contestacoes {
 				boolean indicioFraude
 				DateTime abertaEm
 				Date prazoResposta
+				String justificativaProrrogacao nullable
+				String justificativaDecisao nullable
+				-DevolucaoContestacao devolucao nullable
 				-List<MudancaSituacaoContestacao> historico
 
 				def @SituacaoContestacao getSituacao();
+				def void iniciarAnalise(DateTime momento, String analista);
+				def void prorrogar(String justificativa, Date novoPrazo);
+				def void decidirProcedente(@MotivoDevolucao motivo, BigDecimal valor, DateTime momento, String analista);
+				def void decidirImprocedente(String justificativa, DateTime momento, String analista);
+				def void efetivarDevolucao(DateTime momento);
+				def void encerrar(DateTime momento, String analista);
+				def boolean isPrazoVencido(Date hoje);
 
 				Repository ContestacaoRepository {
 					@Contestacao incluir(@Contestacao agregado);
@@ -62,6 +72,33 @@ BoundedContext contestacoes implements contestacoes {
 				String detalhe
 			}
 
+			// Devolução da contestação procedente, com os prazos do motivo (RN008 e RN009).
+			ValueObject DevolucaoContestacao {
+				-MotivoDevolucao motivo
+				BigDecimal valor
+				DateTime solicitadaEm
+				DateTime iniciarAte
+				DateTime efetivarAte
+				DateTime efetivadaEm nullable
+
+				def @DevolucaoContestacao efetivar(DateTime momento);
+			}
+
+			// Cada motivo tem a sua estratégia de prazos (padrão Strategy): DevolucaoFalhaOperacionalStrategy para
+			// BE08 e DevolucaoPadraoStrategy para MD06 e FR01.
+			enum MotivoDevolucao {
+				MD06, BE08, FR01
+			}
+
+			Service PrazoDevolucaoStrategy {
+				DateTime calcularIniciarAte(DateTime referencia);
+				DateTime calcularEfetivarAte(DateTime referencia);
+			}
+
+			enum TipoAlteracaoContestacao {
+				SITUACAO, PRORROGACAO, DEVOLUCAO_EFETIVADA
+			}
+
 			enum TipoObjetoContestado {
 				COMPRA_CARTAO, TRANSACAO_CONTA
 			}
@@ -72,17 +109,24 @@ BoundedContext contestacoes implements contestacoes {
 
 			// Evento do padrão Observer, avisado a cada mudança de situação.
 			DomainEvent ContestacaoAlterada {
+				-TipoAlteracaoContestacao tipo
 				-Protocolo protocolo
 				String cliente
 				-ObjetoContestado objeto
 				-SituacaoContestacao situacao
 				DateTime momento
 				Date prazoResposta
+				String justificativa nullable
+				-DevolucaoContestacao devolucao nullable
 			}
 
 			Service ContestacaoServico {
 				@Contestacao abrir(@TipoObjetoContestado tipo, String referencia, String motivo, boolean indicioFraude);
 				@Contestacao buscar(@Protocolo identificador);
+				@Contestacao iniciarAnalise(@Protocolo protocolo);
+				@Contestacao prorrogar(@Protocolo protocolo, String justificativa);
+				@Contestacao decidir(@Protocolo protocolo, boolean procedente, @MotivoDevolucao motivo, BigDecimal valor, String justificativa);
+				@Contestacao encerrar(@Protocolo protocolo);
 				void adicionarObservador(@ContestacaoAlteradaObserver observador);
 			}
 
@@ -98,6 +142,7 @@ BoundedContext contestacoes implements contestacoes {
 
 			Service CobrancaCartao {
 				void suspender(String compra, @Protocolo protocolo);
+				void resolver(String compra, @Protocolo protocolo, boolean procedente, BigDecimal valorDevolvido);
 			}
 
 			Service NotificadorCliente {

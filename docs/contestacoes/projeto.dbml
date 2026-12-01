@@ -13,6 +13,14 @@ Table CTS_CONTESTACAO {
   CTS_INDICIO_FRAUDE boolean [not null]
   CTS_ABERTA_EM timestamp [not null]
   CTS_PRAZO_RESPOSTA date [not null, note: '10 dias úteis depois da abertura']
+  CTS_JUSTIFICATIVA_PRORROGACAO varchar(500) [note: 'Vazia se não houve prorrogação']
+  CTS_JUSTIFICATIVA_DECISAO varchar(500) [note: 'Justificativa da decisão improcedente']
+  CTS_DEV_MOTIVO varchar(4) [note: 'MD06, BE08, FR01; vazio sem devolução']
+  CTS_DEV_VALOR decimal(38,2)
+  CTS_DEV_SOLICITADA_EM timestamp
+  CTS_DEV_INICIAR_ATE timestamp
+  CTS_DEV_EFETIVAR_ATE timestamp
+  CTS_DEV_EFETIVADA_EM timestamp
   CTS_SITUACAO varchar(20) [not null, note: 'ABERTA, EM_ANALISE, PROCEDENTE, IMPROCEDENTE, ENCERRADA']
 
   indexes {

@@ -73,6 +73,7 @@ Table LFT_LANCAMENTO_FATURA {
   LFT_VALOR decimal(38,2) [not null, note: 'Negativo no crédito por estorno']
   CMP_ID bigint [note: 'Compra de origem, quando houver']
   LFT_SUSPENSO boolean [not null, note: 'Em contestação: fora do total e do mínimo']
+  LFT_RETOMADO boolean [not null, note: 'Contestação decidida: a cobrança passou para a fatura aberta']
 
   indexes {
     (FAT_ID, LFT_INDICE) [pk]
