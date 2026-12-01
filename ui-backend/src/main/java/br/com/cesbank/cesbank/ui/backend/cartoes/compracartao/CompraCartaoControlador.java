@@ -70,6 +70,17 @@ public class CompraCartaoControlador extends
 				Objects.requireNonNullElse(requisicao.taxaMensal(), BigDecimal.ZERO), requisicao.canal());
 	}
 
+	/** Antecipa uma parcela ainda não faturada, pagando só o principal (RN010). */
+	@PostMapping("antecipar")
+	public CompraCartaoProjecao antecipar(@RequestBody AntecipacaoRequisicao requisicao) {
+		Objects.requireNonNull(requisicao);
+		servico.anteciparParcela(requisicao.compra(), requisicao.parcela());
+		return new CompraCartaoProjecao(servico.buscar(requisicao.compra()));
+	}
+
+	public record AntecipacaoRequisicao(CompraCartaoIdentificador compra, int parcela) {
+	}
+
 	public record CompraRecurso(List<CartaoResumo> cartoes, LocalDate hoje, CicloFaturamento cicloAtual,
 			LocalDate dataFechamento, LocalDate dataVencimento, int quantidadeMaximaParcelas,
 			BigDecimal tetoAproximacaoSemSenha) {
