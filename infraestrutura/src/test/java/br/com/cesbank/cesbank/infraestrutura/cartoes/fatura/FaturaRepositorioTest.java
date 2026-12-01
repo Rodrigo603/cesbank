@@ -151,6 +151,23 @@ class FaturaRepositorioTest {
 	}
 
 	@Test
+	void gravaAtrasoEBloqueioDoCartao() {
+		var fatura = fecharNovembro(CARTAO_U);
+		fatura.verificarAtraso(LocalDateTime.of(2026, 12, 11, 0, 5), Fatura.RESPONSAVEL_SISTEMA);
+		fatura.registrarBloqueioDoCartao();
+		repositorio.alterar(fatura);
+
+		var bloqueadora = repositorio.buscarQueBloqueouCartao(CARTAO_U).orElseThrow();
+		assertEquals(SituacaoFatura.EM_ATRASO, bloqueadora.getSituacao());
+		assertTrue(bloqueadora.isBloqueouCartao());
+		assertTrue(repositorio.buscarQueBloqueouCartao(CARTAO_MARIA).isEmpty());
+
+		bloqueadora.liberarBloqueioDoCartao();
+		repositorio.alterar(bloqueadora);
+		assertTrue(repositorio.buscarQueBloqueouCartao(CARTAO_U).isEmpty());
+	}
+
+	@Test
 	void identificadorNaoNumericoNaoExiste() {
 		assertFalse(repositorio.existePorIdentificador(new FaturaIdentificador("abc")));
 	}

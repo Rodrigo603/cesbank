@@ -42,6 +42,7 @@ public final class FaturaProjecao implements IProjecao<Fatura> {
 	private final BigDecimal minimoAPagar;
 	private final @Nullable BigDecimal saldoTransferido;
 	private final List<PagamentoFatura> pagamentos;
+	private final boolean bloqueouCartao;
 
 	/** Fatura já disponível, com os lançamentos reunidos no fechamento. */
 	public FaturaProjecao(Fatura fatura) {
@@ -73,6 +74,12 @@ public final class FaturaProjecao implements IProjecao<Fatura> {
 		this.minimoAPagar = fatura.getMinimoAPagar();
 		this.saldoTransferido = fatura.getSaldoTransferido().orElse(null);
 		this.pagamentos = fatura.getPagamentos();
+		this.bloqueouCartao = fatura.isBloqueouCartao();
+	}
+
+	/** A fatura em atraso bloqueou o cartão; ele volta quando o atraso for regularizado (RN009). */
+	public boolean isBloqueouCartao() {
+		return bloqueouCartao;
 	}
 
 	public BigDecimal getValorPago() {

@@ -74,6 +74,10 @@ public class FaturaJpa implements IAgregadoJpa<Fatura> {
 	@Column(name = "FAT_SALDO_TRANSFERIDO")
 	private @Nullable BigDecimal saldoTransferido;
 
+	/** A fatura em atraso que bloqueou o cartão, para só desfazer o próprio bloqueio (RN009). */
+	@Column(name = "FAT_BLOQUEOU_CARTAO", columnDefinition = "boolean default false not null")
+	private boolean bloqueouCartao;
+
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "LFT_LANCAMENTO_FATURA", joinColumns = @JoinColumn(name = "FAT_ID"))
 	@OrderColumn(name = "LFT_INDICE")
@@ -97,7 +101,7 @@ public class FaturaJpa implements IAgregadoJpa<Fatura> {
 
 	public FaturaJpa(@Nullable Long identificador, CartaoCreditoJpa cartaoCredito, String ciclo,
 			SituacaoFatura situacao, BigDecimal valorTotal, BigDecimal valorMinimo, BigDecimal saldoDevedor,
-			@Nullable BigDecimal saldoTransferido, List<LancamentoFaturaJpa> lancamentos,
+			@Nullable BigDecimal saldoTransferido, boolean bloqueouCartao, List<LancamentoFaturaJpa> lancamentos,
 			List<MudancaSituacaoFaturaJpa> historico, List<PagamentoFaturaJpa> pagamentos) {
 		this.identificador = identificador;
 		this.cartaoCredito = cartaoCredito;
@@ -107,6 +111,7 @@ public class FaturaJpa implements IAgregadoJpa<Fatura> {
 		this.valorMinimo = valorMinimo;
 		this.saldoDevedor = saldoDevedor;
 		this.saldoTransferido = saldoTransferido;
+		this.bloqueouCartao = bloqueouCartao;
 		this.lancamentos = new ArrayList<>(lancamentos);
 		this.historico = new ArrayList<>(historico);
 		this.pagamentos = new ArrayList<>(pagamentos);
@@ -114,6 +119,10 @@ public class FaturaJpa implements IAgregadoJpa<Fatura> {
 
 	public @Nullable BigDecimal getSaldoTransferido() {
 		return saldoTransferido;
+	}
+
+	public boolean isBloqueouCartao() {
+		return bloqueouCartao;
 	}
 
 	public List<PagamentoFaturaJpa> getPagamentos() {

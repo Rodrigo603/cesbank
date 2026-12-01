@@ -99,6 +99,19 @@ class CompraCartaoRepositorioTest {
 	}
 
 	@Test
+	void parcelaAntecipadaSaiDoLimiteEDaFatura() {
+		var compra = repositorio.incluir(compra(CARTAO_U, "600.00", 3, "2.00"));
+		var novembro = new CicloFaturamento("2026-11");
+		compra.anteciparParcela(3, novembro, LocalDate.of(2026, 11, 22));
+		repositorio.alterar(compra);
+
+		var buscada = repositorio.buscarPorIdentificador(compra.getIdentificador().orElseThrow());
+		assertEquals(Optional.of(LocalDate.of(2026, 11, 22)), buscada.getParcelas().get(2).getAntecipadaEm());
+		assertEquals(0, new BigDecimal("396.02").compareTo(repositorio.somarPrincipalAPartirDoCiclo(CARTAO_U, novembro)));
+		assertEquals(0, repositorio.pesquisarPorCiclo(CARTAO_U, new CicloFaturamento("2027-01")).size());
+	}
+
+	@Test
 	void pesquisaAsComprasComParcelaNoCiclo() {
 		repositorio.incluir(compra(CARTAO_U, "600.00", 3, "0"));
 		repositorio.incluir(compra(CARTAO_U, "100.00", 1, "0"));

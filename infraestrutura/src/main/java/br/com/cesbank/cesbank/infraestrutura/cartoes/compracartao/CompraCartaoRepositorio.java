@@ -37,7 +37,8 @@ public class CompraCartaoRepositorio
 		var identificador = agregado.getIdentificador().map(this::paraIdentificadorJpa).orElse(null);
 		var cartao = cartaoCreditoRepositorioJpa.getReferenceById(agregado.getCartaoCredito().toString());
 		var parcelas = agregado.getParcelas().stream().map(p -> new ParcelaCompraJpa(p.getNumero(),
-				p.getQuantidade(), p.getPrincipal(), p.getEncargos(), p.getCiclo().toString())).toList();
+				p.getQuantidade(), p.getPrincipal(), p.getEncargos(), p.getCiclo().toString(),
+				p.getAntecipadaEm().orElse(null))).toList();
 		return new CompraCartaoJpa(identificador, cartao, agregado.getAutorizacaoCompra().toString(),
 				agregado.getEstabelecimento(), agregado.getValor(), agregado.getTaxaMensal(), agregado.getCanal(),
 				agregado.getDataCompra(), parcelas);
@@ -49,7 +50,8 @@ public class CompraCartaoRepositorio
 		var identificador = new CompraCartaoIdentificador(
 				Objects.requireNonNull(entidadeJpa.getIdentificador()).toString());
 		var parcelas = entidadeJpa.getParcelas().stream().map(p -> new ParcelaCompra(p.getNumero(),
-				p.getQuantidade(), p.getPrincipal(), p.getEncargos(), new CicloFaturamento(p.getCiclo()))).toList();
+				p.getQuantidade(), p.getPrincipal(), p.getEncargos(), new CicloFaturamento(p.getCiclo()),
+				Optional.ofNullable(p.getAntecipadaEm()))).toList();
 		return new CompraCartao(Optional.of(identificador),
 				new CartaoCreditoIdentificador(entidadeJpa.getCartaoCredito().getIdentificador()),
 				new AutorizacaoCompraIdentificador(entidadeJpa.getAutorizacaoCompra()),

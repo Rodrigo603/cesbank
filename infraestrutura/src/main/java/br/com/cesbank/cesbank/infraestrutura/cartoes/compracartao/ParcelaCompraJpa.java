@@ -1,6 +1,9 @@
 package br.com.cesbank.cesbank.infraestrutura.cartoes.compracartao;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.jspecify.annotations.Nullable;
 
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.CicloFaturamento;
 
@@ -30,15 +33,24 @@ public class ParcelaCompraJpa {
 	@Size(max = CicloFaturamento.TAMANHO)
 	private String ciclo;
 
+	@Column(name = "PCC_ANTECIPADA_EM")
+	private @Nullable LocalDate antecipadaEm;
+
 	protected ParcelaCompraJpa() {
 	}
 
-	public ParcelaCompraJpa(int numero, int quantidade, BigDecimal principal, BigDecimal encargos, String ciclo) {
+	public ParcelaCompraJpa(int numero, int quantidade, BigDecimal principal, BigDecimal encargos, String ciclo,
+			@Nullable LocalDate antecipadaEm) {
 		this.numero = numero;
 		this.quantidade = quantidade;
 		this.principal = principal;
 		this.encargos = encargos;
 		this.ciclo = ciclo;
+		this.antecipadaEm = antecipadaEm;
+	}
+
+	public @Nullable LocalDate getAntecipadaEm() {
+		return antecipadaEm;
 	}
 
 	public int getNumero() {

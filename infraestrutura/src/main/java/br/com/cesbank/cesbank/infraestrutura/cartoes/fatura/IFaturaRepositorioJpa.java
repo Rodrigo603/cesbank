@@ -39,6 +39,14 @@ public interface IFaturaRepositorioJpa extends JpaRepository<FaturaJpa, Long> {
 	List<FaturaJpa> pesquisarEmCobranca(String cartaoCredito);
 
 	@Query("""
+			select f
+			  from FaturaJpa f
+			 where f.cartaoCredito.identificador = :cartaoCredito
+			   and f.bloqueouCartao = true
+			""")
+	Optional<FaturaJpa> buscarQueBloqueouCartao(String cartaoCredito);
+
+	@Query("""
 			select coalesce(sum(f.saldoDevedor), 0)
 			  from FaturaJpa f
 			 where f.cartaoCredito.identificador = :cartaoCredito

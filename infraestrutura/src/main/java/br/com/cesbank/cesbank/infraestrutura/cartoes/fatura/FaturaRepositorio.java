@@ -47,7 +47,8 @@ public class FaturaRepositorio extends AgregadoRepositorioAbstrato<FaturaIdentif
 				p.getMomentoRegistro(), p.getResponsavel(), p.getMomentoLiquidacao().orElse(null))).toList();
 		return new FaturaJpa(identificador, cartao, agregado.getCiclo().toString(), agregado.getSituacao(),
 				agregado.getValorTotal(), agregado.getValorMinimo(), agregado.getSaldoDevedor(),
-				agregado.getSaldoTransferido().orElse(null), lancamentos, historico, pagamentos);
+				agregado.getSaldoTransferido().orElse(null), agregado.isBloqueouCartao(), lancamentos, historico,
+				pagamentos);
 	}
 
 	@Override
@@ -65,7 +66,7 @@ public class FaturaRepositorio extends AgregadoRepositorioAbstrato<FaturaIdentif
 		return new Fatura(Optional.of(identificador),
 				new CartaoCreditoIdentificador(entidadeJpa.getCartaoCredito().getIdentificador()),
 				new CicloFaturamento(entidadeJpa.getCiclo()), lancamentos, historico, pagamentos,
-				Optional.ofNullable(entidadeJpa.getSaldoTransferido()));
+				Optional.ofNullable(entidadeJpa.getSaldoTransferido()), entidadeJpa.isBloqueouCartao());
 	}
 
 	@Override
@@ -106,6 +107,12 @@ public class FaturaRepositorio extends AgregadoRepositorioAbstrato<FaturaIdentif
 	public List<Fatura> pesquisarEmCobranca(CartaoCreditoIdentificador cartaoCredito) {
 		Objects.requireNonNull(cartaoCredito);
 		return repositorioJpa.pesquisarEmCobranca(cartaoCredito.toString()).stream().map(this::paraAgregado).toList();
+	}
+
+	@Override
+	public Optional<Fatura> buscarQueBloqueouCartao(CartaoCreditoIdentificador cartaoCredito) {
+		Objects.requireNonNull(cartaoCredito);
+		return repositorioJpa.buscarQueBloqueouCartao(cartaoCredito.toString()).map(this::paraAgregado);
 	}
 
 	@Override

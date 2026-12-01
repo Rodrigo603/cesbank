@@ -16,6 +16,7 @@ public interface ICompraCartaoRepositorioJpa extends JpaRepository<CompraCartaoJ
 			  join c.parcelas p
 			 where c.cartaoCredito.identificador = :cartaoCredito
 			   and p.ciclo >= :ciclo
+			   and p.antecipadaEm is null
 			""")
 	BigDecimal somarPrincipalAPartirDoCiclo(String cartaoCredito, String ciclo);
 
@@ -25,6 +26,7 @@ public interface ICompraCartaoRepositorioJpa extends JpaRepository<CompraCartaoJ
 			  join c.parcelas p
 			 where c.cartaoCredito.identificador = :cartaoCredito
 			   and p.ciclo = :ciclo
+			   and p.antecipadaEm is null
 			""")
 	List<CompraCartaoJpa> pesquisarPorCiclo(String cartaoCredito, String ciclo);
 
