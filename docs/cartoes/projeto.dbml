@@ -35,6 +35,7 @@ Table PCC_PARCELA_COMPRA {
   PCC_PRINCIPAL decimal(38,2) [not null]
   PCC_ENCARGOS decimal(38,2) [not null]
   PCC_CICLO varchar(7) [not null, note: 'Mês de fechamento AAAA-MM']
+  PCC_ANTECIPADA_EM date [note: 'Data da antecipação; vazia se a parcela segue para a fatura']
 
   indexes {
     (CMP_ID, PCC_INDICE) [pk]
@@ -54,6 +55,7 @@ Table FAT_FATURA {
   FAT_VALOR_MINIMO decimal(38,2) [not null, note: '15% do total, arredondado para baixo']
   FAT_SALDO_DEVEDOR decimal(38,2) [not null, note: 'Parte do total que ainda ocupa o limite']
   FAT_SALDO_TRANSFERIDO decimal(38,2) [note: 'Saldo levado para a fatura seguinte (rotativo); vazio se não houve']
+  FAT_BLOQUEOU_CARTAO boolean [not null, note: 'A fatura em atraso bloqueou o cartão; só ela desfaz esse bloqueio']
 
   indexes {
     (CCR_ID, FAT_CICLO) [unique]

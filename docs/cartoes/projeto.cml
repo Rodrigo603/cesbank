@@ -95,6 +95,8 @@ BoundedContext cartoes implements cartoes {
 				def BigDecimal calcularTotal();
 				def BigDecimal calcularPrincipalAPartirDo(@CicloFaturamento ciclo);
 				def boolean temParcelaNoCiclo(@CicloFaturamento ciclo);
+				def List<@ParcelaCompra> parcelasAFaturar(@CicloFaturamento ciclo);
+				def @ParcelaCompra anteciparParcela(int numero, @CicloFaturamento cicloAberto, Date data);
 
 				Repository CompraCartaoRepository {
 					@CompraCartao incluir(@CompraCartao agregado);
@@ -119,6 +121,10 @@ BoundedContext cartoes implements cartoes {
 				BigDecimal principal
 				BigDecimal encargos
 				-CicloFaturamento ciclo
+				Date antecipadaEm nullable
+
+				def @ParcelaCompra antecipar(Date data);
+				def boolean isAntecipada();
 			}
 
 			ValueObject OpcaoParcelamento {
@@ -144,6 +150,7 @@ BoundedContext cartoes implements cartoes {
 				@CompraCartao comprar(@CartaoCreditoIdentificador cartaoCredito, String estabelecimento, BigDecimal valor, int quantidadeParcelas, BigDecimal taxaMensal, @Canal canal);
 				@CompraCartao buscar(@CompraCartaoIdentificador identificador);
 				BigDecimal calcularLimiteDisponivel(@CartaoCreditoIdentificador cartaoCredito);
+				@ParcelaCompra anteciparParcela(@CompraCartaoIdentificador identificador, int numero);
 			}
 		}
 
@@ -159,10 +166,17 @@ BoundedContext cartoes implements cartoes {
 				-List<MudancaSituacaoFatura> historico
 				-List<PagamentoFatura> pagamentos
 				BigDecimal saldoTransferido nullable
+				boolean bloqueouCartao
 
 				def void fechar(List<@LancamentoFatura> lancamentosDoCiclo, DateTime momento, String responsavel);
 				def @PagamentoFatura pagar(@FormaPagamento forma, BigDecimal valorInformado, DateTime momento, String responsavel);
 				def boolean liquidarPagamentos(DateTime momento, String responsavel);
+				def boolean verificarAtraso(DateTime momento, String responsavel);
+				def boolean teveAtraso();
+				def BigDecimal getValorEmAtraso();
+				def long calcularDiasAtraso(Date referencia);
+				def void registrarBloqueioDoCartao();
+				def void liberarBloqueioDoCartao();
 				def boolean podeTransferirSaldo();
 				def BigDecimal transferirSaldo();
 				def BigDecimal getValorPago();
@@ -185,6 +199,7 @@ BoundedContext cartoes implements cartoes {
 					@Fatura buscarAberta(@CartaoCreditoIdentificador cartaoCredito);
 					@Fatura buscarPorCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
 					List<@Fatura> pesquisarEmCobranca(@CartaoCreditoIdentificador cartaoCredito);
+					@Fatura buscarQueBloqueouCartao(@CartaoCreditoIdentificador cartaoCredito);
 					BigDecimal somarSaldoDevedor(@CartaoCreditoIdentificador cartaoCredito);
 				}
 			}
@@ -233,8 +248,8 @@ BoundedContext cartoes implements cartoes {
 				TOTAL, MINIMO, PARCIAL
 			}
 
-			// Cálculo dos encargos sobre o valor não pago (padrão Template method): EncargoRotativo e, na
-			// Etapa 5, o encargo por atraso.
+			// Cálculo dos encargos sobre o valor não pago (padrão Template method): EncargoRotativo (12% ao
+			// mês) e EncargoMoratorio (multa de 2% mais mora de 1% ao mês).
 			Service EncargoFinanceiro {
 				@LancamentoFatura calcular(BigDecimal base, Date inicio, Date fim, Date dataLancamento, @CicloFaturamento origem);
 			}
