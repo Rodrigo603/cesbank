@@ -108,14 +108,14 @@ export const consultaInterposicao = (identificador: string) =>
 export function confirmarBoleto(boleto: Boleto, conta: string, previa: Previa) {
   return chamarApi<Resultado>(`${caminhoBoleto(boleto.identificador)}/confirmar`, {
     method: 'POST',
-    corpo: { conta, previa, rejeicao: boleto.rejeicao },
+    corpo: { requisicao: crypto.randomUUID(), conta, previa, rejeicao: boleto.rejeicao },
   });
 }
 
 export function agendarBoleto(identificador: string, conta: string, dataExecucao: string) {
   return chamarApi<Resultado>(`${caminhoBoleto(identificador)}/agendar`, {
     method: 'POST',
-    corpo: { conta, dataExecucao },
+    corpo: { requisicao: crypto.randomUUID(), conta, dataExecucao },
   });
 }
 

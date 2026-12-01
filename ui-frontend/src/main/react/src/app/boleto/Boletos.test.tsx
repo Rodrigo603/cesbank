@@ -33,7 +33,7 @@ describe('Boletos', () => {
   });
 
   it('aceita a busca por código e envia a prévia na confirmação', async () => {
-    const requisicoes = vi.fn(async (entrada: RequestInfo | URL) => {
+    const requisicoes = vi.fn(async (entrada: RequestInfo | URL, _opcoes?: RequestInit) => {
       const url = new URL(String(entrada), 'https://cesbank.test');
       if (url.pathname.endsWith('/pesquisa')) {
         return Response.json({ mensagem: 'Registro de cobrança indisponível.' }, { status: 503 });
@@ -95,9 +95,19 @@ describe('Boletos', () => {
         `/backend/operacoesbancarias/boleto/${identificador}/confirmar`,
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ conta: 'conta-1', previa, rejeicao: null }),
+          body: expect.any(String),
         }),
       ),
     );
+    const confirmacao = requisicoes.mock.calls.find(([entrada]) =>
+      String(entrada).endsWith('/confirmar'),
+    );
+    const envio = confirmacao?.[1];
+    expect(JSON.parse(String(envio?.body))).toEqual({
+      requisicao: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      conta: 'conta-1',
+      previa,
+      rejeicao: null,
+    });
   }, 12000);
 });

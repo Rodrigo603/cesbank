@@ -22,6 +22,10 @@ public final class PoliticaLiquidacaoBoleto {
         this(FUSO_BRASILIA, HORARIO_CORTE, CalendarioLiquidacaoBoleto::ehDiaUtil);
     }
 
+    public PoliticaLiquidacaoBoleto(Predicate<LocalDate> diaUtil) {
+        this(FUSO_BRASILIA, HORARIO_CORTE, diaUtil);
+    }
+
     public PoliticaLiquidacaoBoleto(ZoneId fuso, LocalTime horarioCorte, Predicate<LocalDate> diaUtil) {
         this.fuso = requireNonNull(fuso);
         this.horarioCorte = requireNonNull(horarioCorte);
@@ -43,10 +47,13 @@ public final class PoliticaLiquidacaoBoleto {
 
     public LocalDate primeiroDiaUtilEmOuApos(LocalDate data) {
         LocalDate dia = requireNonNull(data);
-        while (!diaUtil.test(dia)) {
+        for (int tentativa = 0; tentativa <= 366; tentativa++) {
+            if (diaUtil.test(dia)) {
+                return dia;
+            }
             dia = dia.plusDays(1);
         }
-        return dia;
+        throw new IllegalStateException("Calendário não encontrou dia útil.");
     }
 
     public void validarAgendamento(LocalDate dataExecucao, LocalDate vencimento, Instant solicitacao) {

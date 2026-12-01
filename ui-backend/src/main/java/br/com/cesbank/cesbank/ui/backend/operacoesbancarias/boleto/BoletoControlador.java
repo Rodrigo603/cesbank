@@ -7,7 +7,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.apache.commons.lang3.Validate;
 import org.jspecify.annotations.Nullable;
@@ -27,10 +29,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoAplicacaoServico;
 import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoProjecao;
+import br.com.cesbank.cesbank.dominio.agendamentos.agendamento.spi.ICalendarioBancario;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IBoletoRepositorio;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IRegistroCobrancaBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.ITransacaoBoleto;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaIdentificador;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IClienteOperacoesConsulta;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.ComprovanteBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.PagamentoBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.PagamentoBoleto.Valores;
@@ -75,10 +81,10 @@ public class BoletoControlador {
         }
     }
 
-    public record ConfirmacaoRequisicao(String conta, PreviaRecurso previa, @Nullable String rejeicao) {
+    public record ConfirmacaoRequisicao(UUID requisicao, String conta, PreviaRecurso previa, @Nullable String rejeicao) {
     }
 
-    public record AgendamentoRequisicao(String conta, LocalDate dataExecucao) {
+    public record AgendamentoRequisicao(UUID requisicao, String conta, LocalDate dataExecucao) {
     }
 
     public record MotivoRequisicao(String motivo) {
@@ -105,16 +111,20 @@ public class BoletoControlador {
     private final IRejeicaoBoletoRepositorio rejeicoes;
     private final ITransacaoBoleto transacao;
     private final ISegurancaServico seguranca;
+    private final ObjectProvider<IClienteOperacoesConsulta> identidade;
+    private final IContaBancariaRepositorio contasBancarias;
     private final ObjectProvider<IRegistroCobrancaBoleto> registros;
     private final ObjectProvider<IOperacoesContaBoleto> contas;
     private final ObjectProvider<IAgendamentoPagamentoBoleto> agendamentos;
     private final ObjectProvider<IAvisoRejeicaoBoleto> avisos;
     private final BoletoAplicacaoServico aplicacao;
-    private final PoliticaLiquidacaoBoleto politica = new PoliticaLiquidacaoBoleto();
+    private final PoliticaLiquidacaoBoleto politica;
     private final int prazoRecursoDias;
 
     public BoletoControlador(IBoletoRepositorio boletos, IPagamentoBoletoRepositorio pagamentos,
             IRejeicaoBoletoRepositorio rejeicoes, ITransacaoBoleto transacao, ISegurancaServico seguranca,
+            ObjectProvider<IClienteOperacoesConsulta> identidade, IContaBancariaRepositorio contasBancarias,
+            ObjectProvider<ICalendarioBancario> calendarios,
             ObjectProvider<IRegistroCobrancaBoleto> registros, ObjectProvider<IOperacoesContaBoleto> contas,
             ObjectProvider<IAgendamentoPagamentoBoleto> agendamentos, ObjectProvider<IAvisoRejeicaoBoleto> avisos,
             @Value("${cesbank.boleto.prazo-recurso-dias:0}") int prazoRecursoDias) {
@@ -123,6 +133,11 @@ public class BoletoControlador {
         this.rejeicoes = requireNonNull(rejeicoes);
         this.transacao = requireNonNull(transacao);
         this.seguranca = requireNonNull(seguranca);
+        this.identidade = requireNonNull(identidade);
+        this.contasBancarias = requireNonNull(contasBancarias);
+        this.politica = Optional.ofNullable(calendarios.getIfAvailable())
+                .map(calendario -> new PoliticaLiquidacaoBoleto(calendario::diaUtil))
+                .orElseGet(PoliticaLiquidacaoBoleto::new);
         this.registros = requireNonNull(registros);
         this.contas = requireNonNull(contas);
         this.agendamentos = requireNonNull(agendamentos);
@@ -133,7 +148,7 @@ public class BoletoControlador {
 
     @GetMapping("/pesquisa")
     public List<BoletoProjecao> pesquisar() {
-        var cliente = seguranca.getUsuario();
+        var cliente = clienteAutenticado();
         return aplicacao.listar(registro(), cliente);
     }
 
@@ -146,7 +161,7 @@ public class BoletoControlador {
     @GetMapping("/{identificador}/confirmacao")
     public PreviaRecurso consultarPrevia(@PathVariable BoletoIdentificador identificador,
             @RequestParam(required = false) @Nullable String rejeicao) {
-        String cliente = seguranca.getUsuario();
+        String cliente = clienteAutenticado();
         var previa = pagamentoServico().consultarPrevia(identificador, cliente, rejeicaoAceita(rejeicao), Instant.now());
         return PreviaRecurso.de(previa);
     }
@@ -154,8 +169,8 @@ public class BoletoControlador {
     @PostMapping("/{identificador}/confirmar")
     public ConfirmacaoRecurso confirmar(@PathVariable BoletoIdentificador identificador,
             @RequestBody ConfirmacaoRequisicao requisicao) {
-        String cliente = seguranca.getUsuario();
-        var resultado = pagamentoServico().confirmar(identificador, cliente, requisicao.conta(),
+        String cliente = clienteAutenticado();
+        var resultado = pagamentoServico().confirmar(requisicao.requisicao(), identificador, cliente, requisicao.conta(),
                 rejeicaoAceita(requisicao.rejeicao()), requisicao.previa().paraDominio(), Instant.now());
         return switch (resultado) {
             case Liquidado liquidado -> new ConfirmacaoRecurso("LIQUIDADO", liquidado.pagamento().getDataLiquidacao(), null);
@@ -166,29 +181,29 @@ public class BoletoControlador {
     @PostMapping("/{identificador}/agendar")
     public ConfirmacaoRecurso agendar(@PathVariable BoletoIdentificador identificador,
             @RequestBody AgendamentoRequisicao requisicao) {
-        String cliente = seguranca.getUsuario();
-        return programado(pagamentoServico().agendar(identificador, cliente, requisicao.conta(),
+        String cliente = clienteAutenticado();
+        return programado(pagamentoServico().agendar(requisicao.requisicao(), identificador, cliente, requisicao.conta(),
                 requisicao.dataExecucao(), Instant.now()));
     }
 
     @PostMapping("/agendamento/{identificador}/cancelar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancelar(@PathVariable String identificador) {
-        String cliente = seguranca.getUsuario();
+        String cliente = clienteAutenticado();
         obter(agendamentos, "agendamento").cancelar(identificador, cliente);
     }
 
     @GetMapping("/{identificador}/comprovante")
     public ComprovanteRecurso comprovante(@PathVariable BoletoIdentificador identificador) {
-        String cliente = seguranca.getUsuario();
+        String cliente = clienteAutenticado();
         return ComprovanteRecurso.de(
-                aplicacao.emitirComprovante(identificador, cliente, obter(contas, "conta e lançamentos")));
+                aplicacao.emitirComprovante(identificador, cliente, operacoesConta()));
     }
 
     @GetMapping("/{identificador}/interposicao")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void autorizarInterposicao(@PathVariable BoletoIdentificador identificador) {
-        String beneficiario = seguranca.getUsuario();
+        String beneficiario = clienteAutenticado();
         registro().validarBeneficiario(identificador, beneficiario);
         boletos.buscarPorIdentificador(identificador);
     }
@@ -196,7 +211,7 @@ public class BoletoControlador {
     @PostMapping("/{identificador}/rejeitar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void rejeitar(@PathVariable BoletoIdentificador identificador, @RequestBody MotivoRequisicao requisicao) {
-        String cliente = seguranca.getUsuario();
+        String cliente = clienteAutenticado();
         if (prazoRecursoDias < 1) {
             throw new IntegracaoIndisponivel("A política de prazo para recursos de boleto ainda não foi configurada.");
         }
@@ -206,14 +221,14 @@ public class BoletoControlador {
 
     @GetMapping("/{identificador}/recurso")
     public RecursoBeneficiario consultarRecurso(@PathVariable BoletoIdentificador identificador) {
-        String cliente = seguranca.getUsuario();
+        String cliente = clienteAutenticado();
         return rejeicaoServico().consultarEvidencias(identificador, cliente);
     }
 
     @PostMapping("/{identificador}/recorrer")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void recorrer(@PathVariable BoletoIdentificador identificador, @RequestBody RecursoRequisicao requisicao) {
-        String beneficiario = seguranca.getUsuario();
+        String beneficiario = clienteAutenticado();
         var recurso = new RecursoBeneficiario(requisicao.justificativa(), requisicao.anexos(),
                 politica.dataLocal(Instant.now()));
         rejeicaoServico().recorrer(identificador, beneficiario, recurso);
@@ -222,7 +237,7 @@ public class BoletoControlador {
     @PostMapping("/{identificador}/manter")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void manter(@PathVariable BoletoIdentificador identificador) {
-        String cliente = seguranca.getUsuario();
+        String cliente = clienteAutenticado();
         rejeicaoServico().manter(identificador, cliente);
     }
 
@@ -234,23 +249,14 @@ public class BoletoControlador {
 
     private PagamentoBoletoServico pagamentoServico() {
         IRegistroCobrancaBoleto registro = registro();
-        IOperacoesContaBoleto conta = new IOperacoesContaBoleto() {
-            @Override
-            public void validarTitularidade(String cliente, String identificador) {
-                obter(contas, "conta e lançamentos").validarTitularidade(cliente, identificador);
-            }
-
-            @Override
-            public void debitar(PagamentoBoleto pagamento) {
-                obter(contas, "conta e lançamentos").debitar(pagamento);
-            }
-        };
         IAgendamentoPagamentoBoleto agendamento = new IAgendamentoPagamentoBoleto() {
             @Override
-            public String agendar(BoletoIdentificador boleto, String cliente, String identificadorConta,
-                    LocalDate dataExecucao, Optional<RejeicaoBoletoIdentificador> rejeicaoAceita) {
+            public String agendar(UUID requisicao, BoletoIdentificador boleto, String cliente, String identificadorConta,
+                    LocalDate dataExecucao, BigDecimal valor, Optional<RejeicaoBoletoIdentificador> rejeicaoAceita,
+                    Instant solicitacao) {
                 return obter(agendamentos, "agendamento")
-                        .agendar(boleto, cliente, identificadorConta, dataExecucao, rejeicaoAceita);
+                        .agendar(requisicao, boleto, cliente, identificadorConta, dataExecucao, valor, rejeicaoAceita,
+                                solicitacao);
             }
 
             @Override
@@ -258,8 +264,30 @@ public class BoletoControlador {
                 obter(agendamentos, "agendamento").cancelar(identificador, cliente);
             }
         };
-        return new PagamentoBoletoServico(boletos, pagamentos, rejeicoes, registro, conta, agendamento,
+        return new PagamentoBoletoServico(boletos, pagamentos, rejeicoes, registro, operacoesConta(), agendamento,
                 transacao, politica);
+    }
+
+    private IOperacoesContaBoleto operacoesConta() {
+        return new IOperacoesContaBoleto() {
+            @Override
+            public void validarTitularidade(String cliente, String identificador) {
+                var conta = contasBancarias.buscarPorIdentificador(new ContaBancariaIdentificador(identificador));
+                if (!conta.getCliente().equals(cliente)) {
+                    throw new NoSuchElementException("Conta pagadora não encontrada.");
+                }
+            }
+
+            @Override
+            public void debitar(PagamentoBoleto pagamento) {
+                obter(contas, "débito e lançamento de boleto").debitar(pagamento);
+            }
+        };
+    }
+
+    private String clienteAutenticado() {
+        seguranca.getUsuario();
+        return obter(identidade, "associação usuário e cliente").clienteAutenticado();
     }
 
     private RejeicaoBoletoServico rejeicaoServico() {

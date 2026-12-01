@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IBoletoRepositorio;
@@ -48,6 +49,7 @@ public class BoletoStepDefinitions {
     private static final String BENEFICIARIO = "beneficiario";
     private static final String CONTA = "conta";
     private static final String AGENDAMENTO = "agendamento";
+    private static final UUID REQUISICAO = UUID.fromString("5875ca45-8b68-4353-abda-a3eb0425bf6d");
     private static final String CODIGO = "00197164700000100000500940144816060680935031";
     private static final BoletoIdentificador ID = new BoletoIdentificador("9e7c0d9f-a378-40de-bac8-c75f17510026");
     private static final LocalDate HOJE = LocalDate.of(2026, 11, 30);
@@ -191,12 +193,20 @@ public class BoletoStepDefinitions {
 
     @Quando("a F4 solicitar a execução do pagamento agendado")
     public void executarPelaF4() {
-        capturarErro(() -> liquidacao.executarAgendado(ID, CLIENTE, CONTA, Optional.empty(), agora));
+        capturarErro(() -> liquidacao.executarAgendado(REQUISICAO, ID, CLIENTE, CONTA, Optional.empty(), NOMINAL, agora));
+    }
+
+    @Quando("a F4 repetir a mesma ocorrência após a liquidação")
+    public void repetirOcorrenciaPelaF4() {
+        pagamento = liquidacao.executarAgendado(REQUISICAO, ID, CLIENTE, CONTA, Optional.empty(), NOMINAL, agora);
+        when(pagamentos.buscarPorIdentificador(pagamento.getIdentificador().orElseThrow())).thenReturn(pagamento);
+        var repetido = liquidacao.executarAgendado(REQUISICAO, ID, CLIENTE, CONTA, Optional.empty(), NOMINAL, agora);
+        assertEquals(pagamento.getIdentificador(), repetido.getIdentificador());
     }
 
     @Quando("o cliente solicitar o agendamento para o vencimento")
     public void agendar() {
-        agendamento = liquidacao.agendar(ID, CLIENTE, CONTA, VENCIMENTO, agora);
+        agendamento = liquidacao.agendar(REQUISICAO, ID, CLIENTE, CONTA, VENCIMENTO, agora);
     }
 
     @Quando("o cliente solicitar seu cancelamento hoje")
@@ -286,7 +296,7 @@ public class BoletoStepDefinitions {
     @Entao("o pagamento deve ficar agendado para o vencimento")
     public void conferirAgendamento() {
         assertEquals(new Programado(AGENDAMENTO, VENCIMENTO), agendamento);
-        verify(agendamentos).agendar(ID, CLIENTE, CONTA, VENCIMENTO, Optional.empty());
+        verify(agendamentos).agendar(REQUISICAO, ID, CLIENTE, CONTA, VENCIMENTO, NOMINAL, Optional.empty(), agora);
     }
 
     @Entao("nenhum débito deve ser efetuado no ato do agendamento")
@@ -368,7 +378,8 @@ public class BoletoStepDefinitions {
         when(boletos.buscarPorIdentificador(ID)).thenReturn(boleto);
         when(boletos.bloquearPorIdentificador(ID)).thenReturn(boleto);
         when(registro.consultarCondicoes(ID)).thenReturn(new CondicoesCobrancaBoleto(VENCIMENTO, ZERO, ZERO, Optional.empty()));
-        when(agendamentos.agendar(ID, CLIENTE, CONTA, VENCIMENTO, Optional.empty())).thenReturn(AGENDAMENTO);
+        when(agendamentos.agendar(REQUISICAO, ID, CLIENTE, CONTA, VENCIMENTO, NOMINAL, Optional.empty(), ANTES_DO_CORTE))
+                .thenReturn(AGENDAMENTO);
     }
 
     private void consultarEvidencias() {
@@ -384,7 +395,7 @@ public class BoletoStepDefinitions {
     private PagamentoBoleto efetivar() {
         Optional<RejeicaoBoletoIdentificador> aceita = rejeicao == null ? Optional.empty() : rejeicao.getIdentificador();
         var proposta = previa == null ? liquidacao.consultarPrevia(ID, CLIENTE, aceita, agora) : previa;
-        return ((Liquidado) liquidacao.confirmar(ID, CLIENTE, CONTA, aceita, proposta, agora)).pagamento();
+        return ((Liquidado) liquidacao.confirmar(REQUISICAO, ID, CLIENTE, CONTA, aceita, proposta, agora)).pagamento();
     }
 
     private void capturarErro(Runnable operacao) {

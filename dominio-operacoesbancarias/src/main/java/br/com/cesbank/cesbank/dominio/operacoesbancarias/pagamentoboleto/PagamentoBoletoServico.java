@@ -2,6 +2,7 @@ package br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto;
 
 import static java.util.Objects.requireNonNull;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -74,9 +75,10 @@ public final class PagamentoBoletoServico {
         return calcularPrevia(boleto, politica.dataLiquidacao(agora));
     }
 
-    public Confirmacao confirmar(BoletoIdentificador identificador, String cliente, String conta,
+    public Confirmacao confirmar(UUID requisicao, BoletoIdentificador identificador, String cliente, String conta,
             Optional<RejeicaoBoletoIdentificador> rejeicaoAceita, Previa previaAceita, Instant agora) {
         requireNonNull(identificador);
+        requireNonNull(requisicao);
         requireNonNull(previaAceita);
         var dataLiquidacao = politica.dataLiquidacao(agora);
         return transacao.executar(() -> {
@@ -86,15 +88,17 @@ public final class PagamentoBoletoServico {
             var previa = calcularPrevia(boleto, dataLiquidacao);
             Validate.validState(previa.equals(previaAceita), "A data ou o valor mudou. Confirme a nova prévia.");
             if (dataLiquidacao.isAfter(politica.dataLocal(agora))) {
-                return programar(identificador, cliente, conta, dataLiquidacao, rejeicaoAceita);
+                return programar(requisicao, identificador, cliente, conta, previa, rejeicaoAceita, agora);
             }
-            return new Liquidado(liquidar(boleto, conta, previa, rejeicao));
+            var pagamento = new PagamentoBoletoIdentificador(UUID.randomUUID().toString());
+            return new Liquidado(liquidar(pagamento, boleto, conta, previa, rejeicao));
         });
     }
 
-    public Programado agendar(BoletoIdentificador identificador, String cliente, String conta,
+    public Programado agendar(UUID requisicao, BoletoIdentificador identificador, String cliente, String conta,
             LocalDate solicitada, Instant agora) {
         requireNonNull(identificador);
+        requireNonNull(requisicao);
         requireNonNull(solicitada);
         return transacao.executar(() -> {
             var boleto = boletos.bloquearPorIdentificador(identificador);
@@ -104,8 +108,8 @@ public final class PagamentoBoletoServico {
             LocalDate efetiva = politica.primeiroDiaUtilEmOuApos(solicitada);
             LocalDate vencimentoUtil = politica.primeiroDiaUtilEmOuApos(boleto.getVencimento());
             politica.validarAgendamento(efetiva, vencimentoUtil, agora);
-            calcularPrevia(boleto, efetiva);
-            return programar(identificador, cliente, conta, efetiva, Optional.empty());
+            var previa = calcularPrevia(boleto, efetiva);
+            return programar(requisicao, identificador, cliente, conta, previa, Optional.empty(), agora);
         });
     }
 
@@ -115,21 +119,38 @@ public final class PagamentoBoletoServico {
     }
 
     /** Entrada do executor da F4, que valida a data e a situação da ocorrência. */
-    public PagamentoBoleto executarAgendado(BoletoIdentificador identificador, String cliente, String conta,
-            Optional<RejeicaoBoletoIdentificador> rejeicaoAceita, Instant agora) {
+    public PagamentoBoleto executarAgendado(UUID referenciaOcorrencia, BoletoIdentificador identificador, String cliente,
+            String conta, Optional<RejeicaoBoletoIdentificador> rejeicaoAceita, BigDecimal valorAutorizado, Instant agora) {
         requireNonNull(identificador);
+        requireNonNull(valorAutorizado);
+        var pagamentoId = new PagamentoBoletoIdentificador(requireNonNull(referenciaOcorrencia).toString());
         LocalDate dataExecucao = politica.dataLocal(agora);
         return transacao.executar(() -> {
             var boleto = boletos.bloquearPorIdentificador(identificador);
             contas.validarTitularidade(cliente, conta);
+            if (boleto.getPagamento().filter(pagamentoId::equals).isPresent()) {
+                var anterior = pagamentos.buscarPorIdentificador(pagamentoId);
+                Validate.validState(anterior.getContaPagadora().equals(conta)
+                        && anterior.getValorPago().compareTo(valorAutorizado) == 0,
+                        "Ocorrência reutilizada com dados diferentes.");
+                return anterior;
+            }
+            Validate.validState(!pagamentos.existePorIdentificador(pagamentoId),
+                    "A referência já pertence a outro pagamento.");
             var rejeicao = validarSituacao(boleto, cliente, rejeicaoAceita);
-            return liquidar(boleto, conta, calcularPrevia(boleto, dataExecucao), rejeicao);
+            var previa = calcularPrevia(boleto, dataExecucao);
+            Validate.validState(previa.valores().total().compareTo(valorAutorizado) == 0,
+                    "O valor previsto para a ocorrência mudou.");
+            return liquidar(pagamentoId, boleto, conta, previa, rejeicao);
         });
     }
 
-    private Programado programar(BoletoIdentificador identificador, String cliente, String conta,
-            LocalDate data, Optional<RejeicaoBoletoIdentificador> rejeicaoAceita) {
-        return new Programado(agendamentos.agendar(identificador, cliente, conta, data, rejeicaoAceita), data);
+    private Programado programar(UUID requisicao, BoletoIdentificador identificador, String cliente, String conta,
+            Previa previa, Optional<RejeicaoBoletoIdentificador> rejeicaoAceita, Instant solicitacao) {
+        var data = previa.dataLiquidacao();
+        String agendamento = agendamentos.agendar(requisicao, identificador, cliente, conta, data, previa.valores().total(),
+                rejeicaoAceita, solicitacao);
+        return new Programado(agendamento, data);
     }
 
     private Optional<RejeicaoBoleto> validarSituacao(Boleto boleto, String cliente,
@@ -156,8 +177,9 @@ public final class PagamentoBoletoServico {
         return new Previa(data, condicoes.calcular(boleto, data, politica));
     }
 
-    private PagamentoBoleto liquidar(Boleto boleto, String conta, Previa previa, Optional<RejeicaoBoleto> rejeicao) {
-        var pagamento = new PagamentoBoleto(new PagamentoBoletoIdentificador(UUID.randomUUID().toString()),
+    private PagamentoBoleto liquidar(PagamentoBoletoIdentificador pagamentoId, Boleto boleto, String conta, Previa previa,
+            Optional<RejeicaoBoleto> rejeicao) {
+        var pagamento = new PagamentoBoleto(pagamentoId,
                 boleto.getIdentificador().orElseThrow(), conta, previa.valores(), previa.dataLiquidacao(),
                 UUID.randomUUID().toString());
         contas.debitar(pagamento);

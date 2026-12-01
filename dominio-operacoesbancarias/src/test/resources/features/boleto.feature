@@ -83,6 +83,12 @@ Funcionalidade: Pagamento e agendamento de boleto
     Quando o cliente solicitar seu cancelamento hoje
     Então o cancelamento deve ser encaminhado à F4 com o cliente solicitante
 
+  @RN003 @RN009
+  Cenário: Repetir a mesma ocorrência sem duplicar o débito
+    Dado um boleto elegível para pagamento na data de execução
+    Quando a F4 repetir a mesma ocorrência após a liquidação
+    Então nenhum novo débito deve ser registrado
+
   @RN010
   Cenário: Registrar lançamento e emitir comprovante
     Dado um boleto pagável e uma conta com saldo e limite suficientes
