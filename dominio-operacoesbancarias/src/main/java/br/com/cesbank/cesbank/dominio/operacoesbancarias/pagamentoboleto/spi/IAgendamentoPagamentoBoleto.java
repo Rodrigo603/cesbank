@@ -8,8 +8,10 @@ import br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto.Rejeicao
 
 /** Contrato que a F4 atende, inclusive tentativas, cancelamento e avisos. */
 public interface IAgendamentoPagamentoBoleto {
+    /** Usa a data efetiva já validada e reutiliza o registro de uma confirmação repetida. */
     String agendar(BoletoIdentificador boleto, String cliente, String conta, LocalDate dataExecucao,
             Optional<RejeicaoBoletoIdentificador> rejeicaoAceita);
 
+    /** Verifica a titularidade e aceita o cancelamento até a véspera da execução. */
     void cancelar(String agendamento, String cliente);
 }

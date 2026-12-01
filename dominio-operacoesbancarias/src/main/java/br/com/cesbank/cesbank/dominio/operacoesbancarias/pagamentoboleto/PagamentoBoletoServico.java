@@ -100,9 +100,10 @@ public final class PagamentoBoletoServico {
             var boleto = boletos.bloquearPorIdentificador(identificador);
             contas.validarTitularidade(cliente, conta);
             validarSituacao(boleto, cliente, Optional.empty());
-            LocalDate efetiva = politica.primeiroDiaUtilEmOuApos(solicitada);
             politica.validarAgendamento(solicitada, boleto.getVencimento(), agora);
-            politica.validarAgendamento(efetiva, boleto.getVencimento(), agora);
+            LocalDate efetiva = politica.primeiroDiaUtilEmOuApos(solicitada);
+            LocalDate vencimentoUtil = politica.primeiroDiaUtilEmOuApos(boleto.getVencimento());
+            politica.validarAgendamento(efetiva, vencimentoUtil, agora);
             calcularPrevia(boleto, efetiva);
             return programar(identificador, cliente, conta, efetiva, Optional.empty());
         });
