@@ -117,6 +117,9 @@ public final class FaturaStepDefinitions {
 				chamada -> faturas.stream().anyMatch(f -> f.getIdentificador().orElseThrow().equals(chamada.getArgument(0))));
 		when(repositorio.buscarPorIdentificador(any())).thenAnswer(chamada -> faturas.stream()
 				.filter(f -> f.getIdentificador().orElseThrow().equals(chamada.getArgument(0))).findFirst().orElseThrow());
+		when(repositorio.pesquisarDisponiveis(any())).thenAnswer(chamada -> faturas.stream()
+				.filter(f -> f.getCartaoCredito().equals(chamada.getArgument(0))).filter(Fatura::isDisponivel)
+				.toList());
 		when(repositorio.buscarQueBloqueouCartao(any())).thenAnswer(chamada -> faturas.stream()
 				.filter(f -> f.getCartaoCredito().equals(chamada.getArgument(0))).filter(Fatura::isBloqueouCartao)
 				.findFirst());
@@ -457,6 +460,34 @@ public final class FaturaStepDefinitions {
 		} catch (RuntimeException e) {
 			excecao = e;
 		}
+	}
+
+	@Quando("a contestação {string} da compra em {string} é resolvida como improcedente")
+	public void a_contestacao_e_resolvida_improcedente(String protocolo, String estabelecimento) {
+		resolver(protocolo, estabelecimento, false, BigDecimal.ZERO);
+	}
+
+	@Quando("a contestação {string} da compra em {string} é resolvida como procedente com devolução de {string}")
+	public void a_contestacao_e_resolvida_procedente(String protocolo, String estabelecimento, String valor) {
+		resolver(protocolo, estabelecimento, true, new BigDecimal(valor));
+	}
+
+	private void resolver(String protocolo, String estabelecimento, boolean procedente, BigDecimal valor) {
+		excecao = null;
+		var compra = compras.stream().filter(c -> c.getEstabelecimento().equals(estabelecimento)).findFirst()
+				.orElseThrow();
+		try {
+			servico.resolverContestacao(compra.getIdentificador().orElseThrow(), protocolo, procedente, valor);
+		} catch (RuntimeException e) {
+			excecao = e;
+		}
+	}
+
+	@Então("o lançamento {string} da fatura {string} foi retomado")
+	public void o_lancamento_foi_retomado(String descricao, String ciclo) {
+		assertEquals(null, excecao, () -> "A resolução deveria ter sido aceita: " + excecao.getMessage());
+		assertTrue(fatura(ciclo).getLancamentos().stream()
+				.anyMatch(l -> l.getDescricao().equals(descricao) && l.isRetomado()), "Lançamento não retomado: " + descricao);
 	}
 
 	@Então("o lançamento {string} da fatura {string} está suspenso")

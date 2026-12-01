@@ -72,12 +72,10 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 		this.saldoTransferido = Objects.requireNonNull(saldoTransferido).map(valor -> valor.setScale(2));
 		this.bloqueouCartao = bloqueouCartao;
 		validarHistorico();
-		Validate.isTrue(getSituacao() != SituacaoFatura.ABERTA || this.lancamentos.isEmpty(),
-				"A fatura aberta ainda não tem lançamentos: eles entram no fechamento");
 		Validate.isTrue(getSituacao() != SituacaoFatura.ABERTA || this.pagamentos.isEmpty(),
 				"A fatura aberta ainda não recebe pagamentos");
 		var pago = somar(this.pagamentos);
-		Validate.isTrue(pago.add(this.saldoTransferido.orElse(ZERO)).compareTo(getValorBruto()) <= 0,
+		Validate.isTrue(pago.add(this.saldoTransferido.orElse(ZERO).max(ZERO)).compareTo(getValorBruto().max(ZERO)) <= 0,
 				"Os pagamentos e o saldo transferido passam do total da fatura");
 	}
 
@@ -113,9 +111,52 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 		if (!momento.toLocalDate().isAfter(fechamento)) {
 			throw new IllegalStateException(FECHAMENTO_ANTECIPADO_MODELO.formatted(ciclo, fechamento.format(DATA)));
 		}
-		lancamentos.clear();
-		lancamentos.addAll(lancamentosDoCiclo.stream().sorted(LancamentoFatura.ORDEM).toList());
+		lancamentos.addAll(lancamentosDoCiclo);
+		lancamentos.sort(LancamentoFatura.ORDEM);
 		mudarSituacao(SituacaoFatura.FECHADA, momento, responsavel);
+		if (getValorTotal().signum() <= 0) {
+			mudarSituacao(SituacaoFatura.PAGA, momento, responsavel);
+		}
+	}
+
+	/**
+	 * Inclui na fatura aberta um lançamento que não vem das parcelas, como a cobrança retomada ou o crédito
+	 * por estorno de uma contestação decidida (F012, RN008 e RN011). Ele entra no fechamento com os demais.
+	 */
+	public void incluirLancamento(LancamentoFatura lancamento) {
+		Objects.requireNonNull(lancamento);
+		Validate.validState(getSituacao() == SituacaoFatura.ABERTA, "Só a fatura aberta recebe novos lançamentos");
+		lancamentos.add(lancamento);
+	}
+
+	/**
+	 * Marca como retomados os lançamentos suspensos da compra cuja contestação foi decidida e devolve a soma
+	 * deles, que passa a ser cobrada na fatura aberta (F012, RN011).
+	 */
+	public BigDecimal retomarLancamentosDaCompra(CompraCartaoIdentificador compra) {
+		Objects.requireNonNull(compra);
+		var soma = ZERO;
+		for (var i = 0; i < lancamentos.size(); i++) {
+			var lancamento = lancamentos.get(i);
+			if (lancamento.isDaCompra(compra) && lancamento.isSuspenso() && !lancamento.isRetomado()) {
+				lancamentos.set(i, lancamento.retomar());
+				soma = soma.add(lancamento.getValor());
+			}
+		}
+		return soma;
+	}
+
+	/** A fatura fechada com total negativo deixou um saldo credor para a seguinte. */
+	public boolean podeTransferirCredito() {
+		return isDisponivel() && saldoTransferido.isEmpty() && getValorTotal().signum() < 0;
+	}
+
+	/** Leva o saldo credor para a fatura seguinte e devolve o valor do crédito, positivo. */
+	public BigDecimal transferirCredito() {
+		Validate.validState(podeTransferirCredito(), "Esta fatura não tem saldo credor a transferir");
+		var total = getValorTotal();
+		saldoTransferido = Optional.of(total);
+		return total.negate();
 	}
 
 	/**

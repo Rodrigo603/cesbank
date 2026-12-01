@@ -3,27 +3,43 @@ package br.com.cesbank.cesbank.dominio.contestacoes.contestacao;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * Evento do Observer: a ocorrência mudou de situação (na abertura, nas mudanças e no encerramento). Leva
- * o que os observadores precisam saber, sem expor o agregado (F012, RN011 e RN012).
+ * Evento do Observer: a ocorrência mudou (na abertura, nas mudanças de situação, na prorrogação e na
+ * efetivação da devolução). Leva o que os observadores precisam saber, sem expor o agregado (F012, RN011 e
+ * RN012).
  */
 public final class ContestacaoAlterada {
+	private final TipoAlteracaoContestacao tipo;
 	private final Protocolo protocolo;
 	private final String cliente;
 	private final ObjetoContestado objeto;
 	private final SituacaoContestacao situacao;
 	private final LocalDateTime momento;
 	private final LocalDate prazoResposta;
+	private final Optional<String> justificativa;
+	private final Optional<DevolucaoContestacao> devolucao;
 
-	public ContestacaoAlterada(Contestacao contestacao) {
+	public ContestacaoAlterada(Contestacao contestacao, TipoAlteracaoContestacao tipo, LocalDateTime momento) {
 		Objects.requireNonNull(contestacao);
+		this.tipo = Objects.requireNonNull(tipo);
 		this.protocolo = contestacao.getProtocolo();
 		this.cliente = contestacao.getCliente();
 		this.objeto = contestacao.getObjeto();
 		this.situacao = contestacao.getSituacao();
-		this.momento = contestacao.getHistorico().getLast().getMomento();
+		this.momento = Objects.requireNonNull(momento);
 		this.prazoResposta = contestacao.getPrazoResposta();
+		this.justificativa = switch (tipo) {
+		case PRORROGACAO -> contestacao.getJustificativaProrrogacao();
+		case SITUACAO -> contestacao.getJustificativaDecisao().filter(texto -> situacao == SituacaoContestacao.IMPROCEDENTE);
+		case DEVOLUCAO_EFETIVADA -> Optional.empty();
+		};
+		this.devolucao = contestacao.getDevolucao();
+	}
+
+	public TipoAlteracaoContestacao getTipo() {
+		return tipo;
 	}
 
 	public Protocolo getProtocolo() {
@@ -48,5 +64,13 @@ public final class ContestacaoAlterada {
 
 	public LocalDate getPrazoResposta() {
 		return prazoResposta;
+	}
+
+	public Optional<String> getJustificativa() {
+		return justificativa;
+	}
+
+	public Optional<DevolucaoContestacao> getDevolucao() {
+		return devolucao;
 	}
 }

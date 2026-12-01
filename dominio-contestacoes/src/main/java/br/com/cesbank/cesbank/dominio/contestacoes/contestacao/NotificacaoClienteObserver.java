@@ -22,15 +22,27 @@ public final class NotificacaoClienteObserver implements IContestacaoAlteradaObs
 	}
 
 	private static String montarMensagem(ContestacaoAlterada evento) {
-		var objeto = evento.getObjeto();
-		return switch (evento.getSituacao()) {
-		case ABERTA -> "Contestação %s aberta: %s, %s. Resposta até %s.".formatted(evento.getProtocolo(),
-				objeto.getDescricao(), Moeda.formatar(objeto.getValor()), evento.getPrazoResposta().format(DATA));
-		case EM_ANALISE -> "Contestação %s em análise. Resposta até %s.".formatted(evento.getProtocolo(),
-				evento.getPrazoResposta().format(DATA));
-		case PROCEDENTE -> "Contestação %s procedente: o valor será devolvido.".formatted(evento.getProtocolo());
-		case IMPROCEDENTE -> "Contestação %s improcedente.".formatted(evento.getProtocolo());
-		case ENCERRADA -> "Contestação %s encerrada.".formatted(evento.getProtocolo());
+		var protocolo = evento.getProtocolo();
+		var prazo = evento.getPrazoResposta().format(DATA);
+		return switch (evento.getTipo()) {
+		case PRORROGACAO -> "Contestação %s prorrogada até %s: %s".formatted(protocolo, prazo,
+				evento.getJustificativa().orElse(""));
+		case DEVOLUCAO_EFETIVADA -> "Devolução de %s efetivada como crédito na fatura do cartão. Contestação %s."
+				.formatted(valorDevolvido(evento), protocolo);
+		case SITUACAO -> switch (evento.getSituacao()) {
+		case ABERTA -> "Contestação %s aberta: %s, %s. Resposta até %s.".formatted(protocolo,
+				evento.getObjeto().getDescricao(), Moeda.formatar(evento.getObjeto().getValor()), prazo);
+		case EM_ANALISE -> "Contestação %s em análise. Resposta até %s.".formatted(protocolo, prazo);
+		case PROCEDENTE -> "Contestação %s procedente: devolução de %s (%s).".formatted(protocolo,
+				valorDevolvido(evento), evento.getDevolucao().map(d -> d.getMotivo().name()).orElse(""));
+		case IMPROCEDENTE -> "Contestação %s improcedente: %s. A compra volta à cobrança na próxima fatura."
+				.formatted(protocolo, evento.getJustificativa().orElse(""));
+		case ENCERRADA -> "Contestação %s encerrada.".formatted(protocolo);
 		};
+		};
+	}
+
+	private static String valorDevolvido(ContestacaoAlterada evento) {
+		return evento.getDevolucao().map(d -> Moeda.formatar(d.getValor())).orElse("");
 	}
 }

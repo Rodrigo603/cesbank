@@ -41,6 +41,7 @@ public final class ContestacaoStepDefinitions {
 	private final Map<String, Contestacao> contestacoes = new HashMap<>();
 	private final List<String> notificacoes = new ArrayList<>();
 	private final Map<String, String> suspensoes = new HashMap<>();
+	private final Map<String, String> resolucoes = new HashMap<>();
 	private Optional<Protocolo> ultimoProtocolo = Optional.empty();
 
 	private final ISegurancaServico segurancaServico = mock(ISegurancaServico.class);
@@ -71,7 +72,21 @@ public final class ContestacaoStepDefinitions {
 			return nova;
 		});
 		INotificadorCliente notificador = (cliente, mensagem, momento) -> notificacoes.add(cliente + ": " + mensagem);
-		ICobrancaCartao cobranca = (compra, protocolo) -> suspensoes.put(compra, protocolo.toString());
+		ICobrancaCartao cobranca = new ICobrancaCartao() {
+			@Override
+			public void suspender(String compra, Protocolo protocolo) {
+				suspensoes.put(compra, protocolo.toString());
+			}
+
+			@Override
+			public void resolver(String compra, Protocolo protocolo, boolean procedente, BigDecimal valor) {
+				resolucoes.put(compra, procedente ? "procedente:" + valor : "improcedente");
+			}
+		};
+		when(repositorio.existePorIdentificador(any()))
+				.thenAnswer(chamada -> contestacoes.containsKey(chamada.getArgument(0).toString()));
+		when(repositorio.buscarPorIdentificador(any()))
+				.thenAnswer(chamada -> contestacoes.get(chamada.getArgument(0).toString()));
 		servico.adicionarObservador(new NotificacaoClienteObserver(notificador));
 		servico.adicionarObservador(new CobrancaCartaoObserver(cobranca));
 	}
@@ -147,6 +162,7 @@ public final class ContestacaoStepDefinitions {
 	}
 
 	@Então("a contestação é recusada com a mensagem {string}")
+	@Então("a operação é recusada com a mensagem {string}")
 	public void a_contestacao_e_recusada(String mensagem) {
 		assertNotNull(excecao, "A contestação deveria ter sido recusada");
 		assertEquals(mensagem, excecao.getMessage());
@@ -155,7 +171,88 @@ public final class ContestacaoStepDefinitions {
 	@Então("a contestação é recusada por falta de autorização")
 	public void a_contestacao_e_recusada_por_falta_de_autorizacao() {
 		assertInstanceOf(NaoAutorizadoExcecao.class, excecao);
-		assertEquals(0, contestacoes.size());
+	}
+
+	@Dado("que o analista iniciou a análise da contestação {string}")
+	@Quando("o analista inicia a análise da contestação {string}")
+	public void o_analista_inicia_a_analise(String protocolo) {
+		executar(() -> servico.iniciarAnalise(new Protocolo(protocolo)));
+	}
+
+	@Dado("que o analista prorrogou a contestação {string}")
+	public void que_o_analista_prorrogou(String protocolo) {
+		o_analista_prorroga(protocolo, "Aguardando documentos");
+		assertNull(excecao);
+	}
+
+	@Quando("o analista prorroga a contestação {string} com a justificativa {string}")
+	public void o_analista_prorroga(String protocolo, String justificativa) {
+		executar(() -> servico.prorrogar(new Protocolo(protocolo), justificativa));
+	}
+
+	@Dado("que o analista decidiu procedente a contestação {string} devolvendo {string} pelo motivo {string}")
+	@Quando("o analista decide procedente a contestação {string} devolvendo {string} pelo motivo {string}")
+	public void o_analista_decide_procedente(String protocolo, String valor, String motivo) {
+		executar(() -> servico.decidir(new Protocolo(protocolo), true, Optional.of(MotivoDevolucao.valueOf(motivo)),
+				Optional.of(new BigDecimal(valor)), ""));
+	}
+
+	@Dado("que o analista decidiu improcedente a contestação {string}")
+	public void que_o_analista_decidiu_improcedente(String protocolo) {
+		o_analista_decide_improcedente(protocolo, "Compra reconhecida pelo estabelecimento");
+		assertNull(excecao);
+	}
+
+	@Quando("o analista decide improcedente a contestação {string} com a justificativa {string}")
+	public void o_analista_decide_improcedente(String protocolo, String justificativa) {
+		executar(() -> servico.decidir(new Protocolo(protocolo), false, Optional.empty(), Optional.empty(),
+				justificativa));
+	}
+
+	@Dado("que o analista encerrou a contestação {string}")
+	@Quando("o analista encerra a contestação {string}")
+	public void o_analista_encerra(String protocolo) {
+		executar(() -> servico.encerrar(new Protocolo(protocolo)));
+	}
+
+	private void executar(Runnable comando) {
+		excecao = null;
+		try {
+			comando.run();
+		} catch (RuntimeException e) {
+			excecao = e;
+		}
+	}
+
+	@Então("a cobrança da compra {string} é resolvida como procedente com crédito de {string}")
+	public void a_cobranca_e_resolvida_procedente(String compra, String valor) {
+		assertNull(excecao, () -> "A decisão deveria ter sido aceita: " + excecao.getMessage());
+		assertEquals("procedente:" + new BigDecimal(valor), resolucoes.get(compra));
+	}
+
+	@Então("a cobrança da compra {string} é resolvida como improcedente")
+	public void a_cobranca_e_resolvida_improcedente(String compra) {
+		assertNull(excecao, () -> "A decisão deveria ter sido aceita: " + excecao.getMessage());
+		assertEquals("improcedente", resolucoes.get(compra));
+	}
+
+	@Então("a devolução da contestação {string} deve ser iniciada até {string} e efetivada até {string}")
+	public void a_devolucao_deve_ser(String protocolo, String iniciarAte, String efetivarAte) {
+		var devolucao = contestacao(protocolo).getDevolucao().orElseThrow();
+		assertEquals(LocalDateTime.parse(iniciarAte, DATA_HORA), devolucao.getIniciarAte());
+		assertEquals(LocalDateTime.parse(efetivarAte, DATA_HORA), devolucao.getEfetivarAte());
+	}
+
+	@Então("a devolução da contestação {string} foi efetivada em {string}")
+	public void a_devolucao_foi_efetivada(String protocolo, String momento) {
+		var devolucao = contestacao(protocolo).getDevolucao().orElseThrow();
+		assertEquals(Optional.of(LocalDateTime.parse(momento, DATA_HORA)), devolucao.getEfetivadaEm());
+	}
+
+	@Então("o cliente {string} recebe por último a notificação {string}")
+	public void o_cliente_recebe_por_ultimo(String cliente, String mensagem) {
+		assertNull(excecao, () -> "A operação deveria ter sido aceita: " + excecao.getMessage());
+		assertEquals(cliente + ": " + mensagem, notificacoes.getLast());
 	}
 
 	@Então("a cobrança da compra {string} é suspensa pela contestação {string}")

@@ -71,6 +71,14 @@ public final class CompraCartao implements IAgregado<CompraCartaoIdentificador> 
 		contestacao = Optional.of(protocolo.strip());
 	}
 
+	/** A contestação foi decidida: a compra volta à cobrança normal (F012, RN011). */
+	public void encerrarContestacao(String protocolo) {
+		if (!contestacao.equals(Optional.of(protocolo))) {
+			throw new IllegalStateException("A compra não está em contestação pelo protocolo " + protocolo);
+		}
+		contestacao = Optional.empty();
+	}
+
 	public boolean isContestada() {
 		return contestacao.isPresent();
 	}

@@ -131,6 +131,11 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 		var fechamento = aberta.getDataFechamento();
 		atualizarCobranca(anterior, relogio.agora());
 		var lancamentos = new ArrayList<LancamentoFatura>();
+		if (anterior.podeTransferirCredito()) {
+			var credito = anterior.transferirCredito();
+			lancamentos.add(new LancamentoFatura(TipoLancamentoFatura.CREDITO_ESTORNO, anterior.getDataVencimento(),
+					"Saldo credor da fatura " + anterior.getCiclo().getDescricao(), credito.negate(), Optional.empty()));
+		}
 		if (anterior.podeTransferirSaldo()) {
 			var saldo = anterior.transferirSaldo();
 			lancamentos.add(LancamentoFatura.saldoRemanescente(anterior, saldo));
@@ -205,6 +210,49 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 	}
 
 	/**
+	 * Devolve à cobrança a compra cuja contestação foi decidida (F012, RN008 e RN011): o que ficou suspenso
+	 * nas faturas fechadas volta como cobrança retomada na fatura aberta. Se procedente, entra também o crédito
+	 * por estorno no valor devolvido; se improcedente, entram os encargos do rotativo sobre o que estava
+	 * suspenso, do vencimento de cada fatura até o próximo fechamento. É chamada pela contestação.
+	 */
+	public void resolverContestacao(CompraCartaoIdentificador compra, String protocolo, boolean procedente,
+			BigDecimal valorDevolvido) {
+		Objects.requireNonNull(compra);
+		Objects.requireNonNull(valorDevolvido);
+		var contestada = compraCartaoRepositorio.buscarPorIdentificador(compra);
+		contestada.encerrarContestacao(protocolo);
+		compraCartaoRepositorio.alterar(contestada);
+		var cartao = contestada.getCartaoCredito();
+		var aberta = repositorio.buscarAberta(cartao)
+				.orElseThrow(() -> new IllegalStateException("O cartão não tem fatura aberta"));
+		var hoje = relogio.hoje();
+		var retomado = BigDecimal.ZERO.setScale(2);
+		for (var fatura : repositorio.pesquisarDisponiveis(cartao)) {
+			var valor = fatura.retomarLancamentosDaCompra(compra);
+			if (valor.signum() > 0) {
+				repositorio.alterar(fatura);
+				retomado = retomado.add(valor);
+				if (!procedente && fatura.getDataVencimento().isBefore(aberta.getDataFechamento())) {
+					ENCARGO_ROTATIVO.calcular(valor, fatura.getDataVencimento(), aberta.getDataFechamento(),
+							aberta.getDataFechamento(), fatura.getCiclo()).ifPresent(aberta::incluirLancamento);
+				}
+			}
+		}
+		var estabelecimento = contestada.getEstabelecimento();
+		if (retomado.signum() > 0) {
+			aberta.incluirLancamento(new LancamentoFatura(TipoLancamentoFatura.COMPRA, hoje,
+					"Cobrança retomada após a contestação %s: %s".formatted(protocolo, estabelecimento), retomado,
+					Optional.of(compra)));
+		}
+		if (procedente && valorDevolvido.signum() > 0) {
+			aberta.incluirLancamento(new LancamentoFatura(TipoLancamentoFatura.CREDITO_ESTORNO, hoje,
+					"Estorno da contestação %s: %s".formatted(protocolo, estabelecimento), valorDevolvido.negate(),
+					Optional.of(compra)));
+		}
+		repositorio.alterar(aberta);
+	}
+
+	/**
 	 * Registra o pagamento da fatura pelo cliente, na forma escolhida. Ele fica em processamento até a
 	 * liquidação, no dia seguinte (RN005 e RN008).
 	 */
@@ -246,7 +294,10 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 	public List<LancamentoFatura> preverLancamentos(Fatura aberta) {
 		Objects.requireNonNull(aberta);
 		validarCartaoDoUsuario(aberta.getCartaoCredito());
-		return comporLancamentos(aberta.getCartaoCredito(), aberta.getCiclo());
+		var previstos = new ArrayList<>(aberta.getLancamentos());
+		previstos.addAll(comporLancamentos(aberta.getCartaoCredito(), aberta.getCiclo()));
+		previstos.sort(LancamentoFatura.ORDEM);
+		return previstos;
 	}
 
 	private void validarCartaoDoUsuario(CartaoCreditoIdentificador cartaoCredito) {

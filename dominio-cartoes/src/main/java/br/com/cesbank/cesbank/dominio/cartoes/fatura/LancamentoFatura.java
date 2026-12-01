@@ -30,15 +30,24 @@ public final class LancamentoFatura implements IObjetoValor {
 	private final BigDecimal valor;
 	private final Optional<CompraCartaoIdentificador> compra;
 	private final boolean suspenso;
+	private final boolean retomado;
 
 	public LancamentoFatura(TipoLancamentoFatura tipo, LocalDate data, String descricao, BigDecimal valor,
 			Optional<CompraCartaoIdentificador> compra) {
-		this(tipo, data, descricao, valor, compra, false);
+		this(tipo, data, descricao, valor, compra, false, false);
 	}
 
-	/** O lançamento suspenso está em contestação (F012): fica na fatura, mas fora do total e do mínimo. */
 	public LancamentoFatura(TipoLancamentoFatura tipo, LocalDate data, String descricao, BigDecimal valor,
 			Optional<CompraCartaoIdentificador> compra, boolean suspenso) {
+		this(tipo, data, descricao, valor, compra, suspenso, false);
+	}
+
+	/**
+	 * O lançamento suspenso está em contestação (F012): fica na fatura, mas fora do total e do mínimo. Depois
+	 * da decisão, ele é retomado: a cobrança passa para a fatura aberta e ele continua fora desta.
+	 */
+	public LancamentoFatura(TipoLancamentoFatura tipo, LocalDate data, String descricao, BigDecimal valor,
+			Optional<CompraCartaoIdentificador> compra, boolean suspenso, boolean retomado) {
 		this.tipo = Objects.requireNonNull(tipo);
 		this.data = Objects.requireNonNull(data);
 		this.descricao = Validate.notBlank(descricao, "Informe a descrição do lançamento").strip();
@@ -54,10 +63,21 @@ public final class LancamentoFatura implements IObjetoValor {
 				"O lançamento de compra precisa indicar a compra");
 		Validate.isTrue(!suspenso || compra.isPresent(), "Só lançamentos de compra são suspensos por contestação");
 		this.suspenso = suspenso;
+		Validate.isTrue(!retomado || suspenso, "Só um lançamento suspenso pode ser retomado");
+		this.retomado = retomado;
 	}
 
 	public LancamentoFatura suspender() {
-		return new LancamentoFatura(tipo, data, descricao, valor, compra, true);
+		return new LancamentoFatura(tipo, data, descricao, valor, compra, true, false);
+	}
+
+	public LancamentoFatura retomar() {
+		Validate.validState(suspenso && !retomado, "Só um lançamento suspenso pode ser retomado");
+		return new LancamentoFatura(tipo, data, descricao, valor, compra, true, true);
+	}
+
+	public boolean isRetomado() {
+		return retomado;
 	}
 
 	public boolean isSuspenso() {
@@ -110,11 +130,11 @@ public final class LancamentoFatura implements IObjetoValor {
 	public boolean equals(@Nullable Object objeto) {
 		return objeto instanceof LancamentoFatura outro && tipo == outro.tipo && data.equals(outro.data)
 				&& descricao.equals(outro.descricao) && valor.equals(outro.valor) && compra.equals(outro.compra)
-				&& suspenso == outro.suspenso;
+				&& suspenso == outro.suspenso && retomado == outro.retomado;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(tipo, data, descricao, valor, compra, suspenso);
+		return Objects.hash(tipo, data, descricao, valor, compra, suspenso, retomado);
 	}
 }
