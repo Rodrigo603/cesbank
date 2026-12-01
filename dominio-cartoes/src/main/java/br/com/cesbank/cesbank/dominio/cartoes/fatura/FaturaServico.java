@@ -13,6 +13,7 @@ import br.com.cesbank.cesbank.dominio.Autorizacao;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
+import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.spi.ICompraCartaoRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.spi.IFaturaRepositorio;
 import br.com.cesbank.cesbank.dominio.spi.IRelogio;
@@ -184,6 +185,23 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 		}
 		return repositorio.buscarPorCiclo(fatura.getCartaoCredito(), fatura.getCiclo().proximo())
 				.filter(seguinte -> seguinte.getValorPago().compareTo(seguinte.getValorMinimo()) >= 0).isPresent();
+	}
+
+	/**
+	 * Tira da cobrança a compra contestada (F012, RN011): ela fica marcada com o protocolo, seus lançamentos
+	 * nas faturas em cobrança saem do total e do mínimo, e as parcelas seguintes entram suspensas. É chamada
+	 * pela contestação, que já conferiu a titularidade.
+	 */
+	public void suspenderCobrancaPorContestacao(CompraCartaoIdentificador compra, String protocolo) {
+		Objects.requireNonNull(compra);
+		var contestada = compraCartaoRepositorio.buscarPorIdentificador(compra);
+		contestada.suspenderPorContestacao(protocolo);
+		compraCartaoRepositorio.alterar(contestada);
+		for (var fatura : repositorio.pesquisarEmCobranca(contestada.getCartaoCredito())) {
+			if (fatura.suspenderLancamentosDaCompra(compra)) {
+				repositorio.alterar(fatura);
+			}
+		}
 	}
 
 	/**

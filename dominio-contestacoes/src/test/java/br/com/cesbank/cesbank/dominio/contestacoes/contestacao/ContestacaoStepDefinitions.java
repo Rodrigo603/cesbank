@@ -1,0 +1,184 @@
+package br.com.cesbank.cesbank.dominio.contestacoes.contestacao;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import br.com.cesbank.cesbank.dominio.Autorizacao;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.ICobrancaCartao;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IContestacaoRepositorio;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.INotificadorCliente;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IObjetosContestaveis;
+import br.com.cesbank.cesbank.dominio.spi.IRelogio;
+
+import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
+import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
+import io.cucumber.datatable.DataTable;
+import io.cucumber.java.pt.Dado;
+import io.cucumber.java.pt.Então;
+import io.cucumber.java.pt.Quando;
+
+public final class ContestacaoStepDefinitions {
+	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+	private final Map<String, ObjetoContestado> compras = new HashMap<>();
+	private final Map<String, Contestacao> contestacoes = new HashMap<>();
+	private final List<String> notificacoes = new ArrayList<>();
+	private final Map<String, String> suspensoes = new HashMap<>();
+	private Optional<Protocolo> ultimoProtocolo = Optional.empty();
+
+	private final ISegurancaServico segurancaServico = mock(ISegurancaServico.class);
+	private final IContestacaoRepositorio repositorio = mock(IContestacaoRepositorio.class);
+	private final IObjetosContestaveis objetosContestaveis = mock(IObjetosContestaveis.class);
+	private final IRelogio relogio = mock(IRelogio.class);
+	private final ContestacaoServico servico = new ContestacaoServico(segurancaServico, repositorio,
+			objetosContestaveis, relogio);
+
+	private Contestacao aberta;
+	private RuntimeException excecao;
+
+	public ContestacaoStepDefinitions() {
+		when(relogio.hoje()).thenCallRealMethod();
+		when(objetosContestaveis.buscar(any(), any()))
+				.thenAnswer(chamada -> Optional.ofNullable(compras.get(chamada.<String>getArgument(1))));
+		when(repositorio.buscarUltimoProtocolo(anyInt())).thenAnswer(chamada -> contestacoes.keySet().stream()
+				.map(Protocolo::new).filter(p -> p.getAno() == chamada.<Integer>getArgument(0))
+				.max((a, b) -> Long.compare(a.getSequencial(), b.getSequencial()))
+				.or(() -> ultimoProtocolo.filter(p -> p.getAno() == chamada.<Integer>getArgument(0))));
+		when(repositorio.buscarEmAberto(any(), any())).thenAnswer(chamada -> contestacoes.values().stream()
+				.filter(c -> c.getObjeto().getTipo() == chamada.getArgument(0))
+				.filter(c -> c.getObjeto().getReferencia().equals(chamada.getArgument(1)))
+				.filter(c -> c.getSituacao().isEmAberto()).findFirst());
+		when(repositorio.incluir(any())).thenAnswer(chamada -> {
+			Contestacao nova = chamada.getArgument(0);
+			contestacoes.put(nova.getProtocolo().toString(), nova);
+			return nova;
+		});
+		INotificadorCliente notificador = (cliente, mensagem, momento) -> notificacoes.add(cliente + ": " + mensagem);
+		ICobrancaCartao cobranca = (compra, protocolo) -> suspensoes.put(compra, protocolo.toString());
+		servico.adicionarObservador(new NotificacaoClienteObserver(notificador));
+		servico.adicionarObservador(new CobrancaCartaoObserver(cobranca));
+	}
+
+	@Dado("que as compras de cartão contestáveis são:")
+	public void que_as_compras_contestaveis_sao(DataTable tabela) {
+		for (var linha : tabela.asMaps()) {
+			compras.put(linha.get("referencia"),
+					new ObjetoContestado(TipoObjetoContestado.COMPRA_CARTAO, linha.get("referencia"),
+							linha.get("cliente"), linha.get("descricao"), new BigDecimal(linha.get("valor")),
+							LocalDate.parse(linha.get("data"), DATA)));
+		}
+	}
+
+	@Dado("que o cliente autenticado é {string}")
+	public void que_o_cliente_autenticado_e(String cliente) {
+		when(segurancaServico.getUsuario()).thenReturn(cliente);
+		when(segurancaServico.possuiAutorizacao(Autorizacao.USUARIO.name())).thenReturn(true);
+		when(segurancaServico.possuiAutorizacao(Autorizacao.ADMINISTRADOR.name())).thenReturn(false);
+	}
+
+	@Dado("que o usuário autenticado é o analista {string}")
+	public void que_o_usuario_autenticado_e_o_analista(String analista) {
+		when(segurancaServico.getUsuario()).thenReturn(analista);
+		when(segurancaServico.possuiAutorizacao(Autorizacao.USUARIO.name())).thenReturn(true);
+		when(segurancaServico.possuiAutorizacao(Autorizacao.ADMINISTRADOR.name())).thenReturn(true);
+	}
+
+	@Dado("que agora é {string}")
+	public void que_agora_e(String momento) {
+		when(relogio.agora()).thenReturn(LocalDateTime.parse(momento, DATA_HORA));
+	}
+
+	@Dado("que o último protocolo de 2026 é {string}")
+	public void que_o_ultimo_protocolo_e(String protocolo) {
+		ultimoProtocolo = Optional.of(new Protocolo(protocolo));
+	}
+
+	@Dado("que contestei a compra {string}")
+	public void que_contestei_a_compra(String compra) {
+		contestar(compra, "Não reconheço esta compra");
+		assertNull(excecao);
+	}
+
+	@Quando("eu contesto a compra {string} pelo motivo {string}")
+	public void eu_contesto_a_compra(String compra, String motivo) {
+		contestar(compra, motivo);
+	}
+
+	private void contestar(String compra, String motivo) {
+		excecao = null;
+		try {
+			aberta = servico.abrir(TipoObjetoContestado.COMPRA_CARTAO, compra, motivo, false);
+		} catch (RuntimeException e) {
+			excecao = e;
+		}
+	}
+
+	@Então("a contestação é aberta com o protocolo {string}")
+	public void a_contestacao_e_aberta_com_o_protocolo(String protocolo) {
+		assertNull(excecao, () -> "A contestação deveria ter sido aberta: " + excecao.getMessage());
+		assertEquals(protocolo, aberta.getProtocolo().toString());
+	}
+
+	@Então("a contestação {string} está {string}")
+	public void a_contestacao_esta(String protocolo, String situacao) {
+		assertEquals(SituacaoContestacao.valueOf(situacao), contestacao(protocolo).getSituacao());
+	}
+
+	@Então("a contestação {string} deve ser respondida até {string}")
+	public void a_contestacao_deve_ser_respondida_ate(String protocolo, String data) {
+		assertEquals(LocalDate.parse(data, DATA), contestacao(protocolo).getPrazoResposta());
+	}
+
+	@Então("a contestação é recusada com a mensagem {string}")
+	public void a_contestacao_e_recusada(String mensagem) {
+		assertNotNull(excecao, "A contestação deveria ter sido recusada");
+		assertEquals(mensagem, excecao.getMessage());
+	}
+
+	@Então("a contestação é recusada por falta de autorização")
+	public void a_contestacao_e_recusada_por_falta_de_autorizacao() {
+		assertInstanceOf(NaoAutorizadoExcecao.class, excecao);
+		assertEquals(0, contestacoes.size());
+	}
+
+	@Então("a cobrança da compra {string} é suspensa pela contestação {string}")
+	public void a_cobranca_e_suspensa(String compra, String protocolo) {
+		assertEquals(protocolo, suspensoes.get(compra));
+	}
+
+	@Então("o cliente {string} recebe a notificação {string}")
+	public void o_cliente_recebe_a_notificacao(String cliente, String mensagem) {
+		assertEquals(List.of(cliente + ": " + mensagem), notificacoes);
+	}
+
+	@Então("o histórico da contestação {string} tem a situação {string} registrada em {string} por {string}")
+	public void o_historico_tem(String protocolo, String situacao, String momento, String responsavel) {
+		var mudanca = contestacao(protocolo).getHistorico().getLast();
+		assertEquals(SituacaoContestacao.valueOf(situacao), mudanca.getSituacao());
+		assertEquals(LocalDateTime.parse(momento, DATA_HORA), mudanca.getMomento());
+		assertEquals(responsavel, mudanca.getResponsavel());
+	}
+
+	private Contestacao contestacao(String protocolo) {
+		var contestacao = contestacoes.get(protocolo);
+		assertNotNull(contestacao, "Não há contestação " + protocolo);
+		return contestacao;
+	}
+}

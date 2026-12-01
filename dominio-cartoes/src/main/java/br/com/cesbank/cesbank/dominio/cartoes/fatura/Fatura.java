@@ -19,6 +19,7 @@ import java.util.Optional;
 import org.apache.commons.lang3.Validate;
 
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
+import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoIdentificador;
 
 import dev.sauloaraujo.d5.framework.dominio.IAgregado;
 
@@ -76,7 +77,7 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 		Validate.isTrue(getSituacao() != SituacaoFatura.ABERTA || this.pagamentos.isEmpty(),
 				"A fatura aberta ainda não recebe pagamentos");
 		var pago = somar(this.pagamentos);
-		Validate.isTrue(pago.add(this.saldoTransferido.orElse(ZERO)).compareTo(getValorTotal()) <= 0,
+		Validate.isTrue(pago.add(this.saldoTransferido.orElse(ZERO)).compareTo(getValorBruto()) <= 0,
 				"Os pagamentos e o saldo transferido passam do total da fatura");
 	}
 
@@ -288,9 +289,44 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 		return "R$ " + formato.format(valor);
 	}
 
-	/** Soma dos lançamentos do ciclo (RN002). */
+	/** Soma dos lançamentos do ciclo, sem os suspensos por contestação (RN002 e F012, RN011). */
 	public BigDecimal getValorTotal() {
+		return lancamentos.stream().filter(lancamento -> !lancamento.isSuspenso()).map(LancamentoFatura::getValor)
+				.reduce(ZERO, BigDecimal::add);
+	}
+
+	/** Lançamentos em contestação, fora da cobrança até a decisão. */
+	public BigDecimal getValorSuspenso() {
+		return lancamentos.stream().filter(LancamentoFatura::isSuspenso).map(LancamentoFatura::getValor)
+				.reduce(ZERO, BigDecimal::add);
+	}
+
+	private BigDecimal getValorBruto() {
 		return lancamentos.stream().map(LancamentoFatura::getValor).reduce(ZERO, BigDecimal::add);
+	}
+
+	/**
+	 * Suspende os lançamentos da compra contestada, se a fatura ainda está em cobrança: fechada, paga
+	 * parcialmente ou em atraso, sem o saldo levado para a seguinte (F012, RN011). Diz se algo mudou.
+	 */
+	public boolean suspenderLancamentosDaCompra(CompraCartaoIdentificador compra) {
+		Objects.requireNonNull(compra);
+		var emCobranca = switch (getSituacao()) {
+		case FECHADA, PAGA_PARCIALMENTE, EM_ATRASO -> saldoTransferido.isEmpty();
+		case ABERTA, PAGA -> false;
+		};
+		if (!emCobranca) {
+			return false;
+		}
+		var mudou = false;
+		for (var i = 0; i < lancamentos.size(); i++) {
+			var lancamento = lancamentos.get(i);
+			if (lancamento.isDaCompra(compra) && !lancamento.isSuspenso()) {
+				lancamentos.set(i, lancamento.suspender());
+				mudou = true;
+			}
+		}
+		return mudou;
 	}
 
 	/** 15% do total, arredondado para baixo em centavos (RN004). */

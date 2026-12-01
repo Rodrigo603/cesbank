@@ -29,9 +29,16 @@ public final class LancamentoFatura implements IObjetoValor {
 	private final String descricao;
 	private final BigDecimal valor;
 	private final Optional<CompraCartaoIdentificador> compra;
+	private final boolean suspenso;
 
 	public LancamentoFatura(TipoLancamentoFatura tipo, LocalDate data, String descricao, BigDecimal valor,
 			Optional<CompraCartaoIdentificador> compra) {
+		this(tipo, data, descricao, valor, compra, false);
+	}
+
+	/** O lançamento suspenso está em contestação (F012): fica na fatura, mas fora do total e do mínimo. */
+	public LancamentoFatura(TipoLancamentoFatura tipo, LocalDate data, String descricao, BigDecimal valor,
+			Optional<CompraCartaoIdentificador> compra, boolean suspenso) {
 		this.tipo = Objects.requireNonNull(tipo);
 		this.data = Objects.requireNonNull(data);
 		this.descricao = Validate.notBlank(descricao, "Informe a descrição do lançamento").strip();
@@ -45,6 +52,20 @@ public final class LancamentoFatura implements IObjetoValor {
 		this.compra = Objects.requireNonNull(compra);
 		Validate.isTrue(tipo != TipoLancamentoFatura.COMPRA || compra.isPresent(),
 				"O lançamento de compra precisa indicar a compra");
+		Validate.isTrue(!suspenso || compra.isPresent(), "Só lançamentos de compra são suspensos por contestação");
+		this.suspenso = suspenso;
+	}
+
+	public LancamentoFatura suspender() {
+		return new LancamentoFatura(tipo, data, descricao, valor, compra, true);
+	}
+
+	public boolean isSuspenso() {
+		return suspenso;
+	}
+
+	public boolean isDaCompra(CompraCartaoIdentificador identificador) {
+		return compra.filter(identificador::equals).isPresent();
 	}
 
 	/** Lançamento de uma parcela; a compra à vista aparece só com o nome do estabelecimento. */
@@ -55,7 +76,7 @@ public final class LancamentoFatura implements IObjetoValor {
 				: "%s, parcela %d de %d".formatted(compra.getEstabelecimento(), parcela.getNumero(),
 						parcela.getQuantidade());
 		return new LancamentoFatura(TipoLancamentoFatura.COMPRA, compra.getDataCompra(), descricao,
-				parcela.getValor(), compra.getIdentificador());
+				parcela.getValor(), compra.getIdentificador(), compra.isContestada());
 	}
 
 	/** O que ficou sem pagar na fatura anterior, lançado na data do vencimento dela (RN006). */
@@ -88,11 +109,12 @@ public final class LancamentoFatura implements IObjetoValor {
 	@Override
 	public boolean equals(@Nullable Object objeto) {
 		return objeto instanceof LancamentoFatura outro && tipo == outro.tipo && data.equals(outro.data)
-				&& descricao.equals(outro.descricao) && valor.equals(outro.valor) && compra.equals(outro.compra);
+				&& descricao.equals(outro.descricao) && valor.equals(outro.valor) && compra.equals(outro.compra)
+				&& suspenso == outro.suspenso;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(tipo, data, descricao, valor, compra);
+		return Objects.hash(tipo, data, descricao, valor, compra, suspenso);
 	}
 }

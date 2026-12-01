@@ -30,10 +30,19 @@ public final class CompraCartao implements IAgregado<CompraCartaoIdentificador> 
 	private final Canal canal;
 	private final LocalDate dataCompra;
 	private final List<ParcelaCompra> parcelas;
+	private Optional<String> contestacao;
 
 	public CompraCartao(Optional<CompraCartaoIdentificador> identificador, CartaoCreditoIdentificador cartaoCredito,
 			AutorizacaoCompraIdentificador autorizacaoCompra, String estabelecimento, BigDecimal valor,
 			BigDecimal taxaMensal, Canal canal, LocalDate dataCompra, List<ParcelaCompra> parcelas) {
+		this(identificador, cartaoCredito, autorizacaoCompra, estabelecimento, valor, taxaMensal, canal, dataCompra,
+				parcelas, Optional.empty());
+	}
+
+	public CompraCartao(Optional<CompraCartaoIdentificador> identificador, CartaoCreditoIdentificador cartaoCredito,
+			AutorizacaoCompraIdentificador autorizacaoCompra, String estabelecimento, BigDecimal valor,
+			BigDecimal taxaMensal, Canal canal, LocalDate dataCompra, List<ParcelaCompra> parcelas,
+			Optional<String> contestacao) {
 		this.identificador = Objects.requireNonNull(identificador);
 		this.cartaoCredito = Objects.requireNonNull(cartaoCredito);
 		this.autorizacaoCompra = Objects.requireNonNull(autorizacaoCompra);
@@ -47,6 +56,27 @@ public final class CompraCartao implements IAgregado<CompraCartaoIdentificador> 
 		this.dataCompra = Objects.requireNonNull(dataCompra);
 		this.parcelas = new ArrayList<>(Objects.requireNonNull(parcelas));
 		validarParcelas();
+		this.contestacao = Objects.requireNonNull(contestacao);
+	}
+
+	/**
+	 * A compra contestada (F012) sai da cobrança até a decisão: seus lançamentos ficam suspensos nas
+	 * faturas em cobrança e as parcelas seguintes entram suspensas (F012, RN011).
+	 */
+	public void suspenderPorContestacao(String protocolo) {
+		Validate.notBlank(protocolo, "Informe o protocolo da contestação");
+		contestacao.ifPresent(atual -> {
+			throw new IllegalStateException("A compra já está em contestação: " + atual);
+		});
+		contestacao = Optional.of(protocolo.strip());
+	}
+
+	public boolean isContestada() {
+		return contestacao.isPresent();
+	}
+
+	public Optional<String> getContestacao() {
+		return contestacao;
 	}
 
 	/** Cria a compra com as parcelas calculadas a partir do ciclo da data da compra (RN001 e RN003). */

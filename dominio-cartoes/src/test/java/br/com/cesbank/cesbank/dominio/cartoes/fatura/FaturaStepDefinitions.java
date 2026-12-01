@@ -437,6 +437,34 @@ public final class FaturaStepDefinitions {
 				"Lançamento inesperado: " + descricao);
 	}
 
+	@Dado("que a compra em {string} foi contestada pelo protocolo {string}")
+	public void que_a_compra_foi_contestada(String estabelecimento, String protocolo) {
+		contestar(estabelecimento, protocolo);
+		assertEquals(null, excecao, () -> "A suspensão deveria ter sido aceita: " + excecao.getMessage());
+	}
+
+	@Quando("a compra em {string} é contestada pelo protocolo {string}")
+	public void a_compra_e_contestada(String estabelecimento, String protocolo) {
+		contestar(estabelecimento, protocolo);
+	}
+
+	private void contestar(String estabelecimento, String protocolo) {
+		excecao = null;
+		var compra = compras.stream().filter(c -> c.getEstabelecimento().equals(estabelecimento)).findFirst()
+				.orElseThrow();
+		try {
+			servico.suspenderCobrancaPorContestacao(compra.getIdentificador().orElseThrow(), protocolo);
+		} catch (RuntimeException e) {
+			excecao = e;
+		}
+	}
+
+	@Então("o lançamento {string} da fatura {string} está suspenso")
+	public void o_lancamento_esta_suspenso(String descricao, String ciclo) {
+		assertTrue(fatura(ciclo).getLancamentos().stream()
+				.anyMatch(l -> l.getDescricao().equals(descricao) && l.isSuspenso()), "Lançamento não suspenso: " + descricao);
+	}
+
 	@Dado("que o limite disponível do cartão é {string}")
 	@Então("o limite disponível do cartão é {string}")
 	public void o_limite_disponivel_e(String limite) {
