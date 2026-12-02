@@ -10,7 +10,7 @@ export const loader = ({ params }: { params: { conta?: string } }) =>
   clienteConsultas.ensureQueryData(consultaLimites(params.conta ?? ''));
 
 export function LimitesConta() {
-  const conta = useParams().conta ?? '';
+  const { conta = '' } = useParams<{ conta?: string }>();
   const { data } = useSuspenseQuery(consultaLimites(conta));
   const { publicar } = useNotificacoes();
   const [valores, setValores] = useState<ValoresLimites>(data.valoresVigentes);

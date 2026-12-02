@@ -4,11 +4,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
 import org.apache.commons.lang3.Validate;
+import org.jspecify.annotations.Nullable;
 
 public final class Credencial {
   private ResumoSenha atual;
   private final List<ResumoSenha> historico;
-  private ContatoPendente contatoPendente;
+  private @Nullable ContatoPendente contatoPendente;
 
   public Credencial(ResumoSenha atual, List<ResumoSenha> historico, Optional<ContatoPendente> pendente) {
     this.atual = Objects.requireNonNull(atual);

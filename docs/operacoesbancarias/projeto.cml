@@ -241,6 +241,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 			}
 			enum TipoLimite { DIARIO, POR_TRANSACAO, NOTURNO, SAQUE }
 			enum SituacaoAlteracaoLimites { PENDENTE, VIGENTE, CANCELADA, SUBSTITUIDA, RECUSADA }
+		}
 
 		Service LimitesContaServico {
 			@LimitesConta consultar(@ContaBancariaIdentificador conta, @ClienteLimites cliente);
