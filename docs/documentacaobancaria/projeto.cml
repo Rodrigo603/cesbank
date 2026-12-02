@@ -8,5 +8,101 @@ ContextMap {
 
 BoundedContext documentacaobancaria implements documentacaobancaria {
 	Module documentacaobancaria {
+		Aggregate SolicitacaoEmissao {
+			Entity SolicitacaoEmissao {
+				aggregateRoot
+				-SolicitacaoEmissaoIdentificador identificador key
+				String protocolo
+				String cliente
+				String conta
+				-TipoEmissao tipo
+				-FormatoArquivo formato
+				nullable -FiltroExtrato filtro
+				nullable String transacao
+				DateTime solicitadoEm
+				DateTime expiraEm
+				-SituacaoEmissao situacao
+				nullable -ArquivoGeradoIdentificador arquivo
+				nullable String falha
+				def void concluir(@ArquivoGeradoIdentificador arquivo);
+				def void falhar(String motivo);
+				def boolean disponivel(DateTime instante);
+				def void expirar(DateTime instante);
+				Repository SolicitacaoEmissaoRepository {
+					@SolicitacaoEmissao incluir(@SolicitacaoEmissao agregado);
+					@SolicitacaoEmissao buscarPorIdentificador(@SolicitacaoEmissaoIdentificador identificador);
+					boolean existePorIdentificador(@SolicitacaoEmissaoIdentificador identificador);
+					void alterar(@SolicitacaoEmissao agregado);
+					void excluir(@SolicitacaoEmissaoIdentificador identificador);
+					void bloquear(@SolicitacaoEmissaoIdentificador identificador);
+					List<@SolicitacaoEmissaoIdentificador> vencidas(DateTime instante, int limite);
+				}
+			}
+			ValueObject SolicitacaoEmissaoIdentificador { String valor }
+			enum TipoEmissao { EXTRATO, SEGUNDA_VIA }
+			enum SituacaoEmissao { SOLICITADA, GERADA, FALHADA, EXPIRADA }
+			enum NaturezaLancamento { CREDITO, DEBITO }
+			ValueObject PeriodoExtrato { Date inicio Date fim }
+			ValueObject FiltroExtrato {
+				-PeriodoExtrato periodo
+				Collection<String> tipos
+				nullable -NaturezaLancamento natureza
+			}
+			ValueObject PedidoExtrato {
+				String conta nullable Date inicio nullable Date fim
+				Collection<String> tipos nullable -NaturezaLancamento natureza
+				-FormatoArquivo formato
+			}
+			ValueObject PedidoSegundaVia { String conta String transacao -FormatoArquivo formato }
+			ValueObject ContaDocumento { String identificador String agencia String numero String titular }
+			ValueObject ContraparteDocumento { String nome String documento String conta }
+			ValueObject LancamentoDocumento {
+				String identificador DateTime instante String tipo -NaturezaLancamento natureza
+				String descricao String situacao BigDecimal valor
+				nullable -ContraparteDocumento contraparte nullable String autenticacao
+			}
+			ValueObject ComprovanteOriginal { -ContaDocumento conta -LancamentoDocumento operacao }
+			ValueObject DocumentoParaEmissao {
+				String protocolo -TipoEmissao tipo DateTime emitidoEm -ContaDocumento conta
+				nullable -FiltroExtrato filtro -List<LancamentoDocumento> lancamentos
+			}
+			Service IClienteDocumentoConsulta { String clienteAutenticado(); }
+			Service IContaDocumentoConsulta { @ContaDocumento propria(String cliente, String conta); }
+			Service ITransacoesDocumentoConsulta {
+				Collection<String> tiposDisponiveis();
+				List<@LancamentoDocumento> extrato(String cliente, String conta, @FiltroExtrato filtro);
+				@ComprovanteOriginal comprovante(String cliente, String conta, String transacao);
+			}
+			Service IEmissorArquivo { @ArquivoGerado gerar(@DocumentoParaEmissao dados, @FormatoArquivo formato); }
+			Service SolicitacaoEmissaoServico {
+				@SolicitacaoEmissao buscar(@SolicitacaoEmissaoIdentificador identificador);
+				@DocumentoParaEmissao visualizarExtrato(@PedidoExtrato pedido, DateTime instante);
+				@SolicitacaoEmissao exportar(@PedidoExtrato pedido, DateTime instante, int prazoDias);
+				@SolicitacaoEmissao segundaVia(@PedidoSegundaVia pedido, DateTime instante, int prazoDias);
+				@ArquivoGerado baixar(@SolicitacaoEmissaoIdentificador identificador, DateTime instante);
+				void descartarExpirados(DateTime instante);
+			}
+		}
+		Aggregate ArquivoGerado {
+			Entity ArquivoGerado {
+				aggregateRoot
+				-ArquivoGeradoIdentificador identificador key
+				-FormatoArquivo formato
+				nullable String conteudo
+				def void descartar();
+				Repository ArquivoGeradoRepository {
+					@ArquivoGerado incluir(@ArquivoGerado agregado);
+					@ArquivoGerado buscarPorIdentificador(@ArquivoGeradoIdentificador identificador);
+					boolean existePorIdentificador(@ArquivoGeradoIdentificador identificador);
+					void alterar(@ArquivoGerado agregado);
+					void excluir(@ArquivoGeradoIdentificador identificador);
+				}
+			}
+			ValueObject ArquivoGeradoIdentificador { String valor }
+			enum FormatoArquivo { PDF, CSV }
+			Service ArquivoGeradoServico { @ArquivoGerado buscar(@ArquivoGeradoIdentificador identificador); }
+		}
 	}
 }
+// Conteúdo do arquivo é binário byte[] no código, bytea no banco; String no CML é representação técnica.
+// SPIs externas são contratos consumidores, sem réplica das entidades de contas e transações.

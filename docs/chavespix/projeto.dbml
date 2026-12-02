@@ -1,0 +1,59 @@
+// F001: vínculos preservados após exclusão; requisições mantêm idempotência e resultado original.
+Table VCP_VINCULO {
+ VCP_ID bigint [pk, increment]
+ VCP_VERSAO bigint [not null]
+ VCP_CLIENTE text [not null]
+ VCP_CONTA text [not null]
+ VCP_TIPO_CHAVE varchar(20) [not null]
+ VCP_VALOR_CHAVE varchar(500) [not null]
+ VCP_IDENTIDADE_VIGENTE varchar(530) [unique]
+ VCP_SITUACAO varchar(30) [not null]
+ VCP_CRIADO_EM timestamptz [not null]
+ VCP_ATIVADO_EM timestamptz
+ VCP_EXCLUIDO_EM timestamptz
+ VCP_MOTIVO_CADASTRO varchar(50) [not null]
+ VCP_MOTIVO_EXCLUSAO varchar(50)
+ VCP_DESAFIO text
+ VCP_DESAFIO_EXPIRA timestamptz
+ Indexes {
+  (VCP_CLIENTE, VCP_CONTA, VCP_SITUACAO)
+  (VCP_CONTA, VCP_SITUACAO)
+ }
+}
+
+Table VCA_AUDITORIA {
+ VCP_ID bigint [not null, ref: > VCP_VINCULO.VCP_ID]
+ VCA_INDICE integer [not null]
+ VCA_OPERACAO varchar(20) [not null]
+ VCA_MOTIVO varchar(50) [not null]
+ VCA_REQUEST_ID varchar(36) [not null]
+ VCA_INSTANTE timestamptz [not null]
+ Indexes {
+  (VCP_ID, VCA_INDICE) [pk]
+ }
+}
+
+Table RCP_REQUISICAO {
+ RCP_REQUEST_ID varchar(36) [pk]
+ RCP_ASSINATURA varchar(64) [not null]
+ RCP_VERSAO bigint [not null]
+ RCP_CLIENTE text [not null]
+ RCP_CONTA text [not null]
+ RCP_OPERACAO varchar(20) [not null]
+ RCP_MOTIVO varchar(50) [not null]
+ RCP_SITUACAO varchar(20) [not null]
+ RCP_SOLICITADA_EM timestamptz [not null]
+ RCP_VINCULO text
+ RCP_RESULTADO text
+ Indexes {
+  (RCP_CLIENTE, RCP_CONTA, RCP_SOLICITADA_EM)
+ }
+}
+
+Table CLP_BLOQUEIO_CONTA {
+ CLP_CONTA text [pk]
+}
+
+Table RQL_BLOQUEIO_REQUEST {
+ RQL_REQUEST_ID varchar(36) [pk]
+}

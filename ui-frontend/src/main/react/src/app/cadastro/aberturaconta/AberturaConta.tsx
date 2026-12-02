@@ -57,7 +57,7 @@ export function AberturaConta() {
       nomeSocial: '',
       cpf: '',
       nascimento: '',
-      endereco: { logradouro: '', bairro: '', municipio: '', uf: '', cep: '', codigoIbge: '' },
+      endereco: { logradouro: '', bairro: '', municipio: '', uf: '', cep: '' },
       contatos: [
         { categoria: 'TELEFONE', tipo: 'MOVEL', ddd: '', valor: '', principal: true },
         { categoria: 'EMAIL', tipo: 'EMAIL', ddd: '', valor: '', principal: true },
@@ -69,7 +69,6 @@ export function AberturaConta() {
       documentos: referencias.documentosObrigatorios.map((tipo) => ({
         tipo,
         numero: '',
-        cpf: '',
         validade: '',
         nomeArquivo: '',
         conteudoBase64: '',
@@ -191,24 +190,15 @@ export function AberturaConta() {
         )}
         {etapa === 1 && (
           <>
-            <div className={estilos['grade']}>
-              <label>
-                CEP
-                <input
-                  inputMode="numeric"
-                  {...register('endereco.cep', { required: true, pattern: /^\d{8}$/ })}
-                />
-              </label>
-              <label>
-                Código IBGE do município
-                <input
-                  inputMode="numeric"
-                  {...register('endereco.codigoIbge', { required: true, pattern: /^\d{7}$/ })}
-                />
-              </label>
-            </div>
             <label>
-              Logradouro
+              CEP
+              <input
+                inputMode="numeric"
+                {...register('endereco.cep', { required: true, pattern: /^\d{8}$/ })}
+              />
+            </label>
+            <label>
+              Rua
               <input {...register('endereco.logradouro', { required: true })} />
             </label>
             <div className={estilos['grade']}>
@@ -234,7 +224,12 @@ export function AberturaConta() {
             {contatos.fields.map((c, i) => (
               <fieldset className={estilos['contato']} key={c.id}>
                 <legend>
-                  {c.categoria === 'EMAIL' ? 'E-mail' : 'Telefone'} {i + 1}
+                  {c.categoria === 'EMAIL' ? 'E-mail' : 'Telefone'}{' '}
+                  {
+                    contatos.fields
+                      .slice(0, i + 1)
+                      .filter((contato) => contato.categoria === c.categoria).length
+                  }
                 </legend>
                 {c.categoria === 'TELEFONE' && (
                   <div className={estilos['grade']}>
@@ -426,13 +421,6 @@ export function AberturaConta() {
                     <input
                       type="date"
                       {...register(`documentos.${i}.validade`, { required: true })}
-                    />
-                  </label>
-                  <label>
-                    CPF constante no documento
-                    <input
-                      inputMode="numeric"
-                      {...register(`documentos.${i}.cpf`, { required: true, pattern: /^\d{11}$/ })}
                     />
                   </label>
                 </div>

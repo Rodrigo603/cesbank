@@ -1,0 +1,77 @@
+package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.contabancaria;
+
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.*;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
+import dev.sauloaraujo.d5.framework.dominio.AgregadoInexistenteExcecao;
+import dev.sauloaraujo.d5.framework.infraestrutura.AgregadoRepositorioAbstrato;
+import jakarta.persistence.*;
+import java.util.*;
+
+public final class ContaBancariaRepositorio
+    extends AgregadoRepositorioAbstrato<
+        ContaBancariaIdentificador, ContaBancaria, Long, ContaBancariaJpa>
+    implements IContaBancariaRepositorio {
+  private final IContaBancariaRepositorioJpa jpa;
+  private final EntityManager em;
+
+  public ContaBancariaRepositorio(IContaBancariaRepositorioJpa jpa, EntityManager em) {
+    super(jpa, ContaBancariaServico.IDENTIFICADOR_INEXISTENTE_MODELO);
+    this.jpa = Objects.requireNonNull(jpa);
+    this.em = Objects.requireNonNull(em);
+  }
+
+  @Override
+  protected ContaBancariaJpa paraJpa(ContaBancaria conta) {
+    var j = ContaBancariaJpa.de(Objects.requireNonNull(conta));
+    conta
+        .getIdentificador()
+        .ifPresent(
+            id ->
+                j.definirVersao(jpa.findById(paraIdentificadorJpa(id)).orElseThrow().getVersao()));
+    return j;
+  }
+
+  @Override
+  protected ContaBancaria paraAgregado(ContaBancariaJpa j) {
+    return Objects.requireNonNull(j).paraDominio();
+  }
+
+  @Override
+  protected Long paraIdentificadorJpa(ContaBancariaIdentificador id) {
+    try {
+      return Long.valueOf(Objects.requireNonNull(id).toString());
+    } catch (NumberFormatException erro) {
+      throw new AgregadoInexistenteExcecao(
+          ContaBancariaServico.IDENTIFICADOR_INEXISTENTE_MODELO.formatted(id));
+    }
+  }
+
+  @Override
+  public boolean existePorIdentificador(ContaBancariaIdentificador id) {
+    try {
+      return super.existePorIdentificador(id);
+    } catch (AgregadoInexistenteExcecao erro) {
+      return false;
+    }
+  }
+
+  @Override
+  public ContaBancaria buscarPorDadosBancarios(DadosBancarios dados) {
+    Objects.requireNonNull(dados);
+    return jpa.findByInstituicaoAndAgenciaAndNumero(
+            dados.instituicao(), dados.agencia(), dados.numero())
+        .map(ContaBancariaJpa::paraDominio)
+        .orElseThrow(() -> new NoSuchElementException("Conta bancária inexistente"));
+  }
+
+  @Override
+  public void bloquear(ContaBancariaIdentificador id) {
+    var entidade =
+        jpa.findById(paraIdentificadorJpa(id))
+            .orElseThrow(
+                () ->
+                    new AgregadoInexistenteExcecao(
+                        ContaBancariaServico.IDENTIFICADOR_INEXISTENTE_MODELO.formatted(id)));
+    em.refresh(entidade, LockModeType.PESSIMISTIC_WRITE);
+  }
+}

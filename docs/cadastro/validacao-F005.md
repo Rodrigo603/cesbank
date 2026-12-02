@@ -16,9 +16,9 @@ Os nomes abaixo correspondem a testes executáveis, não a testes de documentaç
 | RN002 — CPF único | `ClienteServico`, `IClienteRepositorio` e restrição única `CLI_CPF` | `SolicitacaoAberturaContaTest.cpfUnicoAntesDePersistir`; BDD de cliente duplicado; `ClienteRepositorioTest` verifica a restrição real do banco |
 | RN003 — 18 anos completos | Construtor de `Cliente`, com data do cadastro explícita | `SolicitacaoAberturaContaTest.exigeDezoitoAnosCompletos`, incluindo a véspera e o aniversário; BDD correspondente |
 | RN004 — Nome civil/social | Construtor e `Cliente.nomeExibido` | `preservaNomeCivilEExibeSocial`; BDD com Maria Silva/Lua Silva |
-| RN005 — Endereço | `Endereco` valida formato/UF; análise consulta correspondência CEP/IBGE | `rejeitaUfECodigosMalformados`; BDD de endereço incompatível com provedor mockado |
-| RN006 — Contatos | `Contato` e construtor de `Cliente` | `rejeitaDoisPrincipais`, `copiaContatosProtegeInvariantes`; BDD de dois telefones principais |
-| RN007 — Documentos | `DocumentoCadastral` e `SolicitacaoAberturaContaServico.analisar` | Teste de anexo vazio; BDD de documento vencido e incompatível; persistência recupera anexos após limpar o contexto JPA |
+| RN005 — Endereço | `Endereco` valida formato/UF; análise consulta correspondência CEP/IBGE | `rejeitaUfECodigosMalformados`; BDD de endereço incompatível; frontend avança com Rua sem IBGE; HTTP confere código vindo da referência e rua preservada |
+| RN006 — Contatos | `Contato` e construtor de `Cliente` | `rejeitaDoisPrincipais`, `copiaContatosProtegeInvariantes`; BDD de dois telefones principais; frontend confere contagens independentes e preservação dos valores após remoção e nova inclusão |
+| RN007 — Documentos | `DocumentoCadastral` e `SolicitacaoAberturaContaServico.analisar` | Teste de anexo vazio; BDD de documento vencido e incompatível, verificando chamada externa com anexo e CPF cadastral; frontend envia RG e CNH com o CPF inicial ou corrigido; persistência recupera anexos após limpar o contexto JPA |
 | RN008 — Qualificação | `RendaInformada`, `QualificacaoCliente`, consulta à tabela de ocupações | BDD de ocupação inválida e renda de 3000,00; a SPI fornece código e descrição da ocupação |
 | RN009 — Consentimentos | `AceiteTermos`, DTO de envio e análise das versões vigentes | BDD de versão desatualizada; formulário exige os dois aceites; servidor determina horário e origem |
 | RN010 — Decisão e recusa terminal | `DecisaoCadastro`, `SolicitacaoAberturaConta.decidir` | `rejeicaoImpedeReabrir`, `naoPermiteForjarSolicitacaoAprovadaSemDecisao`; BDD de restrição/recusa; aplicação não chama abertura quando recusada |
@@ -75,7 +75,13 @@ Ausência de adaptador é respondida com 503 e `IntegracaoPendente`. O frontend 
 
 ## Verificação e reprodução
 
-Resultado final: 33 testes Java de F5 aprovados (25 de domínio, incluindo 13 cenários BDD; 3 de aplicação; 3 de persistência; 2 HTTP). Os testes HTTP incluem envio completo do cadastro e desserialização dos valores, datas e anexos. No frontend, 2 testes próprios de F5 passaram; a suíte conjunta teve 17 testes aprovados, incluindo os preexistentes. TypeScript e build de produção passaram.
+Na revisão da tela solicitada pelo usuário, “Logradouro” passou a “Rua” e o campo Código IBGE foi removido do formulário e do JSON enviado. O contrato consumidor `codigoIbgePara(cep, municipio, uf)` fornece o código internamente antes de construir `Endereco`. A fonte cadastral deve entregar essa consulta; nenhuma implementação real de município/CEP foi criada. Antes da alteração, o teste de tela falhou por encontrar o campo removido e o teste HTTP falhou ao receber endereço sem código. Depois, os testes conferem avanço sem o campo e persistência do código obtido da referência mockada.
+
+Esta revisão passou na suíte Java completa, nos 17 testes frontend, no TypeScript, no build e no validador CML. O navegador percorreu as cinco etapas até a confirmação simulada e verificou que o JSON não contém `codigoIbge`, preservando a rua informada. Foram alterados somente dez arquivos já aprovados de F5, sem mudanças compartilhadas ou em F9.
+
+Adaptação dos testes após todas as alterações de F5: 5 casos de frontend cobrem dados obrigatórios, Rua sem campo IBGE, numeração dos contatos com preservação de valores e envio de RG/CNH com CPF inicial ou corrigido. O JSON do endereço deve conter somente rua, bairro, município, UF e CEP. O contrato interno continua usando a propriedade `logradouro` para Rua. Não foram alterados código de produção, modelos, configurações, F9 ou responsabilidades de outros integrantes nesta revisão da suíte.
+
+Resultado atualizado: 34 testes Java de F5 aprovados (25 de domínio, incluindo 13 cenários BDD; 3 de aplicação; 3 de persistência; 3 HTTP). O teste HTTP de cadastro é parametrizado com os CPFs fictícios `52998224725` e `11144477735`: em ambos, o código IBGE é obtido pela referência mockada e o CPF é preservado no cadastro e no documento. A suíte frontend conjunta passou nos 20 casos, incluindo 5 de F5 e os testes preexistentes; TypeScript também passou. A execução Java completa passou em 89 testes, incluindo os 55 de F9 sem modificações. Esta revisão adapta testes ao código existente; não constitui evidência de implementação nova por TDD.
 
 Executar com JDK 25 e Maven, na raiz, `mvn -pl ui-backend -am test`. No ambiente desta entrega foi usado o repositório Maven de apoio `../tmp/m2` e o agente Mockito 5.23.0 via `-DargLine=-javaagent:<caminho-absoluto-do-jar>`. Isso evita o bloqueio de autoanexação no Windows sem mudar configurações do projeto.
 
@@ -91,4 +97,4 @@ Base preservada: `042fd37`. O checkout estava limpo antes do trabalho. A compara
 
 A entrega conjunta F5/F9 contém 144 caminhos da lista aprovada. O único arquivo compartilhado alterado é `ui-frontend/src/main/react/src/app/rotas.tsx`. AGENTS.md, skills, POMs, segurança, credenciais, App, estilos globais e modelos dos demais integrantes permanecem sem alterações.
 
-Os commits são separados por funcionalidade e artefato. Não houve push nem reescrita dos commits preexistentes. Esta implementação foi produzida com assistência de IA nesta conversa; as limitações de método acima fazem parte da entrega.
+Os commits são separados por funcionalidade e artefato. Publicações anteriores foram solicitadas pelo usuário; esta revisão da suíte não faz push nem reescreve commits publicados. Esta implementação foi produzida com assistência de IA nesta conversa; as limitações de método acima fazem parte da entrega.

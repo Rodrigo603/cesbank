@@ -21,7 +21,7 @@ public final class Boleto implements IAgregado<BoletoIdentificador> {
     }
 
     private final BoletoIdentificador identificador;
-    private final String linhaDigitavel;
+    private final LinhaDigitavel linhaDigitavel;
     private final String beneficiario;
     private final BigDecimal valorNominal;
     private final LocalDate vencimento;
@@ -31,11 +31,21 @@ public final class Boleto implements IAgregado<BoletoIdentificador> {
     public Boleto(BoletoIdentificador identificador, String linhaDigitavel, String beneficiario,
             BigDecimal valorNominal, LocalDate vencimento) {
         this.identificador = requireNonNull(identificador);
-        this.linhaDigitavel = requireNonNull(linhaDigitavel);
-        Validate.matchesPattern(linhaDigitavel, "[0-9]{47}", "A linha digitável deve ter 47 dígitos.");
+        this.linhaDigitavel = new LinhaDigitavel(linhaDigitavel);
         this.beneficiario = Validate.notBlank(beneficiario, "Informe o beneficiário.");
         this.valorNominal = validarValorNominal(valorNominal);
-        this.vencimento = requireNonNull(vencimento);
+        Validate.isTrue(this.linhaDigitavel.valorNominal().orElse(this.valorNominal)
+                .compareTo(this.valorNominal) == 0, "BoletoInvalido: valor nominal incompatível com o código.");
+        this.vencimento = this.linhaDigitavel.resolverVencimento(vencimento);
+    }
+
+    public static Boleto restaurar(BoletoIdentificador identificador, String linhaDigitavel, String beneficiario,
+            BigDecimal valorNominal, LocalDate vencimento, Optional<RejeicaoBoletoIdentificador> rejeicao,
+            Optional<PagamentoBoletoIdentificador> pagamento) {
+        var boleto = new Boleto(identificador, linhaDigitavel, beneficiario, valorNominal, vencimento);
+        boleto.rejeicao = requireNonNull(rejeicao);
+        boleto.pagamento = requireNonNull(pagamento);
+        return boleto;
     }
 
     private static BigDecimal validarValorNominal(BigDecimal valor) {
@@ -86,7 +96,7 @@ public final class Boleto implements IAgregado<BoletoIdentificador> {
         return Optional.of(identificador);
     }
 
-    public String getLinhaDigitavel() { return linhaDigitavel; }
+    public String getLinhaDigitavel() { return linhaDigitavel.toString(); }
     public String getBeneficiario() { return beneficiario; }
     public BigDecimal getValorNominal() { return valorNominal; }
     public LocalDate getVencimento() { return vencimento; }

@@ -1,0 +1,128 @@
+.tela {
+  max-width: 1120px;
+  margin: 2rem auto;
+  padding: 0 1.25rem;
+  color: #262626;
+}
+.tela h1 {
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+.tela h2 {
+  font-size: 1.2rem;
+}
+.cartao {
+  background: white;
+  border: 1px solid #e4e0dc;
+  border-radius: 0.6rem;
+  padding: 1.5rem;
+  margin: 1.25rem 0;
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 1rem;
+}
+.campos {
+  display: grid;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  max-width: 580px;
+}
+.tela label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 500;
+}
+.tela input,
+.tela select {
+  padding: 0.6rem;
+  border: 1px solid #b8b3ae;
+  border-radius: 0.3rem;
+  max-width: 100%;
+  min-width: 0;
+  background: white;
+  color: #262626;
+}
+.tela button {
+  border: 1px solid #a64200;
+  border-radius: 0.3rem;
+  background: #b84b00;
+  color: white;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+}
+.tela button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tela button:focus-visible,
+.tela a:focus-visible {
+  outline: 3px solid #242424;
+  outline-offset: 3px;
+}
+.tela a {
+  color: #944000;
+}
+.linha {
+  display: flex !important;
+  align-items: center;
+  font-weight: normal !important;
+}
+.ajuda {
+  color: #5c5854;
+  font-size: 0.9rem;
+  margin: 0;
+}
+.acoes {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 0.75rem;
+}
+.rolagem {
+  overflow-x: auto;
+  margin-top: 1.5rem;
+}
+.tela table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.tela td,
+.tela th {
+  padding: 0.8rem;
+  border-bottom: 1px solid #e4e0dc;
+  text-align: left;
+  vertical-align: top;
+}
+.tela th {
+  background: #faf7f3;
+}
+.tela td small {
+  display: block;
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.tela td button {
+  display: block;
+  margin-top: 0.6rem;
+}
+.tela [role='alert'] {
+  color: #9a2118;
+}
+@media (max-width: 600px) {
+  .cartao {
+    padding: 1rem;
+  }
+  .tela {
+    margin: 1rem auto;
+  }
+}

@@ -8,5 +8,148 @@ ContextMap {
 
 BoundedContext chavespix implements chavespix {
 	Module chavespix {
+		Aggregate VinculoChavePix {
+			Entity VinculoChavePix {
+				aggregateRoot
+				-VinculoChavePixIdentificador identificador key
+				String cliente
+				String conta
+				-ChavePix chave
+				-SituacaoVinculoChavePix situacao
+				DateTime criadoEm
+				nullable DateTime ativadoEm
+				nullable DateTime excluidoEm
+				-MotivoOperacaoChavePix motivoCadastro
+				nullable -MotivoOperacaoChavePix motivoExclusao
+				nullable -DesafioConfirmacao desafio
+				-List<AuditoriaChavePix> auditoria
+				def void confirmarPosse(DateTime instante);
+				def void excluir(@MotivoOperacaoChavePix motivo, DateTime instante, String requestId);
+				def boolean podeReceber();
+				Repository VinculoChavePixRepository {
+					@VinculoChavePix incluir(@VinculoChavePix agregado);
+					@VinculoChavePix buscarPorIdentificador(@VinculoChavePixIdentificador identificador);
+					boolean existePorIdentificador(@VinculoChavePixIdentificador identificador);
+					void alterar(@VinculoChavePix agregado);
+					void excluir(@VinculoChavePixIdentificador identificador);
+					void bloquearPorConta(String conta);
+					boolean existeVigentePorChave(@ChavePix chave);
+					int contarAtivosPorConta(String conta);
+					List<@VinculoChavePix> daConta(String cliente, String conta);
+				}
+			}
+			ValueObject VinculoChavePixIdentificador { String valor }
+			ValueObject ChavePix {
+				-TipoChavePix tipo
+				String valor
+				def String identidadeCanonica();
+				def boolean exigeConfirmacaoPosse();
+				def boolean titularidadeCompativel(@TipoPessoa tipoPessoa, String documento);
+			}
+			enum TipoChavePix { CPF, CNPJ, EMAIL, TELEFONE, ALEATORIA }
+			enum TipoPessoa { PF, PJ }
+			enum SituacaoVinculoChavePix { PENDENTE_CONFIRMACAO, ATIVA, EXCLUIDA }
+			enum MotivoOperacaoChavePix {
+				SOLICITADO_PELO_USUARIO,
+				PORTABILIDADE,
+				REIVINDICACAO_DE_POSSE,
+				ENCERRAMENTO_DE_CONTA,
+				FRAUDE_OU_SUSPEITA,
+				INATIVIDADE_OU_IRREGULARIDADE_CADASTRAL
+			}
+			enum TipoOperacaoChavePix { CADASTRO, EXCLUSAO }
+			ValueObject DesafioConfirmacao { String identificador DateTime expiraEm }
+			ValueObject AuditoriaChavePix {
+				-TipoOperacaoChavePix operacao
+				-MotivoOperacaoChavePix motivo
+				String requestId
+				DateTime instante
+			}
+			ValueObject PedidoCadastroChavePix {
+				String requestId
+				String conta
+				-TipoChavePix tipo
+				nullable String valor
+				-MotivoOperacaoChavePix motivo
+			}
+			ValueObject PedidoExclusaoChavePix {
+				String requestId
+				-MotivoOperacaoChavePix motivo
+			}
+			ValueObject TitularContaChavePix {
+				String cliente
+				String conta
+				-TipoPessoa tipoPessoa
+				String documento
+				String nome
+				boolean ativa
+				boolean aberturaConcluida
+				boolean identificacaoValidada
+			}
+			ValueObject ResultadoConsultaChavePix {
+				String nomeMascarado
+				String documentoMascarado
+				String instituicao
+				String tipoConta
+			}
+			ValueObject ResumoContaChavePix {
+				-TipoPessoa tipoPessoa
+				int limite
+				int ativas
+			}
+			enum SituacaoRequisicaoChavePix { EM_PROCESSAMENTO, CONCLUIDA, RECUSADA }
+			Service IIdentidadeChavesPixConsulta { String clienteAutenticado(); }
+			Service IContaChavesPixConsulta { @TitularContaChavePix consultar(String cliente, String conta); }
+			Service IRegularidadeCadastralChavesPix {
+				boolean documentoRegular(String tipo, String documento);
+				boolean nomeCompativel(String documento, String nome);
+			}
+			Service IDictChavesPix {
+				boolean disponivel(@ChavePix chave);
+				void cadastrar(String requestId, @ChavePix chave, @TitularContaChavePix titular);
+				void excluir(String requestId, @ChavePix chave);
+				@ResultadoConsultaChavePix consultar(@ChavePix chave);
+			}
+			Service IConfirmacaoPosseChavePix {
+				@DesafioConfirmacao emitir(String contato, String requestId);
+				boolean confirmar(String desafio, String codigo, DateTime instante);
+				@DesafioConfirmacao reenviar(String desafio, String requestId);
+			}
+			Service VinculoChavePixServico {
+				@ResultadoRequisicaoChavePix cadastrar(@PedidoCadastroChavePix pedido, DateTime instante);
+				void confirmar(@VinculoChavePixIdentificador identificador, String codigo, DateTime instante);
+				void reenviar(@VinculoChavePixIdentificador identificador);
+				@ResultadoRequisicaoChavePix excluir(@VinculoChavePixIdentificador identificador, @PedidoExclusaoChavePix pedido, DateTime instante);
+				@ResultadoConsultaChavePix consultarTerceiro(@ChavePix chave);
+				List<@VinculoChavePix> minhasChaves(String conta);
+				@ResumoContaChavePix consultarConta(String conta);
+			}
+		}
+		Aggregate RequisicaoChavePix {
+			Entity RequisicaoChavePix {
+				aggregateRoot
+				-RequisicaoChavePixIdentificador identificador key
+				String assinaturaPedido
+				String cliente
+				String conta
+				-TipoOperacaoChavePix operacao
+				-SituacaoRequisicaoChavePix situacao
+				DateTime solicitadaEm
+				nullable String vinculo
+				nullable String resultado
+				def void concluir(String vinculo, String resultado);
+				def void recusar(String resultado);
+				Repository RequisicaoChavePixRepository {
+					@RequisicaoChavePix incluir(@RequisicaoChavePix agregado);
+					@RequisicaoChavePix buscarPorIdentificador(@RequisicaoChavePixIdentificador identificador);
+					boolean existePorIdentificador(@RequisicaoChavePixIdentificador identificador);
+					void alterar(@RequisicaoChavePix agregado);
+					void excluir(@RequisicaoChavePixIdentificador identificador);
+					void bloquearRequestId(String requestId);
+					void bloquear(@RequisicaoChavePixIdentificador identificador);
+				}
+			}
+			ValueObject RequisicaoChavePixIdentificador { String valor }
+		}
 	}
 }

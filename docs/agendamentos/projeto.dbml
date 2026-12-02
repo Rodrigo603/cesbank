@@ -1,0 +1,42 @@
+// F004: agregados separados; conta e cliente são referências externas sem réplica de entidade.
+Table AGD_AGENDAMENTO {
+ AGD_ID bigint [pk, increment]
+ AGD_VERSAO bigint [not null]
+ AGD_CLIENTE text [not null]
+ AGD_CONTA text [not null]
+ AGD_REQUISICAO varchar(36) [not null, unique]
+ AGD_ASSINATURA text [not null]
+ AGD_INICIO date [not null]
+ AGD_FREQUENCIA varchar(20) [not null]
+ AGD_QUANTIDADE integer
+ AGD_FIM date
+ AGD_ANTERIOR boolean [not null]
+ AGD_ENCERRADO boolean [not null]
+}
+Table OCE_OCORRENCIA {
+ OCE_ID bigint [pk, increment]
+ OCE_VERSAO bigint [not null]
+ AGD_ID bigint [not null, ref: > AGD_AGENDAMENTO.AGD_ID]
+ OCE_NUMERO integer [not null]
+ OCE_REFERENCIA varchar(36) [not null, unique]
+ OCE_NOMINAL date [not null]
+ OCE_EXECUCAO date [not null]
+ OCE_TIPO varchar(20) [not null]
+ OCE_DESTINO varchar(500) [not null]
+ OCE_VALOR decimal(17,2) [not null]
+ OCE_SITUACAO varchar(20) [not null]
+ OCE_PROXIMA timestamptz [not null]
+ OCE_TRANSACAO text
+ OCE_AVISO boolean [not null]
+ Indexes {
+  (AGD_ID, OCE_NUMERO) [unique]
+  (OCE_SITUACAO, OCE_PROXIMA)
+ }
+}
+Table OCT_TENTATIVA {
+ OCE_ID bigint [not null, ref: > OCE_OCORRENCIA.OCE_ID]
+ OCT_INDICE integer [not null]
+ OCT_INSTANTE timestamptz [not null]
+ OCT_MOTIVO text [not null]
+ Indexes { (OCE_ID, OCT_INDICE) [pk] }
+}

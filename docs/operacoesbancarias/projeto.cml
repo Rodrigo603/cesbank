@@ -8,5 +8,369 @@ ContextMap {
 
 BoundedContext operacoesbancarias implements operacoesbancarias {
 	Module operacoesbancarias {
+		// F003/RN001-RN003 e RN011-RN012
+		Aggregate Boleto {
+			Entity Boleto {
+				aggregateRoot
+
+				-BoletoIdentificador identificador key
+				-LinhaDigitavel linhaDigitavel
+				String beneficiario
+				BigDecimal valorNominal
+				Date vencimento
+				-RejeicaoBoletoIdentificador rejeicao nullable
+
+				Repository BoletoRepository {
+					@Boleto incluir(@Boleto agregado);
+					@Boleto buscarPorIdentificador(@BoletoIdentificador identificador);
+					@Boleto buscarPorLinhaDigitavel(@LinhaDigitavel linhaDigitavel);
+					@Boleto bloquearPorIdentificador(@BoletoIdentificador identificador);
+					void alterar(@Boleto agregado);
+				}
+			}
+
+			ValueObject BoletoIdentificador {
+				String valor
+			}
+
+			// Forma canônica dos códigos de 44 e 47 dígitos, conforme a RN002.
+			ValueObject LinhaDigitavel {
+				String valor
+			}
+
+			Service BoletoServico {
+				@Boleto consultarPorCodigo(String codigo);
+			}
+		}
+
+		// F003/RN003-RN010 e RN014
+		Aggregate PagamentoBoleto {
+			Entity PagamentoBoleto {
+				aggregateRoot
+
+				-PagamentoBoletoIdentificador identificador key
+				-BoletoIdentificador boleto
+				// Referência à conta operacional fornecida pela integração.
+				String contaPagadora
+				-ValoresPagamentoBoleto valores
+				Date dataLiquidacao
+				String codigoAutenticacao
+
+				Repository PagamentoBoletoRepository {
+					@PagamentoBoleto incluir(@PagamentoBoleto agregado);
+					@PagamentoBoleto buscarPorIdentificador(@PagamentoBoletoIdentificador identificador);
+					boolean existePorBoleto(@BoletoIdentificador boleto);
+				}
+			}
+
+			ValueObject PagamentoBoletoIdentificador {
+				String valor
+			}
+
+			ValueObject ValoresPagamentoBoleto {
+				BigDecimal nominal
+				BigDecimal multa
+				BigDecimal juros
+				BigDecimal desconto
+			}
+
+			Service PagamentoBoletoServico {
+				void consultarPrevia(@BoletoIdentificador boleto, String cliente);
+				void confirmar(@BoletoIdentificador boleto, String cliente, String contaPagadora);
+				void agendar(@BoletoIdentificador boleto, String cliente, String contaPagadora, Date dataExecucao);
+				void cancelar(String agendamento, String cliente);
+				@PagamentoBoleto executarAgendado(@BoletoIdentificador boleto, String cliente, String contaPagadora);
+			}
+		}
+
+		// F003/RN012-RN014
+		Aggregate RejeicaoBoleto {
+			Entity RejeicaoBoleto {
+				aggregateRoot
+
+				-RejeicaoBoletoIdentificador identificador key
+				String motivo
+				Date data
+				Date prazoRecurso
+				-RecursoBeneficiario recurso nullable
+				-SituacaoRejeicaoBoleto situacao
+
+				Repository RejeicaoBoletoRepository {
+					@RejeicaoBoleto incluir(@RejeicaoBoleto agregado);
+					@RejeicaoBoleto buscarPorIdentificador(@RejeicaoBoletoIdentificador identificador);
+					void alterar(@RejeicaoBoleto agregado);
+				}
+			}
+
+			ValueObject RejeicaoBoletoIdentificador {
+				String valor
+			}
+
+			ValueObject RecursoBeneficiario {
+				String justificativa
+				List<String> anexos
+				Date data
+			}
+
+			enum SituacaoRejeicaoBoleto {
+				AGUARDANDO_RECURSO, RECORRIDA, MANTIDA, ENCERRADA_POR_PAGAMENTO
+			}
+
+			Service RejeicaoBoletoServico {
+				@RejeicaoBoleto rejeitar(@BoletoIdentificador boleto, String motivo);
+				void recorrer(@BoletoIdentificador boleto, @RecursoBeneficiario recurso);
+				@RecursoBeneficiario consultarEvidencias(@BoletoIdentificador boleto);
+				void manter(@BoletoIdentificador boleto);
+				void encerrarPrazo(@BoletoIdentificador boleto, Date referencia);
+			}
+		}
+
+		Aggregate ContaBancaria {
+			Entity ContaBancaria {
+				aggregateRoot
+				-ContaBancariaIdentificador identificador key
+				String cliente
+				-DadosBancarios dadosBancarios
+				-TipoConta tipoConta
+				-Titular titular
+				boolean ativa
+				-Dinheiro saldo
+				-Dinheiro bloqueado
+				-LimitesTransferencia limites
+				def @Dinheiro getSaldoDisponivel();
+				def @RecusaMovimentacao avaliarDebito(@Dinheiro valor, @Dinheiro transferidoNoDia, boolean noturno);
+				def void debitar(@Dinheiro valor);
+				def void creditar(@Dinheiro valor);
+				def void configurarLimites(@LimitesTransferencia limites);
+				Repository ContaBancariaRepository {
+					@ContaBancaria incluir(@ContaBancaria agregado);
+					boolean existePorIdentificador(@ContaBancariaIdentificador identificador);
+					@ContaBancaria buscarPorIdentificador(@ContaBancariaIdentificador identificador);
+					void alterar(@ContaBancaria agregado);
+					void excluir(@ContaBancariaIdentificador identificador);
+					@ContaBancaria buscarPorDadosBancarios(@DadosBancarios dadosBancarios);
+					void bloquear(@ContaBancariaIdentificador identificador);
+				}
+			}
+			ValueObject ContaBancariaIdentificador { String valor }
+			ValueObject Dinheiro {
+				BigDecimal valor
+				String moeda
+				def @Dinheiro somar(@Dinheiro outro);
+				def @Dinheiro subtrair(@Dinheiro outro);
+				def boolean maiorQue(@Dinheiro outro);
+			}
+			ValueObject DadosBancarios {
+				String instituicao
+				String agencia
+				String numero
+				def String numeroMascarado();
+			}
+			ValueObject Titular {
+				String nome
+				String documento
+				def String nomeAbreviado();
+				def String documentoMascarado();
+			}
+			ValueObject LimitesTransferencia {
+				-Dinheiro diario
+				-Dinheiro porTransacao
+				-Dinheiro noturno
+				def @RecusaMovimentacao avaliar(@Dinheiro valor, @Dinheiro transferidoNoDia, boolean noturno);
+			}
+			enum TipoConta { CACC, SVGS, TRAN, SLRY }
+			enum RecusaMovimentacao {
+				CONTA_INEXISTENTE_OU_INATIVA, SALDO_INSUFICIENTE, LIMITE_DIARIO_EXCEDIDO,
+				LIMITE_NOTURNO_EXCEDIDO, LIMITE_POR_TRANSACAO_EXCEDIDO
+			}
+			Service IClienteOperacoesConsulta { String clienteAutenticado(); }
+			Service ContaBancariaServico {
+				@ContaBancaria buscar(@ContaBancariaIdentificador identificador);
+				void configurarLimites(@ContaBancariaIdentificador identificador, @LimitesTransferencia limites);
+			}
+		}
+
+		// F007/RN001-RN007
+		Aggregate LimitesConta {
+			Entity LimitesConta {
+				aggregateRoot
+
+				-LimitesContaIdentificador identificador key
+				-ContaBancariaIdentificador conta
+				-ClienteLimites cliente
+				-ValoresLimites valoresVigentes
+				-List<AlteracaoLimites> alteracoes
+
+				def @ValoresLimites consultarVigentes();
+				def void solicitar(@ValoresLimites valores, DateTime solicitadaEm);
+				def void confirmar(@ConfirmacaoSegundoFator confirmacao, DateTime confirmadaEm);
+				def void efetivar(DateTime referencia);
+
+				Repository LimitesContaRepository {
+					@LimitesConta buscarPorConta(@ContaBancariaIdentificador conta);
+					void alterar(@LimitesConta agregado);
+					List<AlteracaoLimites> listarAlteracoes(@ContaBancariaIdentificador conta);
+				}
+			}
+
+			ValueObject LimitesContaIdentificador { String valor }
+			ValueObject ClienteLimites { String identificador }
+			ValueObject ValoresLimites {
+				-Dinheiro diario
+				-Dinheiro porTransacao
+				-Dinheiro noturno
+				-Dinheiro saque
+			}
+			ValueObject TetosLimites {
+				-Dinheiro diario
+				-Dinheiro porTransacao
+				-Dinheiro noturno
+				-Dinheiro saque
+			}
+			ValueObject AlteracaoLimites {
+				-TipoLimite limite
+				-Dinheiro valorAnterior
+				-Dinheiro valorSolicitado
+				DateTime solicitadaEm
+				DateTime vigenciaEm nullable
+				-SituacaoAlteracaoLimites situacao
+			}
+			ValueObject ConfirmacaoSegundoFator {
+				String identificador
+				DateTime confirmadaEm
+			}
+			enum TipoLimite { DIARIO, POR_TRANSACAO, NOTURNO, SAQUE }
+			enum SituacaoAlteracaoLimites { PENDENTE, VIGENTE, CANCELADA, SUBSTITUIDA, RECUSADA }
+		}
+
+		Service LimitesContaServico {
+			@LimitesConta consultar(@ContaBancariaIdentificador conta, @ClienteLimites cliente);
+			@LimitesConta solicitar(@ContaBancariaIdentificador conta, @ClienteLimites cliente, @ValoresLimites valores);
+			@LimitesConta confirmar(@LimitesContaIdentificador identificador, @ConfirmacaoSegundoFator confirmacao);
+			List<AlteracaoLimites> historico(@ContaBancariaIdentificador conta, @ClienteLimites cliente);
+		}
+
+		Service ITetosLimitesConsulta {
+			@TetosLimites consultar(@ClienteLimites cliente);
+			long consultarCarenciaHoras(@ClienteLimites cliente);
+		}
+		Service ISegundoFatorLimites {
+			@ConfirmacaoSegundoFator verificar(String cliente, String codigo, DateTime instante);
+		}
+
+		Aggregate LancamentoConta {
+			Entity LancamentoConta {
+				aggregateRoot
+				-LancamentoContaIdentificador identificador key
+				-ContaBancariaIdentificador conta
+				-NaturezaLancamento natureza
+				-TipoLancamento tipo
+				-Dinheiro valor
+				DateTime instante
+				String referencia
+				String descricao
+				Repository LancamentoContaRepository {
+					@LancamentoConta incluir(@LancamentoConta agregado);
+					boolean existePorIdentificador(@LancamentoContaIdentificador identificador);
+					@LancamentoConta buscarPorIdentificador(@LancamentoContaIdentificador identificador);
+					void alterar(@LancamentoConta agregado);
+					void excluir(@LancamentoContaIdentificador identificador);
+				}
+			}
+			ValueObject LancamentoContaIdentificador { String valor }
+			enum NaturezaLancamento { CREDITO, DEBITO }
+			enum TipoLancamento { PIX, TRANSFERENCIA_MESMA_INSTITUICAO }
+			Service LancamentoContaServico {
+				@LancamentoConta buscar(@LancamentoContaIdentificador identificador);
+			}
+		}
+
+		Aggregate Transferencia {
+			Entity Transferencia {
+				aggregateRoot
+				-IdentificadorPontaAPonta identificador key
+				-IdRequisicao idRequisicao
+				String cliente
+				-ContaBancariaIdentificador contaOrigem
+				-ContaBancariaIdentificador contaDestino
+				-DestinoTransferencia destino
+				-Dinheiro valor
+				DateTime criadaEm
+				-SituacaoTransacao situacao
+				nullable -RecusaMovimentacao recusa
+				nullable -MotivoDevolucao motivoDevolucao
+				nullable -Comprovante comprovante
+				-List<RegistroSituacao> historico
+				def void efetivar(@Comprovante comprovante, DateTime instante);
+				def void rejeitar(@RecusaMovimentacao recusa, DateTime instante);
+				def void devolver(@MotivoDevolucao motivo, DateTime instante);
+				def boolean corresponde(String cliente, @PedidoTransferencia pedido);
+				Repository TransferenciaRepository {
+					@Transferencia incluir(@Transferencia agregado);
+					boolean existePorIdentificador(@IdentificadorPontaAPonta identificador);
+					@Transferencia buscarPorIdentificador(@IdentificadorPontaAPonta identificador);
+					void alterar(@Transferencia agregado);
+					void excluir(@IdentificadorPontaAPonta identificador);
+					boolean existePorIdRequisicao(@IdRequisicao idRequisicao);
+					@Transferencia buscarPorIdRequisicao(@IdRequisicao idRequisicao);
+					@Dinheiro somarTransferidoPorContaOrigem(@ContaBancariaIdentificador conta, DateTime inicio, DateTime fim);
+				}
+			}
+			ValueObject IdentificadorPontaAPonta {
+				String valor
+				def @IdentificadorPontaAPonta gerar(String instituicao, DateTime instante);
+			}
+			ValueObject IdRequisicao { String valor }
+			ValueObject DestinoTransferencia {
+				-FormaDestino forma
+				nullable -TipoChavePix tipoChave
+				nullable String chave
+				nullable -DadosBancarios dadosBancarios
+			}
+			ValueObject PedidoTransferencia {
+				-IdRequisicao idRequisicao
+				-ContaBancariaIdentificador contaOrigem
+				-DestinoTransferencia destino
+				-Dinheiro valor
+				boolean confirmado
+			}
+			ValueObject PreviaTransferencia {
+				String nomeRecebedor
+				String documentoRecebedor
+				String instituicao
+				-TipoConta tipoConta
+				-FormaDestino forma
+			}
+			ValueObject ParteComprovante {
+				String nome
+				String documento
+				String instituicao
+				String agencia
+				String conta
+				-TipoConta tipoConta
+			}
+			ValueObject Comprovante {
+				-IdentificadorPontaAPonta identificador
+				DateTime dataHora
+				-Dinheiro valor
+				-FormaDestino forma
+				-ParteComprovante pagador
+				-ParteComprovante recebedor
+			}
+			ValueObject RegistroSituacao {
+				-SituacaoTransacao situacao
+				DateTime instante
+			}
+			enum FormaDestino { CHAVE_PIX, DADOS_BANCARIOS }
+			enum TipoChavePix { CPF, CNPJ, PHONE, EMAIL, EVP }
+			enum SituacaoTransacao { EM_PROCESSAMENTO, EFETIVADA, REJEITADA, DEVOLVIDA }
+			enum MotivoDevolucao { MD06, BE08, FR01 }
+			Service IChavePixConsulta { @DadosBancarios resolver(@TipoChavePix tipo, String chave); }
+			Service TransferenciaServico {
+				@Transferencia buscar(@IdentificadorPontaAPonta identificador);
+				@PreviaTransferencia previsualizar(@ContaBancariaIdentificador contaOrigem, @DestinoTransferencia destino);
+				@Transferencia transferir(@PedidoTransferencia pedido, DateTime instante);
+			}
+		}
 	}
 }

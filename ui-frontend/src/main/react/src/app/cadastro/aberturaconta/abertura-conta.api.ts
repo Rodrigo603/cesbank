@@ -25,7 +25,6 @@ export interface DadosAbertura {
     municipio: string;
     uf: string;
     cep: string;
-    codigoIbge: string;
   };
   contatos: { categoria: string; tipo: string; ddd: string; valor: string; principal: boolean }[];
   qualificacao: {
@@ -35,7 +34,6 @@ export interface DadosAbertura {
   documentos: {
     tipo: string;
     numero: string;
-    cpf: string;
     validade: string;
     nomeArquivo: string;
     conteudoBase64: string;
@@ -67,6 +65,7 @@ export function enviarCadastro(
       ...dados,
       requisicao,
       nomeSocial: dados.nomeSocial.trim() || null,
+      documentos: dados.documentos.map((documento) => ({ ...documento, cpf: dados.cpf })),
       qualificacao: {
         ...dados.qualificacao,
         renda: {

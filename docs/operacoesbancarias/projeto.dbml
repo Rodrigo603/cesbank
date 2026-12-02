@@ -1,0 +1,161 @@
+Table CBA_CONTA_BANCARIA {
+ CBA_ID bigint [pk, increment]
+ CBA_VERSAO bigint [not null]
+ CBA_CLIENTE text [not null]
+ CBA_INSTITUICAO varchar(8) [not null]
+ CBA_AGENCIA varchar(4) [not null]
+ CBA_NUMERO varchar(20) [not null]
+ CBA_TIPO_CONTA varchar(4) [not null]
+ CBA_TITULAR_NOME varchar(200) [not null]
+ CBA_TITULAR_DOCUMENTO varchar(14) [not null]
+ CBA_ATIVA boolean [not null]
+ CBA_MOEDA char(3) [not null]
+ CBA_SALDO numeric(17,2) [not null]
+ CBA_BLOQUEADO numeric(17,2) [not null]
+ CBA_LIMITE_DIARIO numeric(17,2) [not null]
+ CBA_LIMITE_POR_TRANSACAO numeric(17,2) [not null]
+ CBA_LIMITE_NOTURNO numeric(17,2) [not null]
+ Indexes {
+  (CBA_INSTITUICAO, CBA_AGENCIA, CBA_NUMERO) [unique]
+  CBA_CLIENTE
+ }
+}
+
+// F007 - Configuração de limites e histórico de alterações
+Table LMC_LIMITES_CONTA {
+ LMC_ID bigint [pk, increment]
+ LMC_VERSAO bigint [not null]
+ CBA_ID bigint [not null, unique, ref: > CBA_CONTA_BANCARIA.CBA_ID]
+ LMC_CLIENTE text [not null]
+ LMC_DIARIO numeric(17,2) [not null]
+ LMC_POR_TRANSACAO numeric(17,2) [not null]
+ LMC_NOTURNO numeric(17,2) [not null]
+ LMC_SAQUE numeric(17,2) [not null]
+ LMC_MOEDA char(3) [not null]
+}
+
+Table LMA_ALTERACAO_LIMITES {
+ LMC_ID bigint [not null, ref: > LMC_LIMITES_CONTA.LMC_ID]
+ LMA_INDICE integer [not null]
+ LMA_TIPO varchar(20) [not null]
+ LMA_VALOR_ANTERIOR numeric(17,2) [not null]
+ LMA_VALOR_SOLICITADO numeric(17,2) [not null]
+ LMA_SOLICITADA_EM timestamptz [not null]
+ LMA_VIGENCIA_EM timestamptz
+LMA_SITUACAO varchar(20) [not null]
+LMA_CONFIRMADA boolean [not null]
+
+ indexes {
+  (LMC_ID, LMA_INDICE) [pk]
+ }
+}
+
+Table LAN_LANCAMENTO_CONTA {
+ LAN_ID bigint [pk, increment]
+ CBA_ID bigint [not null, ref: > CBA_CONTA_BANCARIA.CBA_ID]
+ LAN_NATUREZA varchar(7) [not null]
+ LAN_TIPO varchar(40) [not null]
+ LAN_VALOR numeric(17,2) [not null]
+ LAN_MOEDA char(3) [not null]
+ LAN_INSTANTE timestamptz [not null]
+ LAN_REFERENCIA varchar(64) [not null]
+ LAN_DESCRICAO varchar(140) [not null]
+ Indexes {
+  (CBA_ID, LAN_INSTANTE)
+ }
+}
+
+Table TRF_TRANSFERENCIA {
+ TRF_ID varchar(32) [pk]
+ TRF_VERSAO bigint [not null]
+ TRF_ID_REQUISICAO varchar(36) [not null, unique]
+ TRF_CLIENTE text [not null]
+ CBA_ID_ORIGEM bigint [not null, ref: > CBA_CONTA_BANCARIA.CBA_ID]
+ CBA_ID_DESTINO bigint [not null, ref: > CBA_CONTA_BANCARIA.CBA_ID]
+ TRF_FORMA varchar(15) [not null]
+ TRF_TIPO_CHAVE varchar(5)
+ TRF_CHAVE varchar(77)
+ TRF_DESTINO_INSTITUICAO varchar(8)
+ TRF_DESTINO_AGENCIA varchar(4)
+ TRF_DESTINO_NUMERO varchar(20)
+ TRF_VALOR numeric(17,2) [not null]
+ TRF_MOEDA char(3) [not null]
+ TRF_CRIADA_EM timestamptz [not null]
+ TRF_SITUACAO varchar(16) [not null]
+ TRF_RECUSA varchar(40)
+ TRF_MOTIVO_DEVOLUCAO varchar(4)
+ TRF_CMP_DATA_HORA timestamptz
+ TRF_CMP_PAGADOR_NOME varchar(200)
+ TRF_CMP_PAGADOR_DOCUMENTO varchar(20)
+ TRF_CMP_PAGADOR_INSTITUICAO varchar(8)
+ TRF_CMP_PAGADOR_AGENCIA varchar(4)
+ TRF_CMP_PAGADOR_CONTA varchar(24)
+ TRF_CMP_PAGADOR_TIPO_CONTA varchar(4)
+ TRF_CMP_RECEBEDOR_NOME varchar(200)
+ TRF_CMP_RECEBEDOR_DOCUMENTO varchar(20)
+ TRF_CMP_RECEBEDOR_INSTITUICAO varchar(8)
+ TRF_CMP_RECEBEDOR_AGENCIA varchar(4)
+ TRF_CMP_RECEBEDOR_CONTA varchar(24)
+ TRF_CMP_RECEBEDOR_TIPO_CONTA varchar(4)
+ Indexes {
+  (CBA_ID_ORIGEM, TRF_CRIADA_EM)
+  (TRF_CLIENTE, TRF_CRIADA_EM)
+ }
+}
+
+Table TRH_TRANSFERENCIA_HISTORICO {
+ TRF_ID varchar(32) [not null, ref: > TRF_TRANSFERENCIA.TRF_ID]
+ TRH_INDICE int [not null]
+ TRH_SITUACAO varchar(16) [not null]
+ TRH_INSTANTE timestamptz [not null]
+ Indexes {
+  (TRF_ID, TRH_INDICE) [pk]
+ }
+}
+
+// F003 - Pagamento e agendamento de boleto
+// Chaves locais são geradas pelo banco. Os UUIDs identificam os agregados fora da persistência.
+
+Table BOL_BOLETO {
+  BOL_ID bigint [pk, increment]
+  BOL_IDENTIFICADOR varchar(36) [not null, unique]
+  BOL_LINHA_DIGITAVEL varchar(47) [not null, unique]
+  BOL_BENEFICIARIO varchar(255) [not null]
+  BOL_VALOR_NOMINAL numeric(17,2) [not null]
+  BOL_VENCIMENTO date [not null]
+  REB_ID bigint [unique, ref: > REB_REJEICAO_BOLETO.REB_ID]
+}
+
+Table PAB_PAGAMENTO_BOLETO {
+  PAB_ID bigint [pk, increment]
+  PAB_IDENTIFICADOR varchar(36) [not null, unique]
+  BOL_ID bigint [not null, unique, ref: > BOL_BOLETO.BOL_ID]
+  PAB_CONTA_PAGADORA varchar(255) [not null, note: 'Referência a resolver na integração com contas']
+  PAB_VALOR_NOMINAL numeric(17,2) [not null]
+  PAB_MULTA numeric(17,2) [not null]
+  PAB_JUROS numeric(17,2) [not null]
+  PAB_DESCONTO numeric(17,2) [not null]
+  PAB_DATA_LIQUIDACAO date [not null]
+  PAB_CODIGO_AUTENTICACAO varchar(255) [not null, unique]
+}
+
+Table REB_REJEICAO_BOLETO {
+  REB_ID bigint [pk, increment]
+  REB_IDENTIFICADOR varchar(36) [not null, unique]
+  REB_MOTIVO text [not null]
+  REB_DATA date [not null]
+  REB_PRAZO_RECURSO date [not null]
+  REB_SITUACAO varchar(30) [not null]
+  REB_JUSTIFICATIVA_RECURSO text
+  REB_DATA_RECURSO date
+}
+
+Table ARB_ANEXO_RECURSO_BOLETO {
+  REB_ID bigint [not null, ref: > REB_REJEICAO_BOLETO.REB_ID]
+  ARB_INDICE integer [not null]
+  ARB_REFERENCIA text [not null]
+
+  indexes {
+    (REB_ID, ARB_INDICE) [pk]
+  }
+}

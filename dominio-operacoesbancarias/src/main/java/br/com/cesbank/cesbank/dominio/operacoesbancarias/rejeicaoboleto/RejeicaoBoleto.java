@@ -42,6 +42,19 @@ public final class RejeicaoBoleto implements IAgregado<RejeicaoBoletoIdentificad
         Validate.isTrue(!prazoRecurso.isBefore(data), "O prazo do recurso não pode anteceder a rejeição.");
     }
 
+    public static RejeicaoBoleto restaurar(RejeicaoBoletoIdentificador identificador, String motivo, LocalDate data,
+            LocalDate prazoRecurso, Situacao situacao, Optional<RecursoBeneficiario> recurso) {
+        var rejeicao = new RejeicaoBoleto(identificador, motivo, data, prazoRecurso);
+        requireNonNull(situacao);
+        requireNonNull(recurso).ifPresent(rejeicao::registrarRecurso);
+        Validate.isTrue(situacao != Situacao.AGUARDANDO_RECURSO || recurso.isEmpty(),
+                "A rejeição com recurso não pode estar aguardando.");
+        Validate.isTrue((situacao != Situacao.RECORRIDA && situacao != Situacao.ENCERRADA_POR_PAGAMENTO)
+                || recurso.isPresent(), "A situação da rejeição exige um recurso registrado.");
+        rejeicao.situacao = situacao;
+        return rejeicao;
+    }
+
     public void registrarRecurso(RecursoBeneficiario recurso) {
         Validate.isTrue(!recurso.data().isBefore(data) && !recurso.data().isAfter(prazoRecurso),
                 "O recurso deve ser apresentado dentro do prazo.");
@@ -52,6 +65,13 @@ public final class RejeicaoBoleto implements IAgregado<RejeicaoBoletoIdentificad
 
     public void manter() {
         Validate.validState(situacao == Situacao.RECORRIDA, "Não há recurso para decidir.");
+        situacao = Situacao.MANTIDA;
+    }
+
+    public void encerrarPrazo(LocalDate referencia) {
+        requireNonNull(referencia);
+        Validate.validState(situacao == Situacao.AGUARDANDO_RECURSO && referencia.isAfter(prazoRecurso),
+                "O prazo para um recurso ainda não apresentado precisa ter terminado.");
         situacao = Situacao.MANTIDA;
     }
 

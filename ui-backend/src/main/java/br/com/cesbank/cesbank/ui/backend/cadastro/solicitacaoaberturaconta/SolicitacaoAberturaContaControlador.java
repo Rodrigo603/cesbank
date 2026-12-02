@@ -57,15 +57,17 @@ public class SolicitacaoAberturaContaControlador {
   public SolicitacaoAberturaContaProjecao incluir(
       @RequestBody SolicitacaoAberturaContaRecurso.Envio envio, HttpServletRequest requisicao) {
     var instante = Instant.now();
+    var referenciasVigentes = exigir(referencias, "referências cadastrais");
     var entrada =
-        Objects.requireNonNull(envio).paraDominio(instante, "web:" + requisicao.getRemoteAddr());
+        Objects.requireNonNull(envio)
+            .paraDominio(instante, "web:" + requisicao.getRemoteAddr(), referenciasVigentes);
     var servico =
         new SolicitacaoAberturaContaAplicacaoServico(
             clientes,
             solicitacoes,
             rc,
             rs,
-            exigir(referencias, "referências cadastrais"),
+            referenciasVigentes,
             exigir(validacao, "validação documental e restrições"),
             exigir(abertura, "criação de conta e limites iniciais"));
     return SolicitacaoAberturaContaProjecao.de(servico.incluir(entrada, instante));

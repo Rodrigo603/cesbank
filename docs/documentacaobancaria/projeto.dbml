@@ -1,0 +1,32 @@
+Table AQR_ARQUIVO_GERADO {
+ AQR_ID bigint [pk, increment]
+ AQR_VERSAO bigint [not null]
+ AQR_FORMATO varchar(10) [not null]
+ AQR_CONTEUDO bytea
+}
+Table SEM_SOLICITACAO_EMISSAO {
+ SEM_ID bigint [pk, increment]
+ SEM_VERSAO bigint [not null]
+ SEM_PROTOCOLO varchar(36) [not null, unique]
+ SEM_CLIENTE text [not null]
+ SEM_CONTA text [not null]
+ SEM_TIPO varchar(20) [not null]
+ SEM_FORMATO varchar(10) [not null]
+ SEM_INICIO date
+ SEM_FIM date
+ SEM_NATUREZA varchar(10)
+ SEM_TRANSACAO text
+ SEM_SOLICITADO timestamptz [not null]
+ SEM_EXPIRA timestamptz [not null]
+ SEM_SITUACAO varchar(20) [not null]
+ AQR_ID bigint [unique, ref: > AQR_ARQUIVO_GERADO.AQR_ID]
+ SEM_FALHA text
+ Indexes { (SEM_SITUACAO, SEM_EXPIRA) }
+}
+Table STE_TIPO_EMISSAO {
+ SEM_ID bigint [not null, ref: > SEM_SOLICITACAO_EMISSAO.SEM_ID]
+ STE_TIPO varchar(100) [not null]
+ Indexes { (SEM_ID, STE_TIPO) [pk] }
+}
+// Tipos são conjunto sem ordem. Conta/cliente/transação referenciam provedores externos sem réplica.
+// A expiração descarta AQR_CONTEUDO, preservando solicitação e metadados do arquivo.

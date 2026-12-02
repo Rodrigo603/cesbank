@@ -1,0 +1,73 @@
+.tela {
+  max-width: 1100px;
+  margin: 1.5rem auto;
+  padding: 1rem;
+  color: #182332;
+}
+.cartao {
+  background: white;
+  border: 1px solid #d9dde3;
+  border-radius: 0.6rem;
+  margin: 1rem 0;
+  padding: 1.25rem;
+}
+.campos {
+  display: grid;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  max-width: 600px;
+}
+.campos label {
+  display: grid;
+  gap: 0.4rem;
+}
+.campos input,
+.campos select {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #b7bfca;
+  border-radius: 0.35rem;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.tela button {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #b7bfca;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #182332;
+}
+.tela button:disabled {
+  opacity: 0.6;
+}
+.tela a {
+  color: #a84100;
+}
+.lista {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1rem 0;
+  border-bottom: 1px solid #e3e6eb;
+  overflow-wrap: anywhere;
+}
+.invalido {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #bc3737;
+  border-radius: 0.3rem;
+  color: #9e2525;
+  font-size: 0.85rem;
+}

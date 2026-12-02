@@ -40,6 +40,9 @@ public interface IReferenciasCadastrais {
 
   Referencias vigentes();
 
+  /** Resolve o município informado sem exigir código técnico no formulário do cliente. */
+  String codigoIbgePara(String cep, String municipio, String uf);
+
   boolean enderecoCompativel(Endereco endereco);
 
   LimitesIniciais limitesPara(QualificacaoCliente qualificacao);

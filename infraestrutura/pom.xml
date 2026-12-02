@@ -12,6 +12,12 @@
 	<artifactId>cesbank-infraestrutura</artifactId>
 
 	<dependencies>
+		<!-- F014: geração de extratos e comprovantes em PDF. -->
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>3.0.8</version>
+		</dependency>
 		<dependency>
 			<groupId>dev.sauloaraujo</groupId>
 			<artifactId>d5-framework-infraestrutura</artifactId>

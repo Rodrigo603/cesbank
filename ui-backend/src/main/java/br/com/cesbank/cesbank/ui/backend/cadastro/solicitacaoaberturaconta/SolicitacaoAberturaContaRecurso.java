@@ -2,6 +2,7 @@ package br.com.cesbank.cesbank.ui.backend.cadastro.solicitacaoaberturaconta;
 
 import br.com.cesbank.cesbank.dominio.cadastro.cliente.*;
 import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.*;
+import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.spi.IReferenciasCadastrais;
 import java.time.*;
 import java.util.*;
 import org.apache.commons.lang3.Validate;
@@ -9,13 +10,29 @@ import org.apache.commons.lang3.Validate;
 public final class SolicitacaoAberturaContaRecurso {
   private SolicitacaoAberturaContaRecurso() {}
 
+  public record EnderecoEnvio(
+      String logradouro, String bairro, String municipio, String uf, String cep) {
+    public EnderecoEnvio {
+      Validate.notBlank(logradouro, "Rua obrigatória");
+      Validate.notBlank(bairro, "Bairro obrigatório");
+      Validate.notBlank(municipio, "Município obrigatório");
+      Validate.notBlank(uf, "UF obrigatória");
+      Validate.matchesPattern(Objects.requireNonNull(cep), "[0-9]{8}", "CEP inválido");
+    }
+
+    public Endereco paraDominio(IReferenciasCadastrais referencias) {
+      return new Endereco(
+          logradouro, bairro, municipio, uf, cep, referencias.codigoIbgePara(cep, municipio, uf));
+    }
+  }
+
   public record Envio(
       String requisicao,
       String cpf,
       String nomeCivil,
       Optional<String> nomeSocial,
       LocalDate nascimento,
-      Endereco endereco,
+      EnderecoEnvio endereco,
       List<Contato> contatos,
       QualificacaoCliente qualificacao,
       List<DocumentoCadastral> documentos,
@@ -41,7 +58,8 @@ public final class SolicitacaoAberturaContaRecurso {
       Objects.requireNonNull(subtipoConta);
     }
 
-    public SolicitacaoAberturaConta paraDominio(Instant instante, String origem) {
+    public SolicitacaoAberturaConta paraDominio(
+        Instant instante, String origem, IReferenciasCadastrais referencias) {
       Validate.isTrue(
           aceitouTermos && aceitouPrivacidade, "Aceite dos termos e da privacidade obrigatório");
       var cliente =
@@ -52,7 +70,7 @@ public final class SolicitacaoAberturaContaRecurso {
               nomeSocial,
               nascimento,
               instante.atZone(ZoneId.of("America/Sao_Paulo")).toLocalDate(),
-              endereco,
+              endereco.paraDominio(referencias),
               contatos,
               qualificacao);
       return new SolicitacaoAberturaConta(
