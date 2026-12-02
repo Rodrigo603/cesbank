@@ -1,21 +1,24 @@
 package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.lancamentoconta;
 
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.lancamentoconta.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.lancamentoconta.spi.ILancamentoContaRepositorio;
 import br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.contabancaria.IContaBancariaRepositorioJpa;
 import dev.sauloaraujo.d5.framework.dominio.AgregadoInexistenteExcecao;
 import dev.sauloaraujo.d5.framework.infraestrutura.AgregadoRepositorioAbstrato;
-import java.util.Objects;
+import java.util.*;
 
 public final class LancamentoContaRepositorio
     extends AgregadoRepositorioAbstrato<
         LancamentoContaIdentificador, LancamentoConta, Long, LancamentoContaJpa>
     implements ILancamentoContaRepositorio {
+  private final ILancamentoContaRepositorioJpa jpa;
   private final IContaBancariaRepositorioJpa contas;
 
   public LancamentoContaRepositorio(
       ILancamentoContaRepositorioJpa jpa, IContaBancariaRepositorioJpa contas) {
     super(jpa, LancamentoContaServico.IDENTIFICADOR_INEXISTENTE_MODELO);
+    this.jpa = Objects.requireNonNull(jpa);
     this.contas = Objects.requireNonNull(contas);
   }
 
@@ -39,6 +42,29 @@ public final class LancamentoContaRepositorio
       throw new AgregadoInexistenteExcecao(
           LancamentoContaServico.IDENTIFICADOR_INEXISTENTE_MODELO.formatted(id));
     }
+  }
+
+  @Override
+  public boolean existePorReferencia(
+      ContaBancariaIdentificador conta, NaturezaLancamento natureza, String referencia) {
+    return !buscarReferencias(conta, natureza, referencia).isEmpty();
+  }
+
+  @Override
+  public LancamentoContaIdentificador identificarPorReferencia(
+      ContaBancariaIdentificador conta, NaturezaLancamento natureza, String referencia) {
+    return buscarReferencias(conta, natureza, referencia).stream()
+        .findFirst()
+        .map(id -> new LancamentoContaIdentificador(id.toString()))
+        .orElseThrow(() -> new NoSuchElementException("Lançamento inexistente"));
+  }
+
+  private List<Long> buscarReferencias(
+      ContaBancariaIdentificador conta, NaturezaLancamento natureza, String referencia) {
+    Objects.requireNonNull(conta);
+    Objects.requireNonNull(natureza);
+    Objects.requireNonNull(referencia);
+    return jpa.identificarPorReferencia(Long.valueOf(conta.toString()), natureza, referencia);
   }
 
   @Override

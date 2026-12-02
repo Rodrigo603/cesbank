@@ -136,7 +136,7 @@ public class DadosDemonstracao implements ApplicationRunner {
 			// segue para criar
 		}
 		contaBancariaRepositorio.incluir(new ContaBancaria(Optional.empty(), cliente, dados, TipoConta.CACC, titular,
-				true, Dinheiro.reais(saldo), Dinheiro.zero(Dinheiro.REAL), LimitesTransferencia.maximos()));
+				true, Dinheiro.reais(saldo), Dinheiro.zero(Dinheiro.REAL), LimitesTransferencia.maximos(), Optional.empty()));
 		LOG.info("Conta de demonstração {} criada para o cliente {}", dados.numero(), cliente);
 	}
 }

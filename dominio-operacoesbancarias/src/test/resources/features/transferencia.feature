@@ -137,6 +137,37 @@ Funcionalidade: F002 — Iniciação de transferência
     Quando configuro os limites diário "5000.00", por transação "2000.00" e noturno "500.00"
     Então a conta passa a ter esses limites
 
+  @RN016
+  Cenário: Abertura pelo cadastro cria conta ativa com limites limitados aos tetos
+    Quando o cadastro pede a abertura "a1" para o cliente "cliente9" com limites diário "50000.00", por transação "15000.00" e noturno "3000.00"
+    Então é criada uma conta ativa na agência "0001" com saldo "0.00"
+    E a conta tem limites diário "20000.00", por transação "10000.00" e noturno "1000.00"
+
+  @RN016
+  Cenário: Abertura repetida devolve a mesma conta
+    Dado que a abertura "a1" já criou a conta "1" do cliente "cliente1"
+    Quando o cadastro pede a abertura "a1" para o cliente "cliente1" com limites diário "500.00", por transação "500.00" e noturno "100.00"
+    Então a conta devolvida é "1" e nenhuma conta é incluída
+
+  @RN017
+  Cenário: Débito por integração sem saldo não altera a conta
+    Quando outro contexto debita "5000.01" da conta de origem com a referência "parcela:1"
+    Então a movimentação responde "SALDO_INSUFICIENTE"
+    E nenhuma conta é alterada
+
+  @RN017
+  Cenário: Mesma referência não duplica a movimentação
+    Dado que outro contexto já creditou a conta de origem com a referência "emprestimo:7" no lançamento "L1"
+    Quando outro contexto credita "1000.00" na conta de origem com a referência "emprestimo:7"
+    Então a movimentação responde "EFETIVADO" com o lançamento "L1"
+    E nenhuma conta é alterada
+
+  @RN017
+  Cenário: Crédito por integração gera lançamento de empréstimo
+    Quando outro contexto credita "1000.00" na conta de origem com a referência "emprestimo:8"
+    Então a movimentação responde "EFETIVADO"
+    E a conta de origem fica com saldo "6000.00" e um lançamento de crédito do tipo "EMPRESTIMO"
+
   @RN015
   Cenário: Limite acima do teto do sistema é recusado
     Quando configuro os limites diário "20000.01", por transação "2000.00" e noturno "500.00"

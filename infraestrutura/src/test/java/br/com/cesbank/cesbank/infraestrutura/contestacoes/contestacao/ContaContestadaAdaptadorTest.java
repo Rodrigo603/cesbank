@@ -104,7 +104,7 @@ class ContaContestadaAdaptadorTest {
 	private ContaBancaria conta(String numero, String cliente, Titular titular, String saldo) {
 		return contas.incluir(new ContaBancaria(Optional.empty(), cliente, DadosBancarios.cesbank("0001", numero),
 				TipoConta.CACC, titular, true, Dinheiro.reais(saldo), Dinheiro.reais("0.00"),
-				LimitesTransferencia.maximos()));
+				LimitesTransferencia.maximos(), Optional.empty()));
 	}
 
 	private ContaBancaria relida(ContaBancaria conta) {

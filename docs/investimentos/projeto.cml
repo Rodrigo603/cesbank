@@ -1,12 +1,147 @@
 import "../compartilhado/projeto.cml"
+import "../operacoesbancarias/projeto.cml"
 
 ContextMap {
-	contains investimentos, compartilhado
+	contains investimentos, operacoesbancarias, compartilhado
 
 	investimentos Downstream-Upstream compartilhado
+	investimentos Downstream-Upstream operacoesbancarias
 }
 
 BoundedContext investimentos implements investimentos {
 	Module investimentos {
+		Aggregate ProdutoInvestimento {
+			Entity ProdutoInvestimento {
+				aggregateRoot
+				-ProdutoInvestimentoIdentificador identificador key
+				String nome
+				-TipoAtivo tipoAtivo
+				nullable -Rentabilidade rentabilidade
+				-Liquidez liquidez
+				int carenciaDias
+				-Dinheiro aplicacaoMinima
+				nullable String codigoNegociacao
+				boolean disponivel
+				def boolean isRendaFixa();
+				def void validarAplicacao(@Dinheiro valor);
+				def Date carenciaAte(Date dataAplicacao);
+				Repository ProdutoInvestimentoRepository {
+					@ProdutoInvestimento incluir(@ProdutoInvestimento agregado);
+					boolean existePorIdentificador(@ProdutoInvestimentoIdentificador identificador);
+					@ProdutoInvestimento buscarPorIdentificador(@ProdutoInvestimentoIdentificador identificador);
+					void alterar(@ProdutoInvestimento agregado);
+					void excluir(@ProdutoInvestimentoIdentificador identificador);
+					boolean existePorNome(String nome, @ProdutoInvestimentoIdentificador ignorado);
+				}
+			}
+			ValueObject ProdutoInvestimentoIdentificador { String valor }
+			ValueObject Rentabilidade {
+				-TipoRentabilidade tipo
+				BigDecimal taxa
+				def BigDecimal fatorDiario(Date dia, @IIndicadoresConsulta indicadores);
+			}
+			enum TipoAtivo { CDB, FUNDO, ACAO }
+			enum TipoRentabilidade { PREFIXADO, POS_FIXADO_CDI, HIBRIDO_IPCA }
+			enum Liquidez { DIARIA, CARENCIA }
+			Service IIndicadoresConsulta {
+				BigDecimal cdiAnual(Date dia);
+				BigDecimal ipcaAnual(Date dia);
+			}
+			Service ProdutoInvestimentoServico {
+				@ProdutoInvestimento incluir(@ProdutoInvestimento agregado);
+				@ProdutoInvestimento buscar(@ProdutoInvestimentoIdentificador identificador);
+				void alterar(@ProdutoInvestimento agregado);
+				void excluir(@ProdutoInvestimentoIdentificador identificador);
+			}
+		}
+
+		Aggregate Aplicacao {
+			Entity Aplicacao {
+				aggregateRoot
+				-AplicacaoIdentificador identificador key
+				String cliente
+				-ContaBancariaIdentificador conta
+				-ProdutoInvestimentoIdentificador produto
+				-TipoAtivo tipoAtivo
+				nullable -Rentabilidade rentabilidade
+				nullable Date carenciaAte
+				Date dataAplicacao
+				-Dinheiro principal
+				BigDecimal fator
+				Date apuradoAte
+				nullable String codigoNegociacao
+				long quantidade
+				-Dinheiro precoMedio
+				-SituacaoAplicacao situacao
+				-List<RegistroResgate> resgates
+				def void apurar(Date ate, @IIndicadoresConsulta indicadores);
+				def @Dinheiro getSaldo();
+				def void comprar(long quantidade, @Dinheiro cotacao, @Dinheiro corretagem);
+				def @SimulacaoResgate simularResgate(@PedidoResgate pedido, Date data, @Dinheiro cotacao, @Dinheiro corretagem);
+				def void resgatar(@SimulacaoResgate simulacao, Date data);
+				Repository AplicacaoRepository {
+					@Aplicacao incluir(@Aplicacao agregado);
+					boolean existePorIdentificador(@AplicacaoIdentificador identificador);
+					@Aplicacao buscarPorIdentificador(@AplicacaoIdentificador identificador);
+					void alterar(@Aplicacao agregado);
+					void excluir(@AplicacaoIdentificador identificador);
+					void bloquear(@AplicacaoIdentificador identificador);
+					boolean existePorProduto(@ProdutoInvestimentoIdentificador produto);
+					boolean existePosicaoAcao(@ContaBancariaIdentificador conta, @ProdutoInvestimentoIdentificador produto);
+					@AplicacaoIdentificador identificarPosicaoAcao(@ContaBancariaIdentificador conta, @ProdutoInvestimentoIdentificador produto);
+					List<@AplicacaoIdentificador> identificarRendaFixaAtivas();
+				}
+			}
+			ValueObject AplicacaoIdentificador { String valor }
+			ValueObject PedidoAplicacao {
+				-ProdutoInvestimentoIdentificador produto
+				-ContaBancariaIdentificador conta
+				nullable -Dinheiro valor
+				nullable long quantidade
+			}
+			ValueObject PedidoResgate {
+				nullable -Dinheiro valor
+				nullable long quantidade
+			}
+			ValueObject SimulacaoResgate {
+				Date data
+				-Dinheiro valorBruto
+				-Dinheiro principal
+				BigDecimal resultado
+				-Dinheiro impostoRenda
+				-Dinheiro iof
+				-Dinheiro custos
+				-Dinheiro valorLiquido
+				long diasDecorridos
+				BigDecimal aliquotaIr
+				BigDecimal aliquotaIof
+				long quantidade
+			}
+			ValueObject RegistroResgate {
+				Date data
+				-Dinheiro valorBruto
+				-Dinheiro impostoRenda
+				-Dinheiro iof
+				-Dinheiro custos
+				-Dinheiro valorLiquido
+				long quantidade
+			}
+			ValueObject TabelaRegressiva {
+				def BigDecimal aliquotaIr(long dias);
+				def BigDecimal aliquotaIof(long dias);
+			}
+			enum SituacaoAplicacao { ATIVA, RESGATADA_PARCIALMENTE, RESGATADA }
+			Service ICotacaoConsulta {
+				@Dinheiro cotacao(String codigoNegociacao);
+				@Dinheiro corretagem();
+			}
+			Service AplicacaoServico {
+				@Aplicacao buscar(@AplicacaoIdentificador identificador);
+				@Aplicacao aplicar(@PedidoAplicacao pedido, DateTime instante);
+				@SimulacaoResgate simularResgate(@AplicacaoIdentificador identificador, @PedidoResgate pedido, DateTime instante);
+				@SimulacaoResgate resgatar(@AplicacaoIdentificador identificador, @PedidoResgate pedido, DateTime instante);
+				void apurarRendimentos(Date ate);
+			}
+		}
 	}
 }

@@ -56,6 +56,26 @@ export function App() {
                       </NavLink>
                     </li>
                   )}
+                  <li className="nav-item">
+                    <Link className="nav-link" to="/operacoesbancarias/conta-bancaria/pesquisa">
+                      Contas
+                    </Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link" to="/operacoesbancarias/transferencia/pesquisa">
+                      Transferências
+                    </Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link" to="/investimentos/aplicacao/pesquisa">
+                      Investimentos
+                    </Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link" to="/investimentos/produto-investimento/pesquisa">
+                      Produtos
+                    </Link>
+                  </li>
                 </ul>
                 <ul className="navbar-nav ms-auto">
                   <li className="nav-item">

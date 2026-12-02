@@ -1,6 +1,7 @@
 package br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria;
 
 import dev.sauloaraujo.d5.framework.dominio.IObjetoValor;
+import java.math.*;
 import java.time.LocalTime;
 import java.util.*;
 import org.apache.commons.lang3.Validate;
@@ -30,6 +31,22 @@ public record LimitesTransferencia(Dinheiro diario, Dinheiro porTransacao, Dinhe
 
   public static LimitesTransferencia maximos() {
     return new LimitesTransferencia(TETO_DIARIO, TETO_POR_TRANSACAO, TETO_NOTURNO);
+  }
+
+  public static LimitesTransferencia limitadosAosTetos(
+      BigDecimal diario, BigDecimal porTransacao, BigDecimal noturno) {
+    var d = limitar(diario, TETO_DIARIO);
+    var t = limitar(porTransacao, d.maiorQue(TETO_POR_TRANSACAO) ? TETO_POR_TRANSACAO : d);
+    var n = limitar(noturno, t.maiorQue(TETO_NOTURNO) ? TETO_NOTURNO : t);
+    return new LimitesTransferencia(d, t, n);
+  }
+
+  private static Dinheiro limitar(BigDecimal valor, Dinheiro teto) {
+    Objects.requireNonNull(valor);
+    Validate.isTrue(valor.signum() >= 0, "Limite negativo");
+    var dinheiro =
+        new Dinheiro(valor.setScale(Dinheiro.CASAS_DECIMAIS, RoundingMode.DOWN), Dinheiro.REAL);
+    return dinheiro.maiorQue(teto) ? teto : dinheiro;
   }
 
   public static boolean isHorarioNoturno(LocalTime horario) {

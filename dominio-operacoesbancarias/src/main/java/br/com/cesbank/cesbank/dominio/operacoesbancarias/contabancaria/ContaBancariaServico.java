@@ -4,12 +4,18 @@ import br.com.cesbank.cesbank.dominio.Autorizacao;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.*;
 import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoServicoAbstrato;
 import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
+import java.security.SecureRandom;
 import java.util.*;
+import java.util.random.RandomGenerator;
+import org.apache.commons.lang3.Validate;
 
 public final class ContaBancariaServico
     extends AgregadoServicoAbstrato<
         ContaBancariaIdentificador, ContaBancaria, ContaBancariaAutorizacoes> {
   public static final String IDENTIFICADOR_INEXISTENTE_MODELO = "Conta bancária inexistente: %s";
+  public static final int TENTATIVAS_NUMERO = 10;
+  public static final int DIGITOS_NUMERO = 10;
+  private final RandomGenerator aleatorio = new SecureRandom();
   private final IContaBancariaRepositorio contas;
   private final Optional<IClienteOperacoesConsulta> identidade;
 
@@ -52,5 +58,38 @@ public final class ContaBancariaServico
 
   public LimitesTransferencia tetos() {
     return LimitesTransferencia.maximos();
+  }
+
+  public ContaBancaria abrir(
+      String referencia,
+      String cliente,
+      TipoConta tipoConta,
+      Titular titular,
+      LimitesTransferencia limites) {
+    Validate.notBlank(referencia, "Referência de abertura obrigatória");
+    Validate.notBlank(cliente, "Cliente obrigatório");
+    Objects.requireNonNull(tipoConta);
+    Objects.requireNonNull(titular);
+    Objects.requireNonNull(limites);
+    if (contas.existePorReferenciaAbertura(referencia)) {
+      var existente = contas.buscarPorReferenciaAbertura(referencia);
+      Validate.validState(
+          existente.getCliente().equals(cliente), "Referência de abertura usada por outro cliente");
+      return existente;
+    }
+    for (int i = 0; i < TENTATIVAS_NUMERO; i++) {
+      var dados = DadosBancarios.cesbank(ContaBancaria.AGENCIA_PADRAO, gerarNumero());
+      if (!contas.existePorDadosBancarios(dados))
+        return contas.incluir(
+            ContaBancaria.abrir(referencia, cliente, dados, tipoConta, titular, limites));
+    }
+    throw new IllegalStateException("Não foi possível gerar número de conta único");
+  }
+
+  private String gerarNumero() {
+    var numero = new StringBuilder(DIGITOS_NUMERO);
+    numero.append(1 + aleatorio.nextInt(9));
+    for (int i = 1; i < DIGITOS_NUMERO; i++) numero.append(aleatorio.nextInt(10));
+    return numero.toString();
   }
 }

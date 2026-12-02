@@ -1,0 +1,54 @@
+Table PIN_PRODUTO_INVESTIMENTO {
+ PIN_ID bigint [pk, increment]
+ PIN_VERSAO bigint [not null]
+ PIN_NOME varchar(100) [not null, unique]
+ PIN_TIPO_ATIVO varchar(5) [not null]
+ PIN_TIPO_RENTABILIDADE varchar(14)
+ PIN_TAXA numeric(9,4)
+ PIN_LIQUIDEZ varchar(8) [not null]
+ PIN_CARENCIA_DIAS int [not null]
+ PIN_APLICACAO_MINIMA numeric(17,2) [not null]
+ PIN_MOEDA char(3) [not null]
+ PIN_CODIGO_NEGOCIACAO varchar(6)
+ PIN_DISPONIVEL boolean [not null]
+}
+
+Table APL_APLICACAO {
+ APL_ID bigint [pk, increment]
+ APL_VERSAO bigint [not null]
+ APL_CLIENTE text [not null]
+ CBA_ID bigint [not null, ref: > CBA_CONTA_BANCARIA.CBA_ID]
+ PIN_ID bigint [not null, ref: > PIN_PRODUTO_INVESTIMENTO.PIN_ID]
+ APL_TIPO_ATIVO varchar(5) [not null]
+ APL_TIPO_RENTABILIDADE varchar(14)
+ APL_TAXA numeric(9,4)
+ APL_CARENCIA_ATE date
+ APL_DATA_APLICACAO date [not null]
+ APL_PRINCIPAL numeric(17,2) [not null]
+ APL_MOEDA char(3) [not null]
+ APL_FATOR numeric(24,16) [not null]
+ APL_APURADO_ATE date [not null]
+ APL_CODIGO_NEGOCIACAO varchar(6)
+ APL_QUANTIDADE bigint [not null]
+ APL_PRECO_MEDIO numeric(17,2) [not null]
+ APL_SITUACAO varchar(22) [not null]
+ Indexes {
+  (APL_CLIENTE, APL_SITUACAO)
+  (CBA_ID, PIN_ID, APL_SITUACAO)
+ }
+}
+
+Table ARG_APLICACAO_RESGATE {
+ APL_ID bigint [not null, ref: > APL_APLICACAO.APL_ID]
+ ARG_INDICE int [not null]
+ ARG_DATA date [not null]
+ ARG_VALOR_BRUTO numeric(17,2) [not null]
+ ARG_IMPOSTO_RENDA numeric(17,2) [not null]
+ ARG_IOF numeric(17,2) [not null]
+ ARG_CUSTOS numeric(17,2) [not null]
+ ARG_VALOR_LIQUIDO numeric(17,2) [not null]
+ ARG_QUANTIDADE bigint [not null]
+ Indexes {
+  (APL_ID, ARG_INDICE) [pk]
+ }
+}

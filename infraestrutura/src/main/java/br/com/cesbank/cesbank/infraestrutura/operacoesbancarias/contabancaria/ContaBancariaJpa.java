@@ -86,6 +86,10 @@ public class ContaBancariaJpa implements IAgregadoJpa<ContaBancaria> {
   @Column(name = "CBA_LIMITE_NOTURNO", precision = 17, scale = 2)
   private BigDecimal limiteNoturno;
 
+  @Size(max = ContaBancaria.TAMANHO_REFERENCIA_ABERTURA)
+  @Column(name = "CBA_REFERENCIA_ABERTURA", unique = true, updatable = false)
+  private @Nullable String referenciaAbertura;
+
   @SuppressWarnings("NullAway.Init")
   protected ContaBancariaJpa() {}
 
@@ -107,6 +111,7 @@ public class ContaBancariaJpa implements IAgregadoJpa<ContaBancaria> {
     j.limiteDiario = c.getLimites().diario().valor();
     j.limitePorTransacao = c.getLimites().porTransacao().valor();
     j.limiteNoturno = c.getLimites().noturno().valor();
+    j.referenciaAbertura = c.getReferenciaAbertura().orElse(null);
     return j;
   }
 
@@ -123,7 +128,8 @@ public class ContaBancariaJpa implements IAgregadoJpa<ContaBancaria> {
         new LimitesTransferencia(
             new Dinheiro(limiteDiario, moeda),
             new Dinheiro(limitePorTransacao, moeda),
-            new Dinheiro(limiteNoturno, moeda)));
+            new Dinheiro(limiteNoturno, moeda)),
+        Optional.ofNullable(referenciaAbertura));
   }
 
   public @Nullable Long getIdentificador() {

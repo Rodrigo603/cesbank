@@ -119,6 +119,6 @@ public class ContaContestadaAdaptador implements IContaContestada {
 	private static ContaBancaria comBloqueado(ContaBancaria conta, Dinheiro bloqueado) {
 		return new ContaBancaria(conta.getIdentificador(), conta.getCliente(), conta.getDadosBancarios(),
 				conta.getTipoConta(), conta.getTitular(), conta.isAtiva(), conta.getSaldo(), bloqueado,
-				conta.getLimites());
+				conta.getLimites(), conta.getReferenciaAbertura());
 	}
 }

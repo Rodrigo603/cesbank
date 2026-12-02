@@ -137,6 +137,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				-Dinheiro saldo
 				-Dinheiro bloqueado
 				-LimitesTransferencia limites
+				nullable String referenciaAbertura
 				def @Dinheiro getSaldoDisponivel();
 				def @RecusaMovimentacao avaliarDebito(@Dinheiro valor, @Dinheiro transferidoNoDia, boolean noturno);
 				def void debitar(@Dinheiro valor);
@@ -149,6 +150,9 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 					void alterar(@ContaBancaria agregado);
 					void excluir(@ContaBancariaIdentificador identificador);
 					@ContaBancaria buscarPorDadosBancarios(@DadosBancarios dadosBancarios);
+					boolean existePorDadosBancarios(@DadosBancarios dadosBancarios);
+					boolean existePorReferenciaAbertura(String referencia);
+					@ContaBancaria buscarPorReferenciaAbertura(String referencia);
 					void bloquear(@ContaBancariaIdentificador identificador);
 				}
 			}
@@ -177,6 +181,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				-Dinheiro porTransacao
 				-Dinheiro noturno
 				def @RecusaMovimentacao avaliar(@Dinheiro valor, @Dinheiro transferidoNoDia, boolean noturno);
+				def @LimitesTransferencia limitadosAosTetos(BigDecimal diario, BigDecimal porTransacao, BigDecimal noturno);
 			}
 			enum TipoConta { CACC, SVGS, TRAN, SLRY }
 			enum RecusaMovimentacao {
@@ -187,6 +192,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 			Service ContaBancariaServico {
 				@ContaBancaria buscar(@ContaBancariaIdentificador identificador);
 				void configurarLimites(@ContaBancariaIdentificador identificador, @LimitesTransferencia limites);
+				@ContaBancaria abrir(String referencia, String cliente, @TipoConta tipoConta, @Titular titular, @LimitesTransferencia limites);
 			}
 		}
 
@@ -275,13 +281,21 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 					@LancamentoConta buscarPorIdentificador(@LancamentoContaIdentificador identificador);
 					void alterar(@LancamentoConta agregado);
 					void excluir(@LancamentoContaIdentificador identificador);
+					boolean existePorReferencia(@ContaBancariaIdentificador conta, @NaturezaLancamento natureza, String referencia);
+					@LancamentoContaIdentificador identificarPorReferencia(@ContaBancariaIdentificador conta, @NaturezaLancamento natureza, String referencia);
 				}
 			}
 			ValueObject LancamentoContaIdentificador { String valor }
+			ValueObject ResultadoMovimentacao {
+				-SituacaoMovimentacao situacao
+				nullable -LancamentoContaIdentificador lancamento
+			}
 			enum NaturezaLancamento { CREDITO, DEBITO }
-			enum TipoLancamento { PIX, TRANSFERENCIA_MESMA_INSTITUICAO }
+			enum TipoLancamento { PIX, TRANSFERENCIA_MESMA_INSTITUICAO, EMPRESTIMO, OUTROS }
+			enum SituacaoMovimentacao { EFETIVADO, SALDO_INSUFICIENTE, INDISPONIVEL }
 			Service LancamentoContaServico {
 				@LancamentoConta buscar(@LancamentoContaIdentificador identificador);
+				@ResultadoMovimentacao movimentar(@ContaBancariaIdentificador conta, @NaturezaLancamento natureza, @Dinheiro valor, String referencia, @TipoLancamento tipo, String descricao, DateTime instante);
 			}
 		}
 

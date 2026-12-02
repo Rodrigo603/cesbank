@@ -5,6 +5,8 @@ import java.util.*;
 import org.apache.commons.lang3.Validate;
 
 public final class ContaBancaria implements IAgregado<ContaBancariaIdentificador> {
+  public static final int TAMANHO_REFERENCIA_ABERTURA = 64;
+  public static final String AGENCIA_PADRAO = "0001";
   private final Optional<ContaBancariaIdentificador> identificador;
   private final String cliente;
   private final DadosBancarios dadosBancarios;
@@ -14,6 +16,7 @@ public final class ContaBancaria implements IAgregado<ContaBancariaIdentificador
   private Dinheiro saldo;
   private final Dinheiro bloqueado;
   private LimitesTransferencia limites;
+  private final Optional<String> referenciaAbertura;
 
   public ContaBancaria(
       Optional<ContaBancariaIdentificador> identificador,
@@ -24,8 +27,15 @@ public final class ContaBancaria implements IAgregado<ContaBancariaIdentificador
       boolean ativa,
       Dinheiro saldo,
       Dinheiro bloqueado,
-      LimitesTransferencia limites) {
+      LimitesTransferencia limites,
+      Optional<String> referenciaAbertura) {
     this.identificador = Objects.requireNonNull(identificador);
+    this.referenciaAbertura = Objects.requireNonNull(referenciaAbertura);
+    referenciaAbertura.ifPresent(
+        r ->
+            Validate.isTrue(
+                !r.isBlank() && r.length() <= TAMANHO_REFERENCIA_ABERTURA,
+                "Referência de abertura inválida"));
     this.cliente = Validate.notBlank(cliente, "Cliente obrigatório");
     this.dadosBancarios = Objects.requireNonNull(dadosBancarios);
     this.tipoConta = Objects.requireNonNull(tipoConta);
@@ -117,5 +127,30 @@ public final class ContaBancaria implements IAgregado<ContaBancariaIdentificador
 
   public LimitesTransferencia getLimites() {
     return limites;
+  }
+
+  public Optional<String> getReferenciaAbertura() {
+    return referenciaAbertura;
+  }
+
+  public static ContaBancaria abrir(
+      String referencia,
+      String cliente,
+      DadosBancarios dadosBancarios,
+      TipoConta tipoConta,
+      Titular titular,
+      LimitesTransferencia limites) {
+    Validate.notBlank(referencia, "Referência de abertura obrigatória");
+    return new ContaBancaria(
+        Optional.empty(),
+        cliente,
+        dadosBancarios,
+        tipoConta,
+        titular,
+        true,
+        Dinheiro.zero(Dinheiro.REAL),
+        Dinheiro.zero(Dinheiro.REAL),
+        limites,
+        Optional.of(referencia));
   }
 }

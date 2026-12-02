@@ -14,7 +14,10 @@ import org.jspecify.annotations.Nullable;
 @Entity
 @Table(
     name = "LAN_LANCAMENTO_CONTA",
-    indexes = @Index(columnList = "CBA_ID, LAN_INSTANTE"))
+    indexes = {
+      @Index(columnList = "CBA_ID, LAN_INSTANTE"),
+      @Index(columnList = "CBA_ID, LAN_NATUREZA, LAN_REFERENCIA")
+    })
 public class LancamentoContaJpa implements IAgregadoJpa<LancamentoConta> {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)

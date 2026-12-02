@@ -39,6 +39,9 @@ public class TransferenciaStepDefinitions {
   PreviaTransferencia previa;
   PedidoTransferencia ultimoPedido;
   LimitesTransferencia limitesConfigurados;
+  LancamentoContaServico lancamentoServico;
+  ContaBancaria contaAberta;
+  ResultadoMovimentacao movimentacao;
   RuntimeException erro;
 
   static ContaBancaria conta(
@@ -52,7 +55,8 @@ public class TransferenciaStepDefinitions {
         ativa,
         base.getSaldo(),
         Dinheiro.reais(bloqueado),
-        limites);
+        limites,
+        base.getReferenciaAbertura());
   }
 
   static Instant as(String horario) {
@@ -73,7 +77,7 @@ public class TransferenciaStepDefinitions {
             true,
             Dinheiro.reais(saldo),
             Dinheiro.reais("0.00"),
-            LimitesTransferencia.maximos()));
+            LimitesTransferencia.maximos(), Optional.empty()));
     when(contas.buscarPorIdentificador(any()))
         .thenAnswer(i -> Optional.ofNullable(banco.get(i.getArgument(0))).orElseThrow());
     when(contas.buscarPorDadosBancarios(any()))
@@ -104,9 +108,21 @@ public class TransferenciaStepDefinitions {
     when(lancamentos.incluir(any()))
         .thenAnswer(
             i -> {
-              lancados.add(i.getArgument(0));
-              return i.getArgument(0);
+              LancamentoConta l = i.getArgument(0);
+              var salvo =
+                  new LancamentoConta(
+                      Optional.of(new LancamentoContaIdentificador("L" + (lancados.size() + 1))),
+                      l.getConta(),
+                      l.getNatureza(),
+                      l.getTipo(),
+                      l.getValor(),
+                      l.getInstante(),
+                      l.getReferencia(),
+                      l.getDescricao());
+              lancados.add(salvo);
+              return salvo;
             });
+    lancamentoServico = new LancamentoContaServico(seguranca, lancamentos, contas);
     when(chavesPix.resolver(any(), anyString()))
         .thenAnswer(
             i ->
@@ -137,7 +153,7 @@ public class TransferenciaStepDefinitions {
             true,
             Dinheiro.reais("0.00"),
             Dinheiro.reais("0.00"),
-            LimitesTransferencia.maximos()));
+            LimitesTransferencia.maximos(), Optional.empty()));
   }
 
   @Dado("que a chave {word} {string} está vinculada à conta de destino")
@@ -409,6 +425,129 @@ public class TransferenciaStepDefinitions {
     assertNull(erro);
     assertEquals(limitesConfigurados, banco.get(idOrigem).getLimites());
     verify(contas).bloquear(idOrigem);
+    verify(contas).alterar(banco.get(idOrigem));
+  }
+
+  @Quando(
+      "o cadastro pede a abertura {string} para o cliente {string} com limites diário {string},"
+          + " por transação {string} e noturno {string}")
+  public void abrir(
+      String referencia, String cliente, String diario, String porTransacao, String noturno) {
+    when(contas.incluir(any()))
+        .thenAnswer(
+            i -> {
+              ContaBancaria c = i.getArgument(0);
+              var id = new ContaBancariaIdentificador("9");
+              var salva =
+                  new ContaBancaria(
+                      Optional.of(id),
+                      c.getCliente(),
+                      c.getDadosBancarios(),
+                      c.getTipoConta(),
+                      c.getTitular(),
+                      c.isAtiva(),
+                      c.getSaldo(),
+                      c.getBloqueado(),
+                      c.getLimites(),
+                      c.getReferenciaAbertura());
+              banco.put(id, salva);
+              return salva;
+            });
+    contaAberta =
+        contaServico.abrir(
+            referencia,
+            cliente,
+            TipoConta.CACC,
+            new Titular("Ana Lima", "11122233344"),
+            LimitesTransferencia.limitadosAosTetos(
+                new java.math.BigDecimal(diario),
+                new java.math.BigDecimal(porTransacao),
+                new java.math.BigDecimal(noturno)));
+  }
+
+  @Então("é criada uma conta ativa na agência {string} com saldo {string}")
+  public void contaCriada(String agencia, String saldo) {
+    assertTrue(contaAberta.isAtiva());
+    assertEquals(agencia, contaAberta.getDadosBancarios().agencia());
+    assertEquals(10, contaAberta.getDadosBancarios().numero().length());
+    assertTrue(contaAberta.getDadosBancarios().isCesbank());
+    assertEquals(Dinheiro.reais(saldo), contaAberta.getSaldo());
+    assertEquals(Optional.of("a1"), contaAberta.getReferenciaAbertura());
+  }
+
+  @Então("a conta tem limites diário {string}, por transação {string} e noturno {string}")
+  public void limitesDaConta(String diario, String porTransacao, String noturno) {
+    assertEquals(
+        new LimitesTransferencia(
+            Dinheiro.reais(diario), Dinheiro.reais(porTransacao), Dinheiro.reais(noturno)),
+        contaAberta.getLimites());
+  }
+
+  @Dado("que a abertura {string} já criou a conta {string} do cliente {string}")
+  public void aberturaExistente(String referencia, String conta, String cliente) {
+    var existente = banco.get(new ContaBancariaIdentificador(conta));
+    assertEquals(cliente, existente.getCliente());
+    when(contas.existePorReferenciaAbertura(referencia)).thenReturn(true);
+    when(contas.buscarPorReferenciaAbertura(referencia)).thenReturn(existente);
+  }
+
+  @Então("a conta devolvida é {string} e nenhuma conta é incluída")
+  public void mesmaConta(String conta) {
+    assertEquals(new ContaBancariaIdentificador(conta), contaAberta.getIdentificador().orElseThrow());
+    verify(contas, never()).incluir(any());
+  }
+
+  void movimentar(NaturezaLancamento natureza, String valor, String referencia) {
+    movimentacao =
+        lancamentoServico.movimentar(
+            idOrigem,
+            natureza,
+            Dinheiro.reais(valor),
+            referencia,
+            TipoLancamento.EMPRESTIMO,
+            "Movimentação de empréstimo",
+            as("14:00"));
+  }
+
+  @Quando("outro contexto debita {string} da conta de origem com a referência {string}")
+  public void debitarIntegracao(String valor, String referencia) {
+    movimentar(NaturezaLancamento.DEBITO, valor, referencia);
+  }
+
+  @Quando("outro contexto credita {string} na conta de origem com a referência {string}")
+  public void creditarIntegracao(String valor, String referencia) {
+    movimentar(NaturezaLancamento.CREDITO, valor, referencia);
+  }
+
+  @Dado(
+      "que outro contexto já creditou a conta de origem com a referência {string} no lançamento"
+          + " {string}")
+  public void creditoExistente(String referencia, String lancamento) {
+    when(lancamentos.existePorReferencia(idOrigem, NaturezaLancamento.CREDITO, referencia))
+        .thenReturn(true);
+    when(lancamentos.identificarPorReferencia(idOrigem, NaturezaLancamento.CREDITO, referencia))
+        .thenReturn(new LancamentoContaIdentificador(lancamento));
+  }
+
+  @Então("a movimentação responde {string}")
+  public void situacaoMovimentacao(String situacao) {
+    assertEquals(SituacaoMovimentacao.valueOf(situacao), movimentacao.situacao());
+  }
+
+  @Então("a movimentação responde {string} com o lançamento {string}")
+  public void movimentacaoOriginal(String situacao, String lancamento) {
+    situacaoMovimentacao(situacao);
+    assertEquals(
+        Optional.of(new LancamentoContaIdentificador(lancamento)), movimentacao.lancamento());
+  }
+
+  @Então("a conta de origem fica com saldo {string} e um lançamento de crédito do tipo {string}")
+  public void creditoRegistrado(String saldo, String tipo) {
+    assertEquals(Dinheiro.reais(saldo), banco.get(idOrigem).getSaldo());
+    assertEquals(1, lancados.size());
+    assertEquals(NaturezaLancamento.CREDITO, lancados.getFirst().getNatureza());
+    assertEquals(TipoLancamento.valueOf(tipo), lancados.getFirst().getTipo());
+    assertEquals(movimentacao.lancamento(), lancados.getFirst().getIdentificador());
     verify(contas).alterar(banco.get(idOrigem));
   }
 

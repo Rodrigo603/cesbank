@@ -1,0 +1,301 @@
+.tela {
+  max-width: 1100px;
+  margin: 1.5rem auto;
+  padding: 1rem;
+  color: #182332;
+}
+.cartao {
+  background: white;
+  border: 1px solid #d9dde3;
+  border-radius: 0.6rem;
+  margin: 1rem 0;
+  padding: 1.25rem;
+}
+.campos {
+  display: grid;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  max-width: 600px;
+}
+.campos label {
+  display: grid;
+  gap: 0.4rem;
+}
+.campos input,
+.campos select {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #b7bfca;
+  border-radius: 0.35rem;
+}
+.marcacao {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+}
+.marcacao input {
+  width: auto;
+}
+.erroCampo {
+  color: #b42318;
+  font-size: 0.9rem;
+}
+.acoes {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.acoes button {
+  padding: 0.6rem 1.1rem;
+  border-radius: 0.35rem;
+  border: 1px solid #1f4f8f;
+  background: #1f4f8f;
+  color: white;
+  cursor: pointer;
+}
+.acoes button.secundario {
+  background: white;
+  color: #1f4f8f;
+}
+.acoes button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tabela th,
+.tabela td {
+  text-align: left;
+  padding: 0.55rem;
+  border-bottom: 1px solid #e4e7eb;
+}
+.tabela tfoot td {
+  font-weight: 600;
+}
+.valor {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+.positivo {
+  color: #146c2e;
+}
+.negativo {
+  color: #b42318;
+}
+.mercado {
+  background: white;
+  border: 1px solid #d9dde3;
+  border-radius: 0.6rem;
+  margin: 1rem 0;
+  padding: 1.1rem 1.25rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.mercadoTopo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.mercadoTitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.mercadoTitulo h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.mercadoRelogio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #5b6673;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.botaoLink {
+  background: none;
+  border: 0;
+  color: #1f4f8f;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+.botaoLink:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.aoVivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #146c2e;
+  background: #e3f4e8;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+.pulso {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #1d9a4a;
+  box-shadow: 0 0 0 0 rgba(29, 154, 74, 0.6);
+  animation: pulsar 1.6s infinite;
+  vertical-align: middle;
+}
+@keyframes pulsar {
+  0% {
+    box-shadow: 0 0 0 0 rgba(29, 154, 74, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 0.5rem rgba(29, 154, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(29, 154, 74, 0);
+  }
+}
+.seloReserva {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #8a5300;
+  background: #fff4e0;
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+}
+.progressoMercado {
+  height: 3px;
+  background: #eef1f5;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progressoMercado div {
+  height: 100%;
+  background: #1d9a4a;
+  transition: width 1s linear;
+}
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+.indicador {
+  display: grid;
+  gap: 0.15rem;
+  background: #f5f8fb;
+  border-radius: 0.5rem;
+  padding: 0.7rem 0.85rem;
+}
+.indicador b {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.indicador small,
+.ticker small {
+  color: #5b6673;
+  font-size: 0.78rem;
+}
+.rotuloMercado {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #5b6673;
+}
+.cotacoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem;
+}
+.ticker {
+  display: grid;
+  gap: 0.2rem;
+  border: 1px solid #d9dde3;
+  border-radius: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  transition: background-color 0.4s;
+}
+.tickerTopo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+.preco {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.variacaoNeutra {
+  color: #5b6673;
+}
+.piscaSobe {
+  animation: piscaVerde 1.6s ease-out;
+}
+.piscaDesce {
+  animation: piscaVermelho 1.6s ease-out;
+}
+@keyframes piscaVerde {
+  0% {
+    background: #c9efd5;
+  }
+  100% {
+    background: transparent;
+  }
+}
+@keyframes piscaVermelho {
+  0% {
+    background: #f9d2cf;
+  }
+  100% {
+    background: transparent;
+  }
+}
+.notaMercado {
+  margin: 0;
+  color: #5b6673;
+  font-size: 0.82rem;
+}
+.cotacaoCompra {
+  display: grid;
+  gap: 0.25rem;
+  background: #f5f8fb;
+  border-radius: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.cotacaoCompra small {
+  color: #5b6673;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso,
+  .piscaSobe,
+  .piscaDesce {
+    animation: none;
+  }
+  .progressoMercado div {
+    transition: none;
+  }
+}
+.dados {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+}
+.dados dt {
+  font-weight: 600;
+}
+.dados dd {
+  margin: 0;
+}
