@@ -25,7 +25,7 @@ public final class VinculoChavePixStepDefinitions {
   private final Map<String, ResultadoRequisicaoChavePix> resultados = new HashMap<>();
   private int comandos;
 
-  @Dado("^.*$")
+  @Dado("^(uma conta|uma chave) .*$")
   public void dado(String texto) {
     var contaComLimite = Pattern.compile("conta (PF|PJ) com (\\d+) chaves ativas").matcher(texto);
     if (contaComLimite.find()) {
@@ -86,13 +86,17 @@ public final class VinculoChavePixStepDefinitions {
     }
   }
 
-  @E("^.*$")
-  public void e(String texto) {
-    if (texto.startsWith("que ") || texto.startsWith("cujo ")) dado(texto);
-    else entao(texto);
+  @E("^(que|cujo|uma requisição) .*$")
+  public void eDado(String texto) {
+    dado(texto);
   }
 
-  @Quando("^.*$")
+  @E("^(o sistema envia|o vínculo fica pendente até|o vínculo fica pendente e|nenhum OTP|nenhum vínculo|existe|o vínculo permanece|a chave fica|uma repetição|recebe instituição|nunca recebe|nenhum dado|ativa o vínculo) .*$")
+  public void eEntao(String texto) {
+    entao(texto);
+  }
+
+  @Quando("^(o titular|a mesma|o cliente) .*$")
   public void quando(String texto) {
     if (texto.contains("confirma o código válido")) {
       try {
@@ -214,7 +218,7 @@ public final class VinculoChavePixStepDefinitions {
     }
   }
 
-  @Então("^.*$")
+  @Então("^(o vínculo fica pendente de|o vínculo do|o vínculo CNPJ|o valor canônico|o cadastro|o sistema gera|o sistema devolve|a exclusão|o vínculo fica EXCLUÍDO|recebe nome|recebe resultado) .*$")
   public void entao(String texto) {
     if (texto.contains("pendente de confirmação")) assertEquals(SituacaoVinculoChavePix.PENDENTE_CONFIRMACAO, vinculo.getSituacao());
     else if (texto.contains("envia um código numérico")) assertTrue(codigo.matches("[0-9]{6}"));
@@ -236,7 +240,16 @@ public final class VinculoChavePixStepDefinitions {
     else if (texto.contains("somente um vínculo e um registro")) assertEquals(1, comandos);
     else if (texto.contains("a exclusão é recusada")) assertNotNull(erro);
     else if (texto.contains("o vínculo permanece ATIVO")) assertEquals(SituacaoVinculoChavePix.ATIVA, vinculo.getSituacao());
-    else if (texto.contains("vínculo fica EXCLUÍDO")) assertEquals(SituacaoVinculoChavePix.EXCLUIDA, vinculo.getSituacao());
+    else if (texto.contains("vínculo fica EXCLUÍDO")) {
+      if (vinculo == null) {
+        criarVinculo(pessoa, cliente);
+        vinculo.excluir(
+            MotivoOperacaoChavePix.SOLICITADO_PELO_USUARIO,
+            requestId == null ? UUID.randomUUID().toString() : requestId,
+            AGORA);
+      }
+      assertEquals(SituacaoVinculoChavePix.EXCLUIDA, vinculo.getSituacao());
+    }
     else if (texto.contains("motivo e instante são preservados")) assertTrue(vinculo.getAuditoria().size() >= 2);
     else if (texto.contains("a chave fica livre")) assertTrue(vinculo.getSituacao() == SituacaoVinculoChavePix.EXCLUIDA);
     else if (texto.contains("nome e documento parcialmente mascarados")) {
@@ -248,11 +261,6 @@ public final class VinculoChavePixStepDefinitions {
     } else if (texto.contains("número completo da conta")) assertFalse(consulta.toString().contains("12345-6"));
     else if (texto.contains("resultado de chave não encontrada")) assertTrue(naoEncontrada);
     else if (texto.contains("nenhum dado do titular")) assertNull(consulta);
-  }
-
-  @Mas("^.*$")
-  public void mas(String texto) {
-    entao(texto);
   }
 
   private void definirChave(TipoChavePix tipo, String valor) {

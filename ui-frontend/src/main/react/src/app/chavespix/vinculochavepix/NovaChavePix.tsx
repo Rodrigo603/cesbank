@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router';
+import { Link, useLoaderData, type LoaderFunctionArgs } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
 import {
@@ -145,7 +145,7 @@ function FormularioNovaChave({ conta }: { conta: string }) {
                 autoComplete="off"
                 inputMode={tipo === 'CPF' || tipo === 'CNPJ' || tipo === 'TELEFONE' ? 'text' : undefined}
                 {...formulario.register('valor', {
-                  required: tipo !== 'ALEATORIA',
+                  required: true,
                   maxLength: tipo === 'EMAIL' ? 77 : tipo === 'CPF' ? 11 : tipo === 'CNPJ' ? 14 : 16,
                   validate: (valor) =>
                     tipo === 'EMAIL'

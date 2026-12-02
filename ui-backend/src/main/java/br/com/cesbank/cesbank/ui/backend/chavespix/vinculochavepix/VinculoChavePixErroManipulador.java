@@ -2,6 +2,7 @@ package br.com.cesbank.cesbank.ui.backend.chavespix.vinculochavepix;
 
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.ChaveJaExisteExcecao;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.ConflitoIdempotenciaChavePixExcecao;
+import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.IntegracaoChavesPixExcecao;
 import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
 import java.time.Instant;
 import java.util.*;

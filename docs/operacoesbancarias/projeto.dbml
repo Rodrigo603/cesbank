@@ -22,6 +22,35 @@ Table CBA_CONTA_BANCARIA {
  }
 }
 
+// F007 - Configuração de limites e histórico de alterações
+Table LMC_LIMITES_CONTA {
+ LMC_ID bigint [pk, increment]
+ LMC_VERSAO bigint [not null]
+ CBA_ID bigint [not null, unique, ref: > CBA_CONTA_BANCARIA.CBA_ID]
+ LMC_CLIENTE text [not null]
+ LMC_DIARIO numeric(17,2) [not null]
+ LMC_POR_TRANSACAO numeric(17,2) [not null]
+ LMC_NOTURNO numeric(17,2) [not null]
+ LMC_SAQUE numeric(17,2) [not null]
+ LMC_MOEDA char(3) [not null]
+}
+
+Table LMA_ALTERACAO_LIMITES {
+ LMC_ID bigint [not null, ref: > LMC_LIMITES_CONTA.LMC_ID]
+ LMA_INDICE integer [not null]
+ LMA_TIPO varchar(20) [not null]
+ LMA_VALOR_ANTERIOR numeric(17,2) [not null]
+ LMA_VALOR_SOLICITADO numeric(17,2) [not null]
+ LMA_SOLICITADA_EM timestamptz [not null]
+ LMA_VIGENCIA_EM timestamptz
+LMA_SITUACAO varchar(20) [not null]
+LMA_CONFIRMADA boolean [not null]
+
+ indexes {
+  (LMC_ID, LMA_INDICE) [pk]
+ }
+}
+
 Table LAN_LANCAMENTO_CONTA {
  LAN_ID bigint [pk, increment]
  CBA_ID bigint [not null, ref: > CBA_CONTA_BANCARIA.CBA_ID]

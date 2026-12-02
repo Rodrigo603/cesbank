@@ -19,7 +19,7 @@ public interface IVinculoChavePixRepositorioJpa extends JpaRepository<VinculoCha
           + " or v.situacao=:situacao)")
   Page<br.com.cesbank.cesbank.aplicacao.chavespix.vinculochavepix.VinculoChavePixProjecao> pesquisar(
       @Param("cliente") String cliente,
-      @Param("conta") org.jspecify.annotations.Nullable String conta,
-      @Param("situacao") org.jspecify.annotations.Nullable String situacao,
+      @Param("conta") @org.jspecify.annotations.Nullable String conta,
+      @Param("situacao") @org.jspecify.annotations.Nullable String situacao,
       Pageable pageable);
 }

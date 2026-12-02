@@ -196,6 +196,74 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 			}
 		}
 
+		// F007/RN001-RN007
+		Aggregate LimitesConta {
+			Entity LimitesConta {
+				aggregateRoot
+
+				-LimitesContaIdentificador identificador key
+				-ContaBancariaIdentificador conta
+				-ClienteLimites cliente
+				-ValoresLimites valoresVigentes
+				-List<AlteracaoLimites> alteracoes
+
+				def @ValoresLimites consultarVigentes();
+				def void solicitar(@ValoresLimites valores, DateTime solicitadaEm);
+				def void confirmar(@ConfirmacaoSegundoFator confirmacao, DateTime confirmadaEm);
+				def void efetivar(DateTime referencia);
+
+				Repository LimitesContaRepository {
+					@LimitesConta buscarPorConta(@ContaBancariaIdentificador conta);
+					void alterar(@LimitesConta agregado);
+					List<AlteracaoLimites> listarAlteracoes(@ContaBancariaIdentificador conta);
+				}
+			}
+
+			ValueObject LimitesContaIdentificador { String valor }
+			ValueObject ClienteLimites { String identificador }
+			ValueObject ValoresLimites {
+				-Dinheiro diario
+				-Dinheiro porTransacao
+				-Dinheiro noturno
+				-Dinheiro saque
+			}
+			ValueObject TetosLimites {
+				-Dinheiro diario
+				-Dinheiro porTransacao
+				-Dinheiro noturno
+				-Dinheiro saque
+			}
+			ValueObject AlteracaoLimites {
+				-TipoLimite limite
+				-Dinheiro valorAnterior
+				-Dinheiro valorSolicitado
+				DateTime solicitadaEm
+				DateTime vigenciaEm nullable
+				-SituacaoAlteracaoLimites situacao
+			}
+			ValueObject ConfirmacaoSegundoFator {
+				String identificador
+				DateTime confirmadaEm
+			}
+			enum TipoLimite { DIARIO, POR_TRANSACAO, NOTURNO, SAQUE }
+			enum SituacaoAlteracaoLimites { PENDENTE, VIGENTE, CANCELADA, SUBSTITUIDA, RECUSADA }
+		}
+
+		Service LimitesContaServico {
+			@LimitesConta consultar(@ContaBancariaIdentificador conta, @ClienteLimites cliente);
+			@LimitesConta solicitar(@ContaBancariaIdentificador conta, @ClienteLimites cliente, @ValoresLimites valores);
+			@LimitesConta confirmar(@LimitesContaIdentificador identificador, @ConfirmacaoSegundoFator confirmacao);
+			List<AlteracaoLimites> historico(@ContaBancariaIdentificador conta, @ClienteLimites cliente);
+		}
+
+		Service ITetosLimitesConsulta {
+			@TetosLimites consultar(@ClienteLimites cliente);
+			long consultarCarenciaHoras(@ClienteLimites cliente);
+		}
+		Service ISegundoFatorLimites {
+			@ConfirmacaoSegundoFator verificar(String cliente, String codigo, DateTime instante);
+		}
+
 		Aggregate LancamentoConta {
 			Entity LancamentoConta {
 				aggregateRoot
