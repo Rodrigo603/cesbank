@@ -1,0 +1,121 @@
+package br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta;
+
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaIdentificador;
+import dev.sauloaraujo.d5.framework.dominio.IAgregado;
+import java.time.LocalDateTime;
+import java.util.*;
+import org.apache.commons.lang3.Validate;
+
+public final class LimitesConta implements IAgregado<LimitesContaIdentificador> {
+  private final Optional<LimitesContaIdentificador> identificador;
+  private final ContaBancariaIdentificador conta;
+  private final ClienteLimites cliente;
+  private ValoresLimites valoresVigentes;
+  private final List<AlteracaoLimites> alteracoes;
+
+  public LimitesConta(
+      Optional<LimitesContaIdentificador> identificador,
+      ContaBancariaIdentificador conta,
+      ClienteLimites cliente,
+      ValoresLimites valoresVigentes,
+      List<AlteracaoLimites> alteracoes) {
+    this.identificador = Objects.requireNonNull(identificador);
+    this.conta = Objects.requireNonNull(conta);
+    this.cliente = Objects.requireNonNull(cliente);
+    this.valoresVigentes = Objects.requireNonNull(valoresVigentes);
+    this.alteracoes = new ArrayList<>(Objects.requireNonNull(alteracoes));
+  }
+
+  public void solicitar(ValoresLimites solicitados, LocalDateTime instante, LocalDateTime vigencia) {
+    Objects.requireNonNull(solicitados);
+    Objects.requireNonNull(instante);
+    Objects.requireNonNull(vigencia);
+    var aumentou = false;
+    var reduziu = false;
+    for (var tipo : TipoLimite.values()) {
+      var anterior = valor(tipo, valoresVigentes);
+      var solicitado = valor(tipo, solicitados);
+      aumentou |= solicitado.maiorQue(anterior);
+      reduziu |= anterior.maiorQue(solicitado);
+    }
+    Validate.isTrue(!(aumentou && reduziu), "A solicitação mistura aumento e redução");
+    if (aumentou) {
+      alteracoes.replaceAll(a ->
+          a.situacao() == SituacaoAlteracaoLimites.PENDENTE
+              ? new AlteracaoLimites(a.limite(), a.valorAnterior(), a.valorSolicitado(),
+                  a.solicitadaEm(), a.vigenciaEm(), SituacaoAlteracaoLimites.SUBSTITUIDA)
+              : a);
+    }
+    for (var tipo : TipoLimite.values()) {
+      var anterior = valor(tipo, valoresVigentes);
+      var solicitado = valor(tipo, solicitados);
+      if (!anterior.equals(solicitado)) {
+        alteracoes.add(new AlteracaoLimites(tipo, anterior, solicitado, instante,
+            Optional.of(vigencia), SituacaoAlteracaoLimites.PENDENTE));
+      }
+    }
+  }
+
+  public void confirmar(ConfirmacaoSegundoFator confirmacao, LocalDateTime instante) {
+    Objects.requireNonNull(confirmacao);
+    Objects.requireNonNull(instante);
+    var possuiPendente = alteracoes.stream()
+        .anyMatch(a -> a.situacao() == SituacaoAlteracaoLimites.PENDENTE);
+    Validate.validState(possuiPendente, "Não há alteração pendente");
+    var novos = valoresVigentes;
+    for (var i = 0; i < alteracoes.size(); i++) {
+      var alteracao = alteracoes.get(i);
+      if (alteracao.situacao() != SituacaoAlteracaoLimites.PENDENTE) continue;
+      var aumento = alteracao.valorSolicitado().maiorQue(alteracao.valorAnterior());
+      if (!aumento) {
+        novos = substituir(novos, alteracao.limite(), alteracao.valorSolicitado());
+      }
+      alteracoes.set(i, new AlteracaoLimites(alteracao.limite(), alteracao.valorAnterior(),
+          alteracao.valorSolicitado(), alteracao.solicitadaEm(),
+          aumento ? alteracao.vigenciaEm() : Optional.of(instante),
+          aumento ? SituacaoAlteracaoLimites.PENDENTE : SituacaoAlteracaoLimites.VIGENTE));
+    }
+    valoresVigentes = novos;
+  }
+
+  public void efetivar(LocalDateTime referencia) {
+    Objects.requireNonNull(referencia);
+    var novos = valoresVigentes;
+    for (var i = 0; i < alteracoes.size(); i++) {
+      var a = alteracoes.get(i);
+      if (a.situacao() == SituacaoAlteracaoLimites.PENDENTE
+          && a.vigenciaEm().orElseThrow().compareTo(referencia) <= 0) {
+        novos = substituir(novos, a.limite(), a.valorSolicitado());
+        alteracoes.set(i, new AlteracaoLimites(a.limite(), a.valorAnterior(), a.valorSolicitado(),
+            a.solicitadaEm(), Optional.of(referencia), SituacaoAlteracaoLimites.VIGENTE));
+      }
+    }
+    valoresVigentes = novos;
+  }
+
+  private static br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro valor(
+      TipoLimite tipo, ValoresLimites valores) {
+    return switch (tipo) {
+      case DIARIO -> valores.diario();
+      case POR_TRANSACAO -> valores.porTransacao();
+      case NOTURNO -> valores.noturno();
+      case SAQUE -> valores.saque();
+    };
+  }
+
+  private static ValoresLimites substituir(ValoresLimites v, TipoLimite tipo,
+      br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro valor) {
+    return switch (tipo) {
+      case DIARIO -> new ValoresLimites(valor, v.porTransacao(), v.noturno(), v.saque());
+      case POR_TRANSACAO -> new ValoresLimites(v.diario(), valor, v.noturno(), v.saque());
+      case NOTURNO -> new ValoresLimites(v.diario(), v.porTransacao(), valor, v.saque());
+      case SAQUE -> new ValoresLimites(v.diario(), v.porTransacao(), v.noturno(), valor);
+    };
+  }
+
+  @Override public Optional<LimitesContaIdentificador> getIdentificador() { return identificador; }
+  public ContaBancariaIdentificador getConta() { return conta; }
+  public ClienteLimites getCliente() { return cliente; }
+  public ValoresLimites getValoresVigentes() { return valoresVigentes; }
+  public List<AlteracaoLimites> getAlteracoes() { return List.copyOf(alteracoes); }
+}

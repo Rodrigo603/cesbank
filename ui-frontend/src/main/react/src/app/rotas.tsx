@@ -58,6 +58,13 @@ export const rotas = [
             path: 'inicio',
             lazy: async () => ({ Component: (await import('./inicio/Inicio')).Inicio }),
           },
+          {
+            path: 'operacoesbancarias/limites-conta/:conta/visualizacao',
+            lazy: async () => {
+              const pagina = await import('./operacoesbancarias/limitesconta/LimitesConta');
+              return { Component: pagina.LimitesConta, loader: pagina.loader };
+            },
+          },
         ],
       },
     ],
