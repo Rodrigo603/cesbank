@@ -40,19 +40,21 @@ public final class Contestacao implements IAgregado<Protocolo> {
 	private Optional<String> justificativaProrrogacao;
 	private Optional<String> justificativaDecisao;
 	private Optional<DevolucaoContestacao> devolucao;
+	private Optional<BloqueioCautelar> bloqueio;
 	private final List<MudancaSituacaoContestacao> historico;
 
 	public Contestacao(Protocolo protocolo, String cliente, ObjetoContestado objeto, String motivo,
 			boolean indicioFraude, LocalDateTime abertaEm, LocalDate prazoResposta,
 			Collection<MudancaSituacaoContestacao> historico) {
 		this(protocolo, cliente, objeto, motivo, indicioFraude, abertaEm, prazoResposta, Optional.empty(),
-				Optional.empty(), Optional.empty(), historico);
+				Optional.empty(), Optional.empty(), Optional.empty(), historico);
 	}
 
 	public Contestacao(Protocolo protocolo, String cliente, ObjetoContestado objeto, String motivo,
 			boolean indicioFraude, LocalDateTime abertaEm, LocalDate prazoResposta,
 			Optional<String> justificativaProrrogacao, Optional<String> justificativaDecisao,
-			Optional<DevolucaoContestacao> devolucao, Collection<MudancaSituacaoContestacao> historico) {
+			Optional<DevolucaoContestacao> devolucao, Optional<BloqueioCautelar> bloqueio,
+			Collection<MudancaSituacaoContestacao> historico) {
 		this.protocolo = Objects.requireNonNull(protocolo);
 		this.cliente = Validate.notBlank(cliente, "Informe o cliente").strip();
 		this.objeto = Objects.requireNonNull(objeto);
@@ -65,6 +67,9 @@ public final class Contestacao implements IAgregado<Protocolo> {
 		this.justificativaProrrogacao = Objects.requireNonNull(justificativaProrrogacao);
 		this.justificativaDecisao = Objects.requireNonNull(justificativaDecisao);
 		this.devolucao = Objects.requireNonNull(devolucao);
+		this.bloqueio = Objects.requireNonNull(bloqueio);
+		Validate.isTrue(bloqueio.isEmpty() || objeto.getTipo() == TipoObjetoContestado.TRANSACAO_CONTA,
+				"Só uma transação da conta tem bloqueio cautelar");
 		this.historico = new ArrayList<>(Objects.requireNonNull(historico));
 		validarHistorico();
 		devolucao.ifPresent(d -> Validate.isTrue(d.getValor().compareTo(objeto.getValor()) <= 0,
@@ -77,8 +82,11 @@ public final class Contestacao implements IAgregado<Protocolo> {
 		validarTexto(motivo, MOTIVO_OBRIGATORIO, MOTIVO_TAMANHO);
 		var abertura = new MudancaSituacaoContestacao(SituacaoContestacao.ABERTA, momento, cliente,
 				"Contestação aberta pelo cliente");
+		var bloqueio = indicioFraude && objeto.getTipo() == TipoObjetoContestado.TRANSACAO_CONTA
+				? Optional.of(new BloqueioCautelar(objeto.getValor(), momento, Optional.empty()))
+				: Optional.<BloqueioCautelar>empty();
 		return new Contestacao(protocolo, cliente, objeto, motivo, indicioFraude, momento, prazoResposta,
-				List.of(abertura));
+				Optional.empty(), Optional.empty(), Optional.empty(), bloqueio, List.of(abertura));
 	}
 
 	private static String validarTexto(String texto, String mensagem, int tamanho) {
@@ -149,6 +157,20 @@ public final class Contestacao implements IAgregado<Protocolo> {
 	public void efetivarDevolucao(LocalDateTime momento) {
 		var atual = devolucao.orElseThrow(() -> new IllegalStateException("Não há devolução a efetivar"));
 		devolucao = Optional.of(atual.efetivar(momento));
+	}
+
+	/** Libera o valor retido na conta que recebeu a transação, se houver bloqueio em vigor (RN005). */
+	public boolean liberarBloqueio(LocalDateTime momento) {
+		if (bloqueio.isEmpty() || bloqueio.get().isLiberado()) {
+			return false;
+		}
+		bloqueio = Optional.of(bloqueio.get().liberar(momento));
+		return true;
+	}
+
+	/** Devolução decidida que ainda não aconteceu. */
+	public boolean isDevolucaoPendente() {
+		return devolucao.map(d -> !d.isEfetivada()).orElse(false);
 	}
 
 	/** Encerra a ocorrência decidida; a procedente só depois de a devolução ser efetivada (RN007). */
@@ -226,6 +248,10 @@ public final class Contestacao implements IAgregado<Protocolo> {
 
 	public Optional<DevolucaoContestacao> getDevolucao() {
 		return devolucao;
+	}
+
+	public Optional<BloqueioCautelar> getBloqueio() {
+		return bloqueio;
 	}
 
 	public SituacaoContestacao getSituacao() {

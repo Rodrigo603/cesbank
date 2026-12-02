@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.apache.commons.lang3.Validate;
 
 import br.com.cesbank.cesbank.dominio.Autorizacao;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IContaContestada;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IContestacaoRepositorio;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IObjetosContestaveis;
 import br.com.cesbank.cesbank.dominio.contestacoes.diautil.CalendarioDiasUteis;
@@ -39,15 +40,17 @@ public final class ContestacaoServico
 
 	private final IContestacaoRepositorio repositorio;
 	private final IObjetosContestaveis objetosContestaveis;
+	private final IContaContestada contaContestada;
 	private final IRelogio relogio;
 	private final CalendarioDiasUteis calendario = new CalendarioDiasUteis();
 	private final List<IContestacaoAlteradaObserver> observadores = new ArrayList<>();
 
 	public ContestacaoServico(ISegurancaServico segurancaServico, IContestacaoRepositorio repositorio,
-			IObjetosContestaveis objetosContestaveis, IRelogio relogio) {
+			IObjetosContestaveis objetosContestaveis, IContaContestada contaContestada, IRelogio relogio) {
 		super(segurancaServico, repositorio, IDENTIFICADOR_EXISTENTE_MODELO, IDENTIFICADOR_INEXISTENTE_MODELO);
 		this.repositorio = Objects.requireNonNull(repositorio);
 		this.objetosContestaveis = Objects.requireNonNull(objetosContestaveis);
+		this.contaContestada = Objects.requireNonNull(contaContestada);
 		this.relogio = Objects.requireNonNull(relogio);
 	}
 
@@ -147,6 +150,7 @@ public final class ContestacaoServico
 			contestacao.decidirProcedente(motivo.orElseThrow(), valor.orElseThrow(), agora, analista);
 		} else {
 			contestacao.decidirImprocedente(justificativa, agora, analista);
+			contestacao.liberarBloqueio(agora);
 		}
 		salvarENotificar(contestacao, TipoAlteracaoContestacao.SITUACAO, agora);
 		if (procedente && contestacao.getObjeto().getTipo() == TipoObjetoContestado.COMPRA_CARTAO) {
@@ -154,6 +158,39 @@ public final class ContestacaoServico
 			salvarENotificar(contestacao, TipoAlteracaoContestacao.DEVOLUCAO_EFETIVADA, agora);
 		}
 		return contestacao;
+	}
+
+	/**
+	 * Rotina do sistema: efetiva as devoluções pendentes das transações da conta, dentro do prazo do motivo.
+	 * A conta que recebeu é debitada, já sem o bloqueio cautelar, e a de origem é creditada (RN008 e RN009).
+	 * Uma devolução que não pode ser feita agora, por exemplo por falta de saldo, fica pendente. Devolve
+	 * quantas foram efetivadas.
+	 */
+	public int efetivarDevolucoesPendentes() {
+		var efetivadas = 0;
+		for (var contestacao : repositorio.pesquisarDevolucoesPendentes()) {
+			if (contestacao.getObjeto().getTipo() != TipoObjetoContestado.TRANSACAO_CONTA) {
+				continue;
+			}
+			var agora = relogio.agora();
+			var devolucao = contestacao.getDevolucao().orElseThrow();
+			var bloqueado = contestacao.getBloqueio().filter(b -> !b.isLiberado()).map(BloqueioCautelar::getValor)
+					.orElse(BigDecimal.ZERO);
+			if (!devolucao.podeEfetivarEm(agora)) {
+				continue;
+			}
+			try {
+				contaContestada.devolver(contestacao.getObjeto().getReferencia(), devolucao.getValor(),
+						devolucao.getMotivo(), bloqueado);
+			} catch (IllegalStateException | IllegalArgumentException falha) {
+				continue;
+			}
+			contestacao.efetivarDevolucao(agora);
+			contestacao.liberarBloqueio(agora);
+			salvarENotificar(contestacao, TipoAlteracaoContestacao.DEVOLUCAO_EFETIVADA, agora);
+			efetivadas++;
+		}
+		return efetivadas;
 	}
 
 	/** Encerra a ocorrência decidida (RN007 e RN012). */

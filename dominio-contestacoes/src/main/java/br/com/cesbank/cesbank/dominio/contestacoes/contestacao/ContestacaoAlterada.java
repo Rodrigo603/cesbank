@@ -20,6 +20,7 @@ public final class ContestacaoAlterada {
 	private final LocalDate prazoResposta;
 	private final Optional<String> justificativa;
 	private final Optional<DevolucaoContestacao> devolucao;
+	private final Optional<BloqueioCautelar> bloqueio;
 
 	public ContestacaoAlterada(Contestacao contestacao, TipoAlteracaoContestacao tipo, LocalDateTime momento) {
 		Objects.requireNonNull(contestacao);
@@ -36,6 +37,7 @@ public final class ContestacaoAlterada {
 		case DEVOLUCAO_EFETIVADA -> Optional.empty();
 		};
 		this.devolucao = contestacao.getDevolucao();
+		this.bloqueio = contestacao.getBloqueio();
 	}
 
 	public TipoAlteracaoContestacao getTipo() {
@@ -68,6 +70,10 @@ public final class ContestacaoAlterada {
 
 	public Optional<String> getJustificativa() {
 		return justificativa;
+	}
+
+	public Optional<BloqueioCautelar> getBloqueio() {
+		return bloqueio;
 	}
 
 	public Optional<DevolucaoContestacao> getDevolucao() {

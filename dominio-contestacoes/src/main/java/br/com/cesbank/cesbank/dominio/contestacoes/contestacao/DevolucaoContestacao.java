@@ -54,6 +54,11 @@ public final class DevolucaoContestacao implements IObjetoValor {
 		return new DevolucaoContestacao(motivo, valor, solicitadaEm, prazos, Optional.of(momento));
 	}
 
+	/** Ainda pendente e dentro do prazo do motivo. */
+	public boolean podeEfetivarEm(LocalDateTime momento) {
+		return !isEfetivada() && !Objects.requireNonNull(momento).isAfter(prazos.efetivarAte());
+	}
+
 	public boolean isEfetivada() {
 		return efetivadaEm.isPresent();
 	}

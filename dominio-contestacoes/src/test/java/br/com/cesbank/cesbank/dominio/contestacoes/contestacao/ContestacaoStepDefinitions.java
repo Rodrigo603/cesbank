@@ -21,6 +21,7 @@ import java.util.Optional;
 
 import br.com.cesbank.cesbank.dominio.Autorizacao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.ICobrancaCartao;
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IContaContestada;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IContestacaoRepositorio;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.INotificadorCliente;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IObjetosContestaveis;
@@ -48,8 +49,31 @@ public final class ContestacaoStepDefinitions {
 	private final IContestacaoRepositorio repositorio = mock(IContestacaoRepositorio.class);
 	private final IObjetosContestaveis objetosContestaveis = mock(IObjetosContestaveis.class);
 	private final IRelogio relogio = mock(IRelogio.class);
+	private final Map<String, String> bloqueios = new HashMap<>();
+	private final Map<String, String> liberacoes = new HashMap<>();
+	private final Map<String, String> devolucoesConta = new HashMap<>();
+	private boolean contaSemSaldo;
+	private final IContaContestada contaContestada = new IContaContestada() {
+		@Override
+		public void bloquear(String transacao, BigDecimal valor) {
+			bloqueios.put(transacao, valor.toString());
+		}
+
+		@Override
+		public void liberar(String transacao, BigDecimal valor) {
+			liberacoes.put(transacao, valor.toString());
+		}
+
+		@Override
+		public void devolver(String transacao, BigDecimal valor, MotivoDevolucao motivo, BigDecimal bloqueado) {
+			if (contaSemSaldo) {
+				throw new IllegalStateException("Saldo insuficiente");
+			}
+			devolucoesConta.put(transacao, valor + ":" + motivo + ":" + bloqueado);
+		}
+	};
 	private final ContestacaoServico servico = new ContestacaoServico(segurancaServico, repositorio,
-			objetosContestaveis, relogio);
+			objetosContestaveis, contaContestada, relogio);
 
 	private Contestacao aberta;
 	private RuntimeException excecao;
@@ -89,6 +113,9 @@ public final class ContestacaoStepDefinitions {
 				.thenAnswer(chamada -> contestacoes.get(chamada.getArgument(0).toString()));
 		servico.adicionarObservador(new NotificacaoClienteObserver(notificador));
 		servico.adicionarObservador(new CobrancaCartaoObserver(cobranca));
+		servico.adicionarObservador(new ContaObserver(contaContestada));
+		when(repositorio.pesquisarDevolucoesPendentes()).thenAnswer(chamada -> contestacoes.values().stream()
+				.filter(Contestacao::isDevolucaoPendente).toList());
 	}
 
 	@Dado("que as compras de cartão contestáveis são:")
@@ -99,6 +126,75 @@ public final class ContestacaoStepDefinitions {
 							linha.get("cliente"), linha.get("descricao"), new BigDecimal(linha.get("valor")),
 							LocalDate.parse(linha.get("data"), DATA)));
 		}
+	}
+
+	@Dado("que as transações da conta contestáveis são:")
+	public void que_as_transacoes_contestaveis_sao(DataTable tabela) {
+		for (var linha : tabela.asMaps()) {
+			compras.put(linha.get("referencia"),
+					new ObjetoContestado(TipoObjetoContestado.TRANSACAO_CONTA, linha.get("referencia"),
+							linha.get("cliente"), linha.get("descricao"), new BigDecimal(linha.get("valor")),
+							LocalDate.parse(linha.get("data"), DATA)));
+		}
+	}
+
+	@Dado("que contestei a transação {string} com indício de fraude")
+	@Quando("eu contesto a transação {string} com indício de fraude")
+	public void eu_contesto_a_transacao_com_fraude(String transacao) {
+		contestarTransacao(transacao, true);
+	}
+
+	@Dado("que contestei a transação {string} sem indício de fraude")
+	@Quando("eu contesto a transação {string} sem indício de fraude")
+	public void eu_contesto_a_transacao_sem_fraude(String transacao) {
+		contestarTransacao(transacao, false);
+	}
+
+	private void contestarTransacao(String transacao, boolean fraude) {
+		executar(() -> servico.abrir(TipoObjetoContestado.TRANSACAO_CONTA, transacao, "Não reconheço", fraude));
+		assertNull(excecao, () -> "A contestação deveria ter sido aberta: " + excecao.getMessage());
+	}
+
+	@Dado("que a conta que recebeu não tem saldo para a devolução")
+	public void que_a_conta_nao_tem_saldo() {
+		contaSemSaldo = true;
+	}
+
+	@Quando("agora é {string} e a rotina de devoluções roda")
+	public void agora_e_a_rotina_roda(String momento) {
+		que_agora_e(momento);
+		servico.efetivarDevolucoesPendentes();
+	}
+
+	@Então("{string} ficam bloqueados na conta que recebeu a transação {string}")
+	public void ficam_bloqueados(String valor, String transacao) {
+		assertEquals(new BigDecimal(valor).toString(), bloqueios.get(transacao));
+	}
+
+	@Então("nenhum valor é bloqueado na conta que recebeu a transação {string}")
+	public void nenhum_valor_e_bloqueado(String transacao) {
+		assertNull(bloqueios.get(transacao));
+	}
+
+	@Então("{string} são liberados na conta que recebeu a transação {string}")
+	public void sao_liberados(String valor, String transacao) {
+		assertEquals(new BigDecimal(valor).toString(), liberacoes.get(transacao));
+	}
+
+	@Então("o bloqueio da contestação {string} está liberado")
+	public void o_bloqueio_esta_liberado(String protocolo) {
+		org.junit.jupiter.api.Assertions.assertTrue(contestacao(protocolo).getBloqueio().orElseThrow().isLiberado());
+	}
+
+	@Dado("que a devolução da contestação {string} ainda não foi efetivada")
+	@Então("a devolução da contestação {string} ainda não foi efetivada")
+	public void a_devolucao_ainda_nao_foi_efetivada(String protocolo) {
+		org.junit.jupiter.api.Assertions.assertTrue(contestacao(protocolo).isDevolucaoPendente());
+	}
+
+	@Então("a transação {string} é devolvida com {string} pelo motivo {string}, liberando {string} bloqueados")
+	public void a_transacao_e_devolvida(String transacao, String valor, String motivo, String bloqueado) {
+		assertEquals(new BigDecimal(valor) + ":" + motivo + ":" + new BigDecimal(bloqueado), devolucoesConta.get(transacao));
 	}
 
 	@Dado("que o cliente autenticado é {string}")

@@ -27,16 +27,22 @@ public final class NotificacaoClienteObserver implements IContestacaoAlteradaObs
 		return switch (evento.getTipo()) {
 		case PRORROGACAO -> "Contestação %s prorrogada até %s: %s".formatted(protocolo, prazo,
 				evento.getJustificativa().orElse(""));
-		case DEVOLUCAO_EFETIVADA -> "Devolução de %s efetivada como crédito na fatura do cartão. Contestação %s."
-				.formatted(valorDevolvido(evento), protocolo);
+		case DEVOLUCAO_EFETIVADA -> "Devolução de %s efetivada %s. Contestação %s.".formatted(valorDevolvido(evento),
+				evento.getObjeto().getTipo() == TipoObjetoContestado.COMPRA_CARTAO ? "como crédito na fatura do cartão"
+						: "na sua conta",
+				protocolo);
 		case SITUACAO -> switch (evento.getSituacao()) {
-		case ABERTA -> "Contestação %s aberta: %s, %s. Resposta até %s.".formatted(protocolo,
-				evento.getObjeto().getDescricao(), Moeda.formatar(evento.getObjeto().getValor()), prazo);
+		case ABERTA -> "Contestação %s aberta: %s, %s. Resposta até %s.%s".formatted(protocolo,
+				evento.getObjeto().getDescricao(), Moeda.formatar(evento.getObjeto().getValor()), prazo,
+				evento.getBloqueio().isPresent() ? " O valor foi bloqueado cautelarmente na conta que o recebeu." : "");
 		case EM_ANALISE -> "Contestação %s em análise. Resposta até %s.".formatted(protocolo, prazo);
 		case PROCEDENTE -> "Contestação %s procedente: devolução de %s (%s).".formatted(protocolo,
 				valorDevolvido(evento), evento.getDevolucao().map(d -> d.getMotivo().name()).orElse(""));
-		case IMPROCEDENTE -> "Contestação %s improcedente: %s. A compra volta à cobrança na próxima fatura."
-				.formatted(protocolo, evento.getJustificativa().orElse(""));
+		case IMPROCEDENTE -> "Contestação %s improcedente: %s. %s".formatted(protocolo,
+				evento.getJustificativa().orElse(""),
+				evento.getObjeto().getTipo() == TipoObjetoContestado.COMPRA_CARTAO
+						? "A compra volta à cobrança na próxima fatura."
+						: evento.getBloqueio().isPresent() ? "O valor bloqueado foi liberado." : "").strip();
 		case ENCERRADA -> "Contestação %s encerrada.".formatted(protocolo);
 		};
 		};

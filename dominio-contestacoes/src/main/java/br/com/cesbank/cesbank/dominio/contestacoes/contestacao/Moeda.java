@@ -7,11 +7,11 @@ import java.util.Locale;
 import java.util.Objects;
 
 /** Valor em reais para as mensagens ao cliente, como "R$ 1.234,56". */
-final class Moeda {
+public final class Moeda {
 	private Moeda() {
 	}
 
-	static String formatar(BigDecimal valor) {
+	public static String formatar(BigDecimal valor) {
 		Objects.requireNonNull(valor);
 		var formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.of("pt", "BR")));
 		return "R$ " + formato.format(valor);
