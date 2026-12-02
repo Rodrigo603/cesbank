@@ -17,4 +17,7 @@ public interface IContestacaoAplicacaoRepositorio
 
 	/** Compras do cartão do cliente feitas a partir da data, que ainda podem ser contestadas. */
 	List<TransacaoContestavel> listarComprasContestaveis(String cliente, LocalDate desde);
+
+	/** Transferências efetivadas pelo cliente a partir da data, que ainda podem ser contestadas. */
+	List<TransacaoContestavel> listarTransacoesContestaveis(String cliente, LocalDate desde);
 }

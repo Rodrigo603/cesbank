@@ -47,4 +47,10 @@ public final class ContestacaoAplicacaoServico extends
 		var desde = relogio.hoje().minusDays(ContestacaoServico.PRAZO_CONTESTACAO_DIAS);
 		return repositorio.listarComprasContestaveis(segurancaServico.getUsuario(), desde);
 	}
+
+	/** Transferências efetivadas dos últimos 80 dias (RN003). */
+	public List<TransacaoContestavel> listarTransacoesContestaveis() {
+		var desde = relogio.hoje().minusDays(ContestacaoServico.PRAZO_CONTESTACAO_DIAS);
+		return repositorio.listarTransacoesContestaveis(segurancaServico.getUsuario(), desde);
+	}
 }

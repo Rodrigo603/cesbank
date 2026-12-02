@@ -7,6 +7,7 @@ import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.BloqueioCautelar;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.Contestacao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.DevolucaoContestacao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.MudancaSituacaoContestacao;
@@ -30,6 +31,7 @@ public final class ContestacaoProjecao implements IProjecao<Contestacao> {
 	private final @Nullable String justificativaProrrogacao;
 	private final @Nullable String justificativaDecisao;
 	private final @Nullable DevolucaoContestacao devolucao;
+	private final @Nullable BloqueioCautelar bloqueio;
 
 	public ContestacaoProjecao(Contestacao contestacao) {
 		Objects.requireNonNull(contestacao);
@@ -45,6 +47,12 @@ public final class ContestacaoProjecao implements IProjecao<Contestacao> {
 		this.justificativaProrrogacao = contestacao.getJustificativaProrrogacao().orElse(null);
 		this.justificativaDecisao = contestacao.getJustificativaDecisao().orElse(null);
 		this.devolucao = contestacao.getDevolucao().orElse(null);
+		this.bloqueio = contestacao.getBloqueio().orElse(null);
+	}
+
+	/** Valor retido na conta que recebeu a transação contestada com indício de fraude (RN005). */
+	public @Nullable BloqueioCautelar getBloqueio() {
+		return bloqueio;
 	}
 
 	public boolean isProrrogada() {
