@@ -48,13 +48,13 @@ public class ContestacaoControlador extends
 	}
 
 	/**
-	 * Dados iniciais da rota /contestacoes/contestacao/contestacoes: as compras que o cliente ainda pode
-	 * contestar e os avisos recebidos. As ocorrências vêm da pesquisa padrão.
+	 * Dados iniciais da rota /contestacoes/contestacao/contestacoes: as compras do cartão e as transferências
+	 * da conta que o cliente ainda pode contestar e os avisos recebidos. As ocorrências vêm da pesquisa padrão.
 	 */
 	@GetMapping("contestacoes")
 	public ContestacoesRecurso contestacoes() {
 		return new ContestacoesRecurso(servicoAplicacao.listarComprasContestaveis(),
-				servicoAplicacao.listarNotificacoes(), relogio.hoje(), ContestacaoServico.PRAZO_CONTESTACAO_DIAS,
+				servicoAplicacao.listarTransacoesContestaveis(), servicoAplicacao.listarNotificacoes(), relogio.hoje(), ContestacaoServico.PRAZO_CONTESTACAO_DIAS,
 				ContestacaoServico.PRAZO_ANALISE_DIAS_UTEIS);
 	}
 
@@ -118,7 +118,8 @@ public class ContestacaoControlador extends
 			boolean indicioFraude) {
 	}
 
-	public record ContestacoesRecurso(List<TransacaoContestavel> contestaveis, List<NotificacaoCliente> notificacoes,
+	public record ContestacoesRecurso(List<TransacaoContestavel> contestaveis,
+			List<TransacaoContestavel> transacoes, List<NotificacaoCliente> notificacoes,
 			LocalDate hoje, int prazoContestacaoDias, int prazoAnaliseDiasUteis) {
 	}
 }
