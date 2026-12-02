@@ -1,0 +1,35 @@
+Table DCL_DADOS_CLIENTE {
+ DCL_ID bigint [pk, increment]
+ DCL_VERSAO bigint [not null]
+ DCL_CLIENTE text [not null, unique]
+ DCL_CPF varchar(14) [not null]
+ DCL_NASCIMENTO date [not null]
+ DCL_NOME_CIVIL varchar(200) [not null]
+ DCL_NOME_SOCIAL varchar(200)
+ DCL_EMAIL varchar(254) [not null]
+ DCL_TELEFONE varchar(20) [not null]
+ DCL_SENHA_RESUMO varchar(128) [not null]
+ DCL_SENHA_SAL varchar(128) [not null]
+ DCL_PENDENTE_TIPO varchar(20)
+ DCL_PENDENTE_VALOR varchar(254)
+ DCL_PENDENTE_CODIGO varchar(128)
+ DCL_PENDENTE_EXPIRA_EM timestamptz
+}
+
+Table DSH_HISTORICO_SENHA {
+ DCL_ID bigint [not null, ref: > DCL_DADOS_CLIENTE.DCL_ID]
+ DSH_INDICE integer [not null]
+ DSH_RESUMO varchar(128) [not null]
+ DSH_SAL varchar(128) [not null]
+ indexes { (DCL_ID, DSH_INDICE) [pk] }
+}
+
+Table DSA_AUDITORIA_DADOS {
+ DCL_ID bigint [not null, ref: > DCL_DADOS_CLIENTE.DCL_ID]
+ DSA_INDICE integer [not null]
+ DSA_TIPO varchar(30) [not null]
+ DSA_CANAL varchar(30) [not null]
+ DSA_DETALHE text [not null]
+ DSA_INSTANTE timestamptz [not null]
+ indexes { (DCL_ID, DSA_INDICE) [pk] }
+}

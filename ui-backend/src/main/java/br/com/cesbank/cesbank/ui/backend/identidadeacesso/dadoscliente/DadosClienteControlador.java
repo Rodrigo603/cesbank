@@ -1,0 +1,33 @@
+package br.com.cesbank.cesbank.ui.backend.identidadeacesso.dadoscliente;
+
+import br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente.*;
+import dev.sauloaraujo.d5.framework.ui.Backend;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(Backend.PREFIXO + "identidadeacesso/dados-cliente")
+public final class DadosClienteControlador {
+  private final DadosClienteServico dominio;
+  public DadosClienteControlador(DadosClienteServico dominio) { this.dominio = Objects.requireNonNull(dominio); }
+
+  @GetMapping("{cliente}")
+  public Recurso consultar(@PathVariable String cliente) { return Recurso.de(dominio.consultar(cliente)); }
+  @PostMapping("{cliente}/senha")
+  public Recurso senha(@PathVariable String cliente, @RequestBody SenhaRequisicao pedido) { return Recurso.de(dominio.alterarSenha(cliente, pedido.senhaAtual(), pedido.novaSenha(), pedido.canal())); }
+  @PostMapping("{cliente}/contato")
+  public Recurso contato(@PathVariable String cliente, @RequestBody ContatoRequisicao pedido) { return Recurso.de(dominio.solicitarContato(cliente, pedido.tipo(), pedido.valor(), pedido.canal())); }
+  @PostMapping("{cliente}/contato/confirmacao")
+  public Recurso confirmar(@PathVariable String cliente, @RequestBody CodigoRequisicao pedido) { return Recurso.de(dominio.confirmarContato(cliente, pedido.codigo())); }
+  @PostMapping("{cliente}/correcao")
+  public void correcao(@PathVariable String cliente, @RequestBody CorrecaoRequisicao pedido) { dominio.solicitarCorrecao(cliente, pedido.documentos()); }
+
+  public record SenhaRequisicao(String senhaAtual, String novaSenha, String canal) { public SenhaRequisicao { Objects.requireNonNull(senhaAtual); Objects.requireNonNull(novaSenha); Objects.requireNonNull(canal); } }
+  public record ContatoRequisicao(String tipo, String valor, String canal) { public ContatoRequisicao { Objects.requireNonNull(tipo); Objects.requireNonNull(valor); Objects.requireNonNull(canal); } }
+  public record CodigoRequisicao(String codigo) { public CodigoRequisicao { Objects.requireNonNull(codigo); } }
+  public record CorrecaoRequisicao(String documentos) { public CorrecaoRequisicao { Objects.requireNonNull(documentos); } }
+  public record Recurso(String identificador, String cliente, String cpf, LocalDate nascimento, String nomeCivil, Optional<String> nomeSocial, Contato contato, List<RegistroAuditoria> auditoria) {
+    static Recurso de(DadosCliente d) { return new Recurso(d.getIdentificador().map(Object::toString).orElse(""), d.getCliente(), d.getCpf(), d.getNascimento(), d.getNomeCivil(), d.getNomeSocial(), d.getContato(), d.getAuditoria()); }
+  }
+}

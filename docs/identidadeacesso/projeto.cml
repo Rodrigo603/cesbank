@@ -8,5 +8,56 @@ ContextMap {
 
 BoundedContext identidadeacesso implements identidadeacesso {
 	Module identidadeacesso {
+		// F006/RN001-RN007
+		Aggregate DadosCliente {
+			Entity DadosCliente {
+				aggregateRoot
+				-DadosClienteIdentificador identificador key
+				String cpf
+				Date nascimento
+				String nomeCivil
+				nullable String nomeSocial
+				-Contato contatoPrincipal
+				-Credencial credencial
+				-List<RegistroAuditoria> auditoria
+				Repository DadosClienteRepository {
+					@DadosCliente buscarPorCliente(String cliente);
+					void alterar(@DadosCliente agregado);
+				}
+			}
+			ValueObject DadosClienteIdentificador { String valor }
+			ValueObject Contato {
+				String email
+				String telefone
+			}
+			ValueObject Credencial {
+				String resumoSenha
+				String salSenha
+				-List<ResumoSenha> historicoSenhas
+				nullable -ContatoPendente contatoPendente
+			}
+			ValueObject ResumoSenha {
+				String resumo
+				String sal
+			}
+			ValueObject ContatoPendente {
+				String tipo
+				String valor
+				String codigoResumo
+				DateTime expiraEm
+			}
+			ValueObject RegistroAuditoria {
+				String tipo
+				String canal
+				String detalhe
+				DateTime instante
+			}
+			Service DadosClienteServico {
+				@DadosCliente consultar(String cliente);
+				@DadosCliente alterarSenha(String cliente, String senhaAtual, String novaSenha, String canal);
+				@DadosCliente solicitarContato(String cliente, String tipo, String valor, String canal);
+				@DadosCliente confirmarContato(String cliente, String codigo);
+				void solicitarCorrecao(String cliente, String documentos);
+			}
 	}
 }

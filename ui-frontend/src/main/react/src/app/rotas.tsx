@@ -65,6 +65,13 @@ export const rotas = [
               return { Component: pagina.LimitesConta, loader: pagina.loader };
             },
           },
+          {
+            path: 'identidadeacesso/dados-cliente/:cliente',
+            lazy: async () => {
+              const pagina = await import('./identidadeacesso/dadoscliente/DadosCliente');
+              return { Component: pagina.DadosCliente, loader: pagina.loader };
+            },
+          },
         ],
       },
     ],
