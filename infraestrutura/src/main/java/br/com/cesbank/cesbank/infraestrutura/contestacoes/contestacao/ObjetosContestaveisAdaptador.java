@@ -13,10 +13,16 @@ import br.com.cesbank.cesbank.dominio.cartoes.compracartao.spi.ICompraCartaoRepo
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ObjetoContestado;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.TipoObjetoContestado;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.IObjetosContestaveis;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.FormaDestino;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.IdentificadorPontaAPonta;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.SituacaoTransacao;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.Transferencia;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.spi.ITransferenciaRepositorio;
+import br.com.cesbank.cesbank.dominio.spi.IRelogio;
 
 /**
- * Traduz uma compra do cartão (F011) no objeto que a contestação entende. A transação da conta depende da
- * F002, que ainda não existe; até lá, não há transação de conta a contestar.
+ * Traduz uma compra do cartão (F011) ou uma transferência efetivada da conta (F002) no objeto que a
+ * contestação entende. O titular da transferência é o cliente que pagou.
  */
 @Component
 public class ObjetosContestaveisAdaptador implements IObjetosContestaveis {
@@ -24,11 +30,13 @@ public class ObjetosContestaveisAdaptador implements IObjetosContestaveis {
 
 	private final ICompraCartaoRepositorio compraCartaoRepositorio;
 	private final ICartaoCreditoRepositorio cartaoCreditoRepositorio;
+	private final ITransferenciaRepositorio transferenciaRepositorio;
 
 	public ObjetosContestaveisAdaptador(ICompraCartaoRepositorio compraCartaoRepositorio,
-			ICartaoCreditoRepositorio cartaoCreditoRepositorio) {
+			ICartaoCreditoRepositorio cartaoCreditoRepositorio, ITransferenciaRepositorio transferenciaRepositorio) {
 		this.compraCartaoRepositorio = Objects.requireNonNull(compraCartaoRepositorio);
 		this.cartaoCreditoRepositorio = Objects.requireNonNull(cartaoCreditoRepositorio);
+		this.transferenciaRepositorio = Objects.requireNonNull(transferenciaRepositorio);
 	}
 
 	@Override
@@ -37,7 +45,7 @@ public class ObjetosContestaveisAdaptador implements IObjetosContestaveis {
 		Objects.requireNonNull(referencia);
 		return switch (tipo) {
 		case COMPRA_CARTAO -> buscarCompra(referencia);
-		case TRANSACAO_CONTA -> Optional.empty();
+		case TRANSACAO_CONTA -> buscarTransferencia(referencia);
 		};
 	}
 
@@ -47,6 +55,34 @@ public class ObjetosContestaveisAdaptador implements IObjetosContestaveis {
 			return Optional.empty();
 		}
 		return Optional.of(paraObjeto(compraCartaoRepositorio.buscarPorIdentificador(identificador)));
+	}
+
+	private Optional<ObjetoContestado> buscarTransferencia(String referencia) {
+		IdentificadorPontaAPonta identificador;
+		try {
+			identificador = new IdentificadorPontaAPonta(referencia);
+		} catch (IllegalArgumentException formatoInvalido) {
+			return Optional.empty();
+		}
+		if (!transferenciaRepositorio.existePorIdentificador(identificador)) {
+			return Optional.empty();
+		}
+		var transferencia = transferenciaRepositorio.buscarPorIdentificador(identificador);
+		return transferencia.getSituacao() == SituacaoTransacao.EFETIVADA ? Optional.of(paraObjeto(transferencia))
+				: Optional.empty();
+	}
+
+	ObjetoContestado paraObjeto(Transferencia transferencia) {
+		var data = transferencia.getCriadaEm().atZone(IRelogio.FUSO_HORARIO).toLocalDate();
+		var forma = transferencia.getDestino().forma() == FormaDestino.CHAVE_PIX ? "Pix" : "Transferência";
+		var recebedor = transferencia.getComprovante().map(c -> c.recebedor().nome()).orElse("conta de destino");
+		var descricao = "%s para %s em %s".formatted(forma, recebedor, data.format(DATA));
+		if (descricao.length() > ObjetoContestado.DESCRICAO_TAMANHO) {
+			descricao = descricao.substring(0, ObjetoContestado.DESCRICAO_TAMANHO);
+		}
+		return new ObjetoContestado(TipoObjetoContestado.TRANSACAO_CONTA,
+				transferencia.getIdentificador().orElseThrow().toString(), transferencia.getCliente(), descricao,
+				transferencia.getValor().valor(), data);
 	}
 
 	ObjetoContestado paraObjeto(CompraCartao compra) {

@@ -112,6 +112,31 @@ class ContestacaoRepositorioTest {
 	}
 
 	@Test
+	void gravaOBloqueioCautelarEListaAsDevolucoesPendentes() {
+		var objeto = new ObjetoContestado(TipoObjetoContestado.TRANSACAO_CONTA, "E12345678202612011700aB3xY9kL2mQ", "u",
+				"Transferência para Loja Exemplo em 01/12/2026", new BigDecimal("150.00"), LocalDate.of(2026, 12, 1));
+		var contestacao = repositorio.incluir(Contestacao.abrir(Protocolo.de(2026, 1), "u", objeto, "Golpe", true,
+				ABERTURA, LocalDate.of(2026, 12, 15)));
+		repositorio.incluir(contestacao(Protocolo.de(2026, 2), "7", "u"));
+		assertEquals(new BigDecimal("150.00"),
+				repositorio.buscarPorIdentificador(Protocolo.de(2026, 1)).getBloqueio().orElseThrow().getValor());
+		assertTrue(repositorio.pesquisarDevolucoesPendentes().isEmpty());
+
+		var decisao = ABERTURA.plusDays(1);
+		contestacao.iniciarAnalise(decisao, "a");
+		contestacao.decidirProcedente(MotivoDevolucao.MD06, new BigDecimal("150.00"), decisao, "a");
+		repositorio.alterar(contestacao);
+		assertEquals(Protocolo.de(2026, 1), repositorio.pesquisarDevolucoesPendentes().getFirst().getProtocolo());
+
+		contestacao.efetivarDevolucao(decisao.plusHours(1));
+		contestacao.liberarBloqueio(decisao.plusHours(1));
+		repositorio.alterar(contestacao);
+		var buscada = repositorio.buscarPorIdentificador(Protocolo.de(2026, 1));
+		assertEquals(Optional.of(decisao.plusHours(1)), buscada.getBloqueio().orElseThrow().getLiberadoEm());
+		assertTrue(repositorio.pesquisarDevolucoesPendentes().isEmpty());
+	}
+
+	@Test
 	void continuaOSequencialDoAnoEAchaAOcorrenciaEmAberto() {
 		repositorio.incluir(contestacao(Protocolo.de(2026, 9), "7", "u"));
 		repositorio.incluir(contestacao(Protocolo.de(2026, 10), "8", "u"));

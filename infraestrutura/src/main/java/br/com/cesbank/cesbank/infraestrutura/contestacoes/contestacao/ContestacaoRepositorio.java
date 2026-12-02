@@ -1,8 +1,10 @@
 package br.com.cesbank.cesbank.infraestrutura.contestacoes.contestacao;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.BloqueioCautelar;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.Contestacao;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ContestacaoServico;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.DevolucaoContestacao;
@@ -42,6 +44,10 @@ public class ContestacaoRepositorio extends AgregadoRepositorioAbstrato<Protocol
 				devolucao.map(DevolucaoContestacao::getIniciarAte).orElse(null),
 				devolucao.map(DevolucaoContestacao::getEfetivarAte).orElse(null),
 				devolucao.flatMap(DevolucaoContestacao::getEfetivadaEm).orElse(null));
+		var bloqueio = agregado.getBloqueio();
+		entidade.registrarBloqueio(bloqueio.map(BloqueioCautelar::getValor).orElse(null),
+				bloqueio.map(BloqueioCautelar::getBloqueadoEm).orElse(null),
+				bloqueio.flatMap(BloqueioCautelar::getLiberadoEm).orElse(null));
 		return entidade;
 	}
 
@@ -57,7 +63,8 @@ public class ContestacaoRepositorio extends AgregadoRepositorioAbstrato<Protocol
 		return new Contestacao(new Protocolo(entidadeJpa.getProtocolo()), entidadeJpa.getCliente(), objeto,
 				entidadeJpa.getMotivo(), entidadeJpa.isIndicioFraude(), entidadeJpa.getAbertaEm(),
 				entidadeJpa.getPrazoResposta(), Optional.ofNullable(entidadeJpa.getJustificativaProrrogacao()),
-				Optional.ofNullable(entidadeJpa.getJustificativaDecisao()), paraDevolucao(entidadeJpa), historico);
+				Optional.ofNullable(entidadeJpa.getJustificativaDecisao()), paraDevolucao(entidadeJpa),
+				paraBloqueio(entidadeJpa), historico);
 	}
 
 	private static Optional<DevolucaoContestacao> paraDevolucao(ContestacaoJpa entidadeJpa) {
@@ -71,6 +78,20 @@ public class ContestacaoRepositorio extends AgregadoRepositorioAbstrato<Protocol
 		}
 		return Optional.of(new DevolucaoContestacao(motivo, valor, solicitadaEm,
 				new PrazosDevolucao(iniciarAte, efetivarAte), Optional.ofNullable(entidadeJpa.getDevolucaoEfetivadaEm())));
+	}
+
+	private static Optional<BloqueioCautelar> paraBloqueio(ContestacaoJpa entidadeJpa) {
+		var valor = entidadeJpa.getBloqueioValor();
+		var em = entidadeJpa.getBloqueioEm();
+		if (valor == null || em == null) {
+			return Optional.empty();
+		}
+		return Optional.of(new BloqueioCautelar(valor, em, Optional.ofNullable(entidadeJpa.getBloqueioLiberadoEm())));
+	}
+
+	@Override
+	public List<Contestacao> pesquisarDevolucoesPendentes() {
+		return repositorioJpa.pesquisarDevolucoesPendentes().stream().map(this::paraAgregado).toList();
 	}
 
 	@Override

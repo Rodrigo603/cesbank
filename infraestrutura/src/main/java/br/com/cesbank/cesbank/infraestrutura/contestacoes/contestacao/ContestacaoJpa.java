@@ -109,6 +109,16 @@ public class ContestacaoJpa implements IAgregadoJpa<Contestacao> {
 	@Column(name = "CTS_DEV_EFETIVADA_EM")
 	private @Nullable LocalDateTime devolucaoEfetivadaEm;
 
+	/** Bloqueio cautelar da transação da conta contestada com indício de fraude (RN005). */
+	@Column(name = "CTS_BLOQUEIO_VALOR")
+	private @Nullable BigDecimal bloqueioValor;
+
+	@Column(name = "CTS_BLOQUEIO_EM")
+	private @Nullable LocalDateTime bloqueioEm;
+
+	@Column(name = "CTS_BLOQUEIO_LIBERADO_EM")
+	private @Nullable LocalDateTime bloqueioLiberadoEm;
+
 	@Column(name = "CTS_SITUACAO", columnDefinition = "varchar(20)")
 	@Enumerated(EnumType.STRING)
 	@NotNull
@@ -154,6 +164,25 @@ public class ContestacaoJpa implements IAgregadoJpa<Contestacao> {
 		this.devolucaoIniciarAte = iniciarAte;
 		this.devolucaoEfetivarAte = efetivarAte;
 		this.devolucaoEfetivadaEm = efetivadaEm;
+	}
+
+	public void registrarBloqueio(@Nullable BigDecimal valor, @Nullable LocalDateTime em,
+			@Nullable LocalDateTime liberadoEm) {
+		this.bloqueioValor = valor;
+		this.bloqueioEm = em;
+		this.bloqueioLiberadoEm = liberadoEm;
+	}
+
+	public @Nullable BigDecimal getBloqueioValor() {
+		return bloqueioValor;
+	}
+
+	public @Nullable LocalDateTime getBloqueioEm() {
+		return bloqueioEm;
+	}
+
+	public @Nullable LocalDateTime getBloqueioLiberadoEm() {
+		return bloqueioLiberadoEm;
 	}
 
 	public @Nullable String getJustificativaProrrogacao() {
