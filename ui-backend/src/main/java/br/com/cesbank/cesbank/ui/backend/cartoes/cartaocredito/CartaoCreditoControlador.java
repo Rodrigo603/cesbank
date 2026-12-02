@@ -5,16 +5,22 @@ import java.util.Map;
 import java.util.Optional;
 
 import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.CartaoCreditoAplicacaoServico;
+import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.CartaoCreditoConsulta;
 import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.CartaoCreditoProjecao;
+import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.CartaoCreditoResumo;
 import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra.Canal;
 import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompraIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoServico;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito.LimitesPorCanal;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.PoliticaCartao;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaovirtual.CartaoVirtualIdentificador;
 import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
+import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoAutorizacoes;
+import dev.sauloaraujo.d5.framework.ui.AgregadoControladorAbstrato;
 import dev.sauloaraujo.d5.framework.ui.Backend;
+import dev.sauloaraujo.d5.framework.ui.IPesquisaRecurso;
 import org.apache.commons.lang3.Validate;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -24,7 +30,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping(Backend.PREFIXO + "cartoes/cartao-credito")
-public class CartaoCreditoControlador {
+public class CartaoCreditoControlador extends AgregadoControladorAbstrato<
+        CartaoCreditoIdentificador, CartaoCredito, AgregadoAutorizacoes<CartaoCredito>,
+        CartaoCreditoResumo, CartaoCreditoConsulta> {
     public record Emissao(String conta) {}
     public record Ativacao(String senha) {
         @Override public String toString() { return "Ativacao[senha=***]"; }
@@ -42,19 +50,32 @@ public class CartaoCreditoControlador {
 
     public CartaoCreditoControlador(CartaoCreditoAplicacaoServico aplicacao, CartaoCreditoServico dominio,
             TitularCartaoAutenticado titular) {
+        super(dominio, aplicacao);
         this.aplicacao = aplicacao;
         this.dominio = dominio;
         this.titular = titular;
     }
 
+    @Override
+    @GetMapping("inclusao")
+    public Object inclusao() {
+        throw new NaoAutorizadoExcecao("Use a análise de elegibilidade para emitir o cartão.");
+    }
+
+    @Override
     @GetMapping("pesquisa")
+    public IPesquisaRecurso<CartaoCreditoResumo, CartaoCreditoConsulta> pesquisa(@ModelAttribute CartaoCreditoConsulta consulta) {
+        return super.pesquisa(consulta.paraTitular(titular()));
+    }
+
+    @GetMapping(value = "pesquisa", params = {"!indicePagina", "!tamanhoPagina", "!ordenacao", "!descendente"})
     public CartaoCreditoAplicacaoServico.Painel pesquisar() {
         return aplicacao.painel(titular());
     }
 
     @GetMapping("{id}/visualizacao")
-    public CartaoCreditoProjecao visualizar(@PathVariable String id) {
-        return aplicacao.visualizar(titular(), identificador(id));
+    public CartaoCreditoProjecao visualizar(@PathVariable CartaoCreditoIdentificador id) {
+        return aplicacao.visualizar(titular(), id);
     }
 
     @GetMapping("analise")
@@ -69,53 +90,53 @@ public class CartaoCreditoControlador {
     }
 
     @PostMapping("{id}/ativar")
-    public CartaoCreditoProjecao ativar(@PathVariable String id, @RequestBody Ativacao pedido) {
-        return aplicacao.ativar(titular(), identificador(id), pedido.senha());
+    public CartaoCreditoProjecao ativar(@PathVariable CartaoCreditoIdentificador id, @RequestBody Ativacao pedido) {
+        return aplicacao.ativar(titular(), id, pedido.senha());
     }
 
     @PostMapping("{id}/bloquear")
-    public CartaoCreditoProjecao bloquear(@PathVariable String id) {
+    public CartaoCreditoProjecao bloquear(@PathVariable CartaoCreditoIdentificador id) {
         return situacao(id, CartaoCreditoAplicacaoServico.Acao.BLOQUEAR);
     }
 
     @PostMapping("{id}/desbloquear")
-    public CartaoCreditoProjecao desbloquear(@PathVariable String id) {
+    public CartaoCreditoProjecao desbloquear(@PathVariable CartaoCreditoIdentificador id) {
         return situacao(id, CartaoCreditoAplicacaoServico.Acao.DESBLOQUEAR);
     }
 
     @PostMapping("{id}/cancelar")
-    public CartaoCreditoProjecao cancelar(@PathVariable String id) {
+    public CartaoCreditoProjecao cancelar(@PathVariable CartaoCreditoIdentificador id) {
         return situacao(id, CartaoCreditoAplicacaoServico.Acao.CANCELAR);
     }
 
     @PostMapping("{id}/configurar-limites")
-    public CartaoCreditoProjecao limites(@PathVariable String id, @RequestBody Limites pedido) {
-        return aplicacao.alterarLimites(titular(), identificador(id), monetario(pedido.total()),
+    public CartaoCreditoProjecao limites(@PathVariable CartaoCreditoIdentificador id, @RequestBody Limites pedido) {
+        return aplicacao.alterarLimites(titular(), id, monetario(pedido.total()),
                 new LimitesPorCanal(monetario(pedido.presencial()), monetario(pedido.naoPresencial()),
                         monetario(pedido.aproximacao())));
     }
 
     @PostMapping("{id}/criar-virtual")
-    public CartaoCreditoProjecao criarVirtual(@PathVariable String id) {
-        return aplicacao.criarVirtual(titular(), identificador(id));
+    public CartaoCreditoProjecao criarVirtual(@PathVariable CartaoCreditoIdentificador id) {
+        return aplicacao.criarVirtual(titular(), id);
     }
 
     @PostMapping("{id}/descartar-virtual")
-    public CartaoCreditoProjecao descartarVirtual(@PathVariable String id, @RequestBody Virtual pedido) {
-        return aplicacao.descartarVirtual(titular(), identificador(id), new CartaoVirtualIdentificador(pedido.identificador()));
+    public CartaoCreditoProjecao descartarVirtual(@PathVariable CartaoCreditoIdentificador id, @RequestBody Virtual pedido) {
+        return aplicacao.descartarVirtual(titular(), id, new CartaoVirtualIdentificador(pedido.identificador()));
     }
 
     @PostMapping("{id}/autorizar-compra")
-    public CartaoCreditoProjecao autorizarCompra(@PathVariable String id, @RequestBody Compra pedido) {
-        return aplicacao.autorizar(titular(), identificador(id), monetario(pedido.valor()),
+    public CartaoCreditoProjecao autorizarCompra(@PathVariable CartaoCreditoIdentificador id, @RequestBody Compra pedido) {
+        return aplicacao.autorizar(titular(), id, monetario(pedido.valor()),
                 Validate.notNull(pedido.canal(), "Escolha um canal."), Optional.ofNullable(pedido.virtual())
                         .filter(v -> !v.isBlank()).map(CartaoVirtualIdentificador::new),
                 Optional.ofNullable(pedido.senha()));
     }
 
     @PostMapping("{id}/confirmar-compra")
-    public CartaoCreditoProjecao confirmarCompra(@PathVariable String id, @RequestBody Confirmacao pedido) {
-        return aplicacao.confirmar(titular(), identificador(id), new AutorizacaoCompraIdentificador(pedido.identificador()));
+    public CartaoCreditoProjecao confirmarCompra(@PathVariable CartaoCreditoIdentificador id, @RequestBody Confirmacao pedido) {
+        return aplicacao.confirmar(titular(), id, new AutorizacaoCompraIdentificador(pedido.identificador()));
     }
 
     @ExceptionHandler(IllegalStateException.class)
@@ -130,8 +151,8 @@ public class CartaoCreditoControlador {
                 .body(Map.of("mensagem", Optional.ofNullable(erro.getReason()).orElse("Integração indisponível.")));
     }
 
-    private CartaoCreditoProjecao situacao(String id, CartaoCreditoAplicacaoServico.Acao acao) {
-        return aplicacao.mudarSituacao(titular(), identificador(id), acao);
+    private CartaoCreditoProjecao situacao(CartaoCreditoIdentificador id, CartaoCreditoAplicacaoServico.Acao acao) {
+        return aplicacao.mudarSituacao(titular(), id, acao);
     }
 
     private String titular() {
@@ -139,10 +160,6 @@ public class CartaoCreditoControlador {
             throw new NaoAutorizadoExcecao("Sem autorização para acessar cartões.");
         }
         return titular.exigir();
-    }
-
-    private static CartaoCreditoIdentificador identificador(String id) {
-        return new CartaoCreditoIdentificador(id);
     }
 
     private static BigDecimal monetario(String valor) {

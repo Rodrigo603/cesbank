@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.spi.ICartaoCreditoAplicacaoRepositorio;
 import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.spi.ITransacaoCartao;
 import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra;
 import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra.Canal;
@@ -27,7 +28,12 @@ import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IPerfilCartaoCon
 import br.com.cesbank.cesbank.dominio.cartoes.cartaovirtual.CartaoVirtualIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaovirtual.spi.ICartaoVirtualRepositorio;
 
-public final class CartaoCreditoAplicacaoServico {
+import dev.sauloaraujo.d5.framework.aplicacao.impl.AgregadoAplicacaoServicoAbstrato;
+import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoAutorizacoes;
+
+public final class CartaoCreditoAplicacaoServico extends AgregadoAplicacaoServicoAbstrato<
+        CartaoCreditoIdentificador, CartaoCredito, AgregadoAutorizacoes<CartaoCredito>,
+        CartaoCreditoResumo, CartaoCreditoConsulta> {
     public enum Acao { BLOQUEAR, DESBLOQUEAR, CANCELAR }
     public record Painel(List<IPerfilCartaoConsulta.Conta> contas, List<CartaoCreditoProjecao> cartoes) {}
 
@@ -40,9 +46,11 @@ public final class CartaoCreditoAplicacaoServico {
     private final IPerfilCartaoConsulta perfis;
     private final ITransacaoCartao transacoes;
 
-    public CartaoCreditoAplicacaoServico(CartaoCreditoServico dominio, ICartaoCreditoRepositorio cartoes,
+    public CartaoCreditoAplicacaoServico(ICartaoCreditoAplicacaoRepositorio consulta, CartaoCreditoServico dominio,
+            ICartaoCreditoRepositorio cartoes,
             ICartaoVirtualRepositorio virtuais, IAutorizacaoCompraRepositorio compras,
             IPerfilCartaoConsulta perfis, ITransacaoCartao transacoes) {
+        super(consulta, dominio);
         this.dominio = dominio;
         this.cartoes = cartoes;
         this.virtuais = virtuais;

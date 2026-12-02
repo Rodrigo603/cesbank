@@ -16,6 +16,8 @@ import java.util.concurrent.TimeUnit;
 
 import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.CartaoCreditoAplicacaoServico;
 import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.CartaoCreditoAplicacaoServico.Acao;
+import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.CartaoCreditoConsulta;
+import br.com.cesbank.cesbank.aplicacao.cartoes.cartaocredito.spi.ICartaoCreditoAplicacaoRepositorio;
 import br.com.cesbank.cesbank.dominio.cadastro.cliente.*;
 import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IClienteRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra.Canal;
@@ -41,6 +43,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 class CartaoCreditoContextoTest {
     @Autowired private CartaoCreditoAplicacaoServico aplicacao;
     @Autowired private CartaoCreditoControlador controlador;
+    @Autowired private ICartaoCreditoAplicacaoRepositorio pesquisa;
     @Autowired private IClienteRepositorio clientes;
     @Autowired private IContaBancariaRepositorio contas;
     @Autowired private ILancamentoContaRepositorio lancamentos;
@@ -81,6 +84,12 @@ class CartaoCreditoContextoTest {
         assertEquals(1, aplicacao.painel(titular).cartoes().size());
         var id = new CartaoCreditoIdentificador(emitido.identificador());
         assertThrows(NoSuchElementException.class, () -> aplicacao.visualizar("999", id));
+        var consulta = new CartaoCreditoConsulta(Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(1));
+        var pagina = pesquisa.pesquisar(consulta.paraTitular(titular));
+        assertEquals(1, pagina.getTotal());
+        assertEquals(id.toString(), pagina.getProjecoes().getFirst().identificador());
+        assertTrue(pesquisa.pesquisar(consulta.paraTitular("999")).getProjecoes().isEmpty());
+        assertTrue(pesquisa.pesquisar(consulta).getProjecoes().isEmpty());
 
         assertEquals("ATIVO", aplicacao.ativar(titular, id, "3816").situacao());
         var comVirtual = aplicacao.criarVirtual(titular, id);
