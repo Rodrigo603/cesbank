@@ -6,9 +6,10 @@ ContextMap {
 	contestacoes Downstream-Upstream compartilhado
 }
 
-// A contestação consulta a compra do cartão e pede a suspensão da cobrança por interfaces próprias
-// (ObjetosContestaveis e CobrancaCartao), implementadas por adaptadores na infraestrutura. Assim ela não
-// conhece o contexto de cartões por dentro.
+// A contestação consulta a compra do cartão ou a transferência da conta, pede a suspensão da cobrança e
+// o bloqueio e a devolução na conta por interfaces próprias (ObjetosContestaveis, CobrancaCartao,
+// ContaContestada e FalhasOperacao), implementadas por adaptadores na infraestrutura. Assim ela não conhece
+// os contextos de cartões e de operações bancárias por dentro.
 BoundedContext contestacoes implements contestacoes {
 	Module contestacoes {
 		// F012
@@ -26,6 +27,7 @@ BoundedContext contestacoes implements contestacoes {
 				String justificativaProrrogacao nullable
 				String justificativaDecisao nullable
 				-DevolucaoContestacao devolucao nullable
+				-BloqueioCautelar bloqueio nullable
 				-List<MudancaSituacaoContestacao> historico
 
 				def @SituacaoContestacao getSituacao();
@@ -34,6 +36,8 @@ BoundedContext contestacoes implements contestacoes {
 				def void decidirProcedente(@MotivoDevolucao motivo, BigDecimal valor, DateTime momento, String analista);
 				def void decidirImprocedente(String justificativa, DateTime momento, String analista);
 				def void efetivarDevolucao(DateTime momento);
+				def void liberarBloqueio(DateTime momento);
+				def boolean isDevolucaoPendente();
 				def void encerrar(DateTime momento, String analista);
 				def boolean isPrazoVencido(Date hoje);
 
@@ -45,6 +49,7 @@ BoundedContext contestacoes implements contestacoes {
 					void excluir(@Protocolo identificador);
 					@Protocolo buscarUltimoProtocolo(int ano);
 					@Contestacao buscarEmAberto(@TipoObjetoContestado tipo, String referencia);
+					List<@Contestacao> pesquisarDevolucoesPendentes();
 				}
 			}
 
@@ -82,6 +87,16 @@ BoundedContext contestacoes implements contestacoes {
 				DateTime efetivadaEm nullable
 
 				def @DevolucaoContestacao efetivar(DateTime momento);
+				def boolean podeEfetivarEm(DateTime momento);
+			}
+
+			// Valor retido na conta que recebeu a transação contestada com indício de fraude (RN005).
+			ValueObject BloqueioCautelar {
+				BigDecimal valor
+				DateTime bloqueadoEm
+				DateTime liberadoEm nullable
+
+				def @BloqueioCautelar liberar(DateTime momento);
 			}
 
 			// Cada motivo tem a sua estratégia de prazos (padrão Strategy): DevolucaoFalhaOperacionalStrategy para
@@ -118,6 +133,7 @@ BoundedContext contestacoes implements contestacoes {
 				Date prazoResposta
 				String justificativa nullable
 				-DevolucaoContestacao devolucao nullable
+				-BloqueioCautelar bloqueio nullable
 			}
 
 			Service ContestacaoServico {
@@ -127,10 +143,12 @@ BoundedContext contestacoes implements contestacoes {
 				@Contestacao prorrogar(@Protocolo protocolo, String justificativa);
 				@Contestacao decidir(@Protocolo protocolo, boolean procedente, @MotivoDevolucao motivo, BigDecimal valor, String justificativa);
 				@Contestacao encerrar(@Protocolo protocolo);
+				int efetivarDevolucoesPendentes();
 				void adicionarObservador(@ContestacaoAlteradaObserver observador);
 			}
 
-			// Observadores do padrão Observer: avisam o cliente e suspendem a compra na cobrança do cartão.
+			// Observadores do padrão Observer: avisam o cliente, suspendem a compra na cobrança do cartão e
+			// bloqueiam ou liberam o valor na conta que recebeu a transferência.
 			Service ContestacaoAlteradaObserver {
 				void observarContestacaoAlterada(@ContestacaoAlterada evento);
 			}
@@ -145,6 +163,12 @@ BoundedContext contestacoes implements contestacoes {
 				void resolver(String compra, @Protocolo protocolo, boolean procedente, BigDecimal valorDevolvido);
 			}
 
+			Service ContaContestada {
+				void bloquear(String transacao, BigDecimal valor);
+				void liberar(String transacao, BigDecimal valor);
+				void devolver(String transacao, BigDecimal valor, @MotivoDevolucao motivo, BigDecimal valorBloqueado);
+			}
+
 			Service NotificadorCliente {
 				void notificar(String cliente, String mensagem, DateTime momento);
 			}
@@ -153,6 +177,36 @@ BoundedContext contestacoes implements contestacoes {
 			Service CalendarioDiasUteis {
 				boolean isDiaUtil(Date data);
 				Date somarDiasUteis(Date data, int quantidade);
+			}
+		}
+
+		// F012, RN010: estorno, sem ocorrência, da operação que debitou a origem e não creditou o destino.
+		Aggregate EstornoAutomatico {
+			ValueObject FalhaOperacao {
+				String transacao
+				String contaOrigem
+				String cliente
+				BigDecimal valor
+				DateTime identificadaEm
+			}
+
+			ValueObject EstornoAutomatico {
+				-FalhaOperacao falha
+				-MotivoDevolucao motivo
+				DateTime iniciarAte
+				DateTime efetivarAte
+				DateTime estornadoEm
+
+				def boolean isDentroDoPrazo();
+			}
+
+			Service EstornoAutomaticoServico {
+				List<@EstornoAutomatico> estornarFalhas();
+			}
+
+			Service FalhasOperacao {
+				List<@FalhaOperacao> listarDebitosSemCredito();
+				void estornar(@FalhaOperacao falha, @MotivoDevolucao motivo);
 			}
 		}
 	}

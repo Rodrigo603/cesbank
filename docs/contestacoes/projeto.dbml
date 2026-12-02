@@ -5,7 +5,7 @@ Table CTS_CONTESTACAO {
   CTS_PROTOCOLO varchar(15) [pk, note: 'AAAA-NNNNNNNNNN']
   CTS_CLIENTE varchar(50) [not null, note: 'Login do cliente, titular do objeto contestado']
   CTS_OBJETO_TIPO varchar(20) [not null, note: 'COMPRA_CARTAO, TRANSACAO_CONTA']
-  CTS_OBJETO_REFERENCIA varchar(50) [not null, note: 'Identificador da compra (CMP_ID) ou da transação']
+  CTS_OBJETO_REFERENCIA varchar(50) [not null, note: 'Identificador da compra (CMP_ID) ou o identificador de ponta a ponta da transferência (F002)']
   CTS_OBJETO_DESCRICAO varchar(150) [not null]
   CTS_OBJETO_VALOR decimal(38,2) [not null]
   CTS_OBJETO_DATA date [not null]
@@ -21,6 +21,9 @@ Table CTS_CONTESTACAO {
   CTS_DEV_INICIAR_ATE timestamp
   CTS_DEV_EFETIVAR_ATE timestamp
   CTS_DEV_EFETIVADA_EM timestamp
+  CTS_BLOQUEIO_VALOR decimal(38,2) [note: 'Bloqueio cautelar da transação da conta com indício de fraude (RN005)']
+  CTS_BLOQUEIO_EM timestamp
+  CTS_BLOQUEIO_LIBERADO_EM timestamp [note: 'Na decisão improcedente ou na devolução']
   CTS_SITUACAO varchar(20) [not null, note: 'ABERTA, EM_ANALISE, PROCEDENTE, IMPROCEDENTE, ENCERRADA']
 
   indexes {
