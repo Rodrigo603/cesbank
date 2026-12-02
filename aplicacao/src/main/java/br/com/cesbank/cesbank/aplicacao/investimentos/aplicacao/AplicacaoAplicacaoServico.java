@@ -1,6 +1,7 @@
 package br.com.cesbank.cesbank.aplicacao.investimentos.aplicacao;
 
-import br.com.cesbank.cesbank.aplicacao.investimentos.aplicacao.spi.IAplicacaoAplicacaoRepositorio;
+import br.com.cesbank.cesbank.aplicacao.investimentos.aplicacao.spi.*;
+import java.time.*;
 import br.com.cesbank.cesbank.dominio.investimentos.aplicacao.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro;
 import dev.sauloaraujo.d5.framework.aplicacao.IConsultaResultado;
@@ -15,14 +16,44 @@ public final class AplicacaoAplicacaoServico
         AplicacaoAutorizacoes,
         AplicacaoProjecao,
         AplicacaoConsulta> {
+  public static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
   private final IAplicacaoAplicacaoRepositorio repositorio;
   private final AplicacaoServico dominio;
+  private final Optional<IIndicadoresMercadoConsulta> indicadores;
+  private final Optional<ICotacoesMercadoConsulta> cotacoes;
 
   public AplicacaoAplicacaoServico(
-      IAplicacaoAplicacaoRepositorio repositorio, AplicacaoServico dominio) {
+      IAplicacaoAplicacaoRepositorio repositorio,
+      AplicacaoServico dominio,
+      Optional<IIndicadoresMercadoConsulta> indicadores,
+      Optional<ICotacoesMercadoConsulta> cotacoes) {
     super(repositorio, dominio);
     this.repositorio = Objects.requireNonNull(repositorio);
     this.dominio = Objects.requireNonNull(dominio);
+    this.indicadores = Objects.requireNonNull(indicadores);
+    this.cotacoes = Objects.requireNonNull(cotacoes);
+  }
+
+  public PainelMercado mercado(List<String> codigosNegociacao, Instant agora) {
+    Objects.requireNonNull(codigosNegociacao);
+    Objects.requireNonNull(agora);
+    var hoje = agora.atZone(FUSO).toLocalDate();
+    var lista = new ArrayList<PainelMercado.Cotacao>();
+    cotacoes.ifPresent(
+        fonte -> {
+          for (var codigo : codigosNegociacao) {
+            try {
+              lista.add(fonte.detalhar(codigo));
+            } catch (RuntimeException erro) {
+              continue;
+            }
+          }
+        });
+    return new PainelMercado(
+        indicadores.map(i -> i.vigentes(hoje)).orElse(List.of()),
+        lista,
+        dominio.corretagem().formatado(),
+        agora.toString());
   }
 
   @Override

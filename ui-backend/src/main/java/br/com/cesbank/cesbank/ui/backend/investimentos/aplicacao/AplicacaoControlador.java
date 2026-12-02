@@ -70,6 +70,26 @@ public class AplicacaoControlador
     return aplicacao.posicao();
   }
 
+  @GetMapping("mercado")
+  public PainelMercado mercado() {
+    var codigos =
+        produtos
+            .pesquisar(
+                new ProdutoInvestimentoConsulta(
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.of(100),
+                    Optional.of(true)))
+            .getProjecoes()
+            .stream()
+            .map(ProdutoInvestimentoProjecao::codigoNegociacao)
+            .flatMap(Optional::stream)
+            .distinct()
+            .toList();
+    return aplicacao.mercado(codigos, Instant.now());
+  }
+
   @GetMapping("{identificador}/visualizacao")
   public Map<String, Object> visualizacao(@PathVariable AplicacaoIdentificador identificador) {
     var agora = Instant.now();

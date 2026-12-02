@@ -132,6 +132,10 @@ public final class AplicacaoServico
     return aplicacao.getCodigoNegociacao().map(this::cotacao);
   }
 
+  public Dinheiro corretagem() {
+    return cotacoes().corretagem();
+  }
+
   public Dinheiro cotacao(String codigoNegociacao) {
     return cotacoes().cotacao(Objects.requireNonNull(codigoNegociacao));
   }

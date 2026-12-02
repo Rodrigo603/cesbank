@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import { exigirAutenticacao, RotaProtegida } from '../d5';
 import { ErroRota } from '../d5/bootstrap/ErroRota';
 import { App } from './App';
+import { rotasInvestimentos } from './investimentos/rotas-investimentos';
+import { rotasTransferencias } from './operacoesbancarias/transferencia/rotas-transferencias';
 
 export const rotas = [
   {
@@ -53,6 +55,8 @@ export const rotas = [
               return { Component: pagina.DetalheContratoEmprestimo, loader: pagina.loader };
             },
           },
+          ...rotasTransferencias,
+          ...rotasInvestimentos,
           { index: true, element: <Navigate to="/inicio" replace /> },
           {
             path: 'inicio',

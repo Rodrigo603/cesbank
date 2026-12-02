@@ -1,4 +1,4 @@
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
@@ -13,6 +13,10 @@ import {
   atualizarInvestimentos,
   baseAplicacao,
   consultaInclusaoAplicacao,
+  consultaMercado,
+  custoEstimado,
+  formatarHora,
+  formatarPercentual,
 } from './aplicacao.api';
 
 export const loader = () => clienteConsultas.ensureQueryData(consultaInclusaoAplicacao);
@@ -46,6 +50,10 @@ export function NovaAplicacao() {
   });
   const produto = produtos.find((p) => p.identificador === watch('produto'));
   const acao = produto?.tipoAtivo === 'ACAO';
+  const mercado = useQuery({ ...consultaMercado, enabled: acao });
+  const cotacao = mercado.data?.cotacoes.find((c) => c.codigo === produto?.codigoNegociacao);
+  const quantidade = Number(watch('quantidade'));
+  const quantidadeValida = Number.isInteger(quantidade) && quantidade > 0;
   const aplicar = useMutation({
     mutationFn: aplicacaoApi.aplicar,
     onSuccess: async (r) => {
@@ -116,6 +124,46 @@ export function NovaAplicacao() {
                 <span className={estilos['erroCampo']}>Informe uma quantidade positiva.</span>
               )}
             </label>
+          ) : null}
+          {acao ? (
+            <div className={estilos['cotacaoCompra']} aria-live="polite">
+              {cotacao ? (
+                <>
+                  <span>
+                    <span className={estilos['pulso']} aria-hidden="true" /> {cotacao.codigo} agora:{' '}
+                    <b>{formatarValor(cotacao.preco)}</b>{' '}
+                    <span
+                      className={
+                        cotacao.variacaoPercentual.startsWith('-')
+                          ? estilos['negativo']
+                          : estilos['positivo']
+                      }
+                    >
+                      ({cotacao.variacaoPercentual.startsWith('-') ? '▼' : '▲'}{' '}
+                      {formatarPercentual(cotacao.variacaoPercentual)}%)
+                    </span>
+                  </span>
+                  <small>
+                    {cotacao.reserva
+                      ? 'valor de reserva'
+                      : `cotação das ${formatarHora(cotacao.atualizadoEm)} · ${cotacao.fonte} · atualiza a cada 30 s`}
+                  </small>
+                  {quantidadeValida && mercado.data && (
+                    <span>
+                      Custo estimado: {quantidade} × {formatarValor(cotacao.preco)} + corretagem{' '}
+                      {formatarValor(mercado.data.corretagem)} ={' '}
+                      <b>
+                        {formatarValor(
+                          custoEstimado(cotacao.preco, quantidade, mercado.data.corretagem),
+                        )}
+                      </b>
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span>Consultando a cotação…</span>
+              )}
+            </div>
           ) : (
             <label>
               Valor (R$)

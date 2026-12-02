@@ -5,6 +5,7 @@ import { formatarValor } from '../../operacoesbancarias/transferencia/transferen
 import estilos from '../investimento.module.css';
 import { nomesTipoAtivo } from '../produtoinvestimento/produto.api';
 import { baseAplicacao, consultaInvestimentos, nomesSituacao } from './aplicacao.api';
+import { PainelMercado } from './PainelMercado';
 
 export const loader = () => clienteConsultas.ensureQueryData(consultaInvestimentos);
 
@@ -27,6 +28,7 @@ export function Investimentos() {
         <Link to={baseAplicacao + '/inclusao'}>Nova aplicação</Link>
         <Link to="/investimentos/produto-investimento/pesquisa">Produtos</Link>
       </div>
+      <PainelMercado />
       <section className={estilos['cartao']} aria-labelledby="titulo-posicao">
         <h2 id="titulo-posicao">Posição consolidada</h2>
         {posicao.itens.length === 0 ? (

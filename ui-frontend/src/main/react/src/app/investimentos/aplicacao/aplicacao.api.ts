@@ -79,6 +79,52 @@ export interface PedidoAplicacao {
   quantidade?: number;
 }
 
+export interface IndicadorMercado {
+  nome: string;
+  valor: string;
+  unidade: string;
+  data: string;
+  fonte: string;
+}
+export interface CotacaoMercado {
+  codigo: string;
+  preco: string;
+  variacaoPercentual: string;
+  atualizadoEm: string;
+  fonte: string;
+  reserva: boolean;
+}
+export interface Mercado {
+  indicadores: IndicadorMercado[];
+  cotacoes: CotacaoMercado[];
+  corretagem: string;
+  consultadoEm: string;
+}
+export const INTERVALO_MERCADO = 30_000;
+
+export function compararValores(a: string, b: string): number {
+  const [ia, da = ''] = a.replace('-', '').split('.');
+  const [ib, db = ''] = b.replace('-', '').split('.');
+  const xa = BigInt(ia + da.padEnd(4, '0').slice(0, 4)) * (a.startsWith('-') ? -1n : 1n);
+  const xb = BigInt(ib + db.padEnd(4, '0').slice(0, 4)) * (b.startsWith('-') ? -1n : 1n);
+  return xa === xb ? 0 : xa > xb ? 1 : -1;
+}
+
+export function custoEstimado(preco: string, quantidade: number, corretagem: string): string {
+  const centavos = (v: string) => {
+    const [i, d = ''] = v.split('.');
+    return BigInt(i + d.padEnd(2, '0').slice(0, 2));
+  };
+  const total = centavos(preco) * BigInt(quantidade) + centavos(corretagem);
+  const texto = total.toString().padStart(3, '0');
+  return texto.slice(0, -2) + '.' + texto.slice(-2);
+}
+
+export const formatarPercentual = (valor: string) => valor.replace('-', '').replace('.', ',');
+export const formatarHora = (instante: string) =>
+  new Date(instante).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+export const formatarData = (data: string) => data.split('-').reverse().join('/');
+
 export const nomesSituacao: Record<SituacaoAplicacao, string> = {
   ATIVA: 'Ativa',
   RESGATADA_PARCIALMENTE: 'Resgatada parcialmente',
@@ -107,7 +153,16 @@ export const consultaInvestimentos = queryOptions({
       ),
       chamarApi<Posicao>(api + '/posicao', { signal }),
     ]).then(([lista, posicao]) => ({ aplicacoes: lista.resultado.projecoes, posicao })),
+  refetchInterval: INTERVALO_MERCADO,
   retry: false,
+});
+export const consultaMercado = queryOptions({
+  queryKey: ['F013', 'mercado'],
+  queryFn: ({ signal }) => chamarApi<Mercado>(api + '/mercado', { signal }),
+  refetchInterval: INTERVALO_MERCADO,
+  refetchIntervalInBackground: false,
+  staleTime: 0,
+  retry: 1,
 });
 export const consultaVisualizacao = (id: string) =>
   queryOptions({

@@ -35,25 +35,10 @@ public record Rentabilidade(TipoRentabilidade tipo, BigDecimal taxa) implements 
   public BigDecimal fatorDiario(LocalDate dia, IIndicadoresConsulta indicadores) {
     Objects.requireNonNull(dia);
     Objects.requireNonNull(indicadores);
-    return switch (tipo) {
-      case PREFIXADO -> raiz(BigDecimal.ONE.add(percentual(taxa)), DIAS_CORRIDOS_ANO);
-      case POS_FIXADO_CDI ->
-          isDiaUtil(dia)
-              ? BigDecimal.ONE.add(
-                  raiz(BigDecimal.ONE.add(percentual(indicadores.cdiAnual(dia))), DIAS_UTEIS_ANO)
-                      .subtract(BigDecimal.ONE)
-                      .multiply(percentual(taxa), PRECISAO))
-              : BigDecimal.ONE;
-      case HIBRIDO_IPCA ->
-          raiz(
-              BigDecimal.ONE
-                  .add(percentual(indicadores.ipcaAnual(dia)))
-                  .multiply(BigDecimal.ONE.add(percentual(taxa)), PRECISAO),
-              DIAS_CORRIDOS_ANO);
-    };
+    return tipo.estrategia().fatorDiario(taxa, dia, indicadores);
   }
 
-  private static BigDecimal percentual(BigDecimal valor) {
+  static BigDecimal percentual(BigDecimal valor) {
     Objects.requireNonNull(valor);
     Validate.isTrue(valor.signum() >= 0, "Indicador negativo não suportado");
     return valor.divide(CEM, PRECISAO);
