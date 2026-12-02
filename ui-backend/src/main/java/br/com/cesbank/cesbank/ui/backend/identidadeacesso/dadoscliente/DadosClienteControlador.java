@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping(Backend.PREFIXO + "identidadeacesso/dados-cliente")
-public final class DadosClienteControlador {
+public class DadosClienteControlador {
   private final DadosClienteServico dominio;
   public DadosClienteControlador(DadosClienteServico dominio) { this.dominio = Objects.requireNonNull(dominio); }
 

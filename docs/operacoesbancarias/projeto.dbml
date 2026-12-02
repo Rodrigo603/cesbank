@@ -42,7 +42,8 @@ Table LMA_ALTERACAO_LIMITES {
  LMA_VALOR_SOLICITADO numeric(17,2) [not null]
  LMA_SOLICITADA_EM timestamptz [not null]
  LMA_VIGENCIA_EM timestamptz
- LMA_SITUACAO varchar(20) [not null]
+LMA_SITUACAO varchar(20) [not null]
+LMA_CONFIRMADA boolean [not null]
 
  indexes {
   (LMC_ID, LMA_INDICE) [pk]

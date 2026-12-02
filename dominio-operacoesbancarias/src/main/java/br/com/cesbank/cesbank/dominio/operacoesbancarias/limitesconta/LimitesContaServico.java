@@ -63,7 +63,10 @@ public final class LimitesContaServico extends AgregadoServicoAbstrato<
     var confirmacao = segundoFator.orElseThrow(() -> new IllegalStateException(
         "Integração de segundo fator indisponível")).verificar(Objects.requireNonNull(cliente),
         Objects.requireNonNull(codigo), instante);
-    agregado.confirmar(confirmacao, instante);
+    var politica = tetos.orElseThrow(() -> new IllegalStateException(
+        "Integração de tetos e carência indisponível"));
+    agregado.confirmar(confirmacao, instante,
+        instante.plusHours(politica.consultarCarenciaHoras(agregado.getCliente())));
     limites.alterar(agregado);
     return agregado;
   }
@@ -72,6 +75,16 @@ public final class LimitesContaServico extends AgregadoServicoAbstrato<
     validarAutorizacao(Optional.empty(), LimitesContaAutorizacoes::getHistorico);
     var agregado = consultar(conta, cliente);
     return agregado.getAlteracoes();
+  }
+
+  public List<AlteracaoLimites> historico(ContaBancariaIdentificador conta, ClienteLimites cliente,
+      int indicePagina, int tamanhoPagina) {
+    Validate.isTrue(indicePagina >= 0, "Índice de página inválido");
+    Validate.isTrue(tamanhoPagina > 0 && tamanhoPagina <= 100, "Tamanho de página inválido");
+    var itens = historico(conta, cliente);
+    var inicio = Math.min(indicePagina * tamanhoPagina, itens.size());
+    var fim = Math.min(inicio + tamanhoPagina, itens.size());
+    return List.copyOf(itens.subList(inicio, fim));
   }
 
   private static void exigirCliente(LimitesConta agregado, ClienteLimites cliente) {

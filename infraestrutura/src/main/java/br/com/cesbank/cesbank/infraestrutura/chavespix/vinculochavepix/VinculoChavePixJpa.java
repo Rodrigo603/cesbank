@@ -102,7 +102,6 @@ public class VinculoChavePixJpa implements IAgregadoJpa<VinculoChavePix> {
     return jpa;
   }
 
-  @Override
   public VinculoChavePix paraDominio() {
     var desafioAtual =
         desafio == null || desafioExpira == null

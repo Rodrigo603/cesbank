@@ -29,6 +29,9 @@ public class AlteracaoLimitesJpa {
   @Column(name = "LMA_SITUACAO", nullable = false, length = 20)
   private br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.SituacaoAlteracaoLimites situacao;
 
+  @Column(name = "LMA_CONFIRMADA", nullable = false)
+  private boolean confirmada;
+
   @SuppressWarnings("NullAway.Init")
   protected AlteracaoLimitesJpa() {}
 
@@ -40,6 +43,7 @@ public class AlteracaoLimitesJpa {
     j.solicitadaEm = a.solicitadaEm();
     j.vigenciaEm = a.vigenciaEm().orElse(null);
     j.situacao = a.situacao();
+    j.confirmada = a.confirmada();
     return j;
   }
 
@@ -47,6 +51,6 @@ public class AlteracaoLimitesJpa {
     return new AlteracaoLimites(tipo,
         new br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro(valorAnterior, moeda),
         new br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro(valorSolicitado, moeda),
-        solicitadaEm, Optional.ofNullable(vigenciaEm), situacao);
+        solicitadaEm, Optional.ofNullable(vigenciaEm), situacao, confirmada);
   }
 }

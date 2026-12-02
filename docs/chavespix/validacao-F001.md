@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Implementação exclusiva de F001 do Integrante 6, no subdomínio `chavespix`. F6 e F7 não foram iniciadas. Nenhum POM, arquivo de autenticação, menu, rota central ou artefato de outro integrante foi alterado.
+Implementação exclusiva de F001 do Integrante 6, no subdomínio `chavespix`. F6 e F7 possuem relatórios próprios. Nenhum POM, arquivo de autenticação, menu, rota central ou artefato de outro integrante foi alterado.
 
 ## Artefatos
 
@@ -23,16 +23,21 @@ Implementação exclusiva de F001 do Integrante 6, no subdomínio `chavespix`. F
 
 ## Validação executada
 
-A análise estática do VS Code não reportou erros nos diretórios F001 de domínio, aplicação, infraestrutura, backend ou frontend. Isso não substitui compilação nem execução dos testes.
+A suíte foi executada com Java 25, Maven e Node/npm:
 
-Não foi possível confirmar a execução do Context Mapper, Maven, TypeScript ou Vitest: o terminal PowerShell do ambiente falhou ao iniciar alguns comandos e, nas tentativas subsequentes, não retornou saída nem código de saída. Portanto, **os testes adicionados ainda precisam ser executados**. Com Java 25 e Maven, os comandos esperados são:
+- Context Mapper: `docs/chavespix/projeto.cml` foi validado sem erros (`has been validated without errors`).
+- Maven: a suíte completa `mvn -pl ui-backend -am test` terminou com `BUILD SUCCESS`; os testes direcionados de F001, F006 e F007 somaram **111 testes aprovados**.
+- TypeScript: `tsc -b` terminou com código 0.
+- Vitest: a execução conjunta terminou com **1 arquivo e 3 testes aprovados**.
+
+Com Java 25 e Maven, os comandos principais são:
 
 ```text
 mvn -q exec:java -f .agents/skills/validar-modelo/scripts/pom.xml "-Dexec.args=validate --input docs/chavespix/projeto.cml"
 mvn -pl ui-backend -am test
 ```
 
-A confirmação do Context Mapper deve incluir `has been validated without errors`; saída silenciosa não foi tratada como evidência.
+A confirmação do Context Mapper deve incluir `has been validated without errors`.
 
 No diretório `ui-frontend/src/main/react`, validar TypeScript e executar somente os testes F001:
 
@@ -52,4 +57,4 @@ Os contratos foram criados localmente, mas os adaptadores reais continuam necess
 - Notificações/OTP: entrega do código numérico, validação, expiração e reenvio, devolvendo nova expiração.
 - Frontend compartilhado: incluir `rotasChavesPix` dentro da rota protegida e no menu; esse registro central foi preservado por escopo.
 
-Sem esses adaptadores, a aplicação responde indisponibilidade e não cria chaves, validações ou sucessos fictícios. A integração financeira/DICT real ainda não está concluída.
+Sem esses adaptadores, a aplicação responde indisponibilidade e não cria chaves, validações ou sucessos fictícios. A integração financeira/DICT real continua pendente por contrato; a implementação local e suas validações estão concluídas.

@@ -43,7 +43,8 @@ public final class LimitesConta implements IAgregado<LimitesContaIdentificador> 
       alteracoes.replaceAll(a ->
           a.situacao() == SituacaoAlteracaoLimites.PENDENTE
               ? new AlteracaoLimites(a.limite(), a.valorAnterior(), a.valorSolicitado(),
-                  a.solicitadaEm(), a.vigenciaEm(), SituacaoAlteracaoLimites.SUBSTITUIDA)
+                  a.solicitadaEm(), a.vigenciaEm(), SituacaoAlteracaoLimites.SUBSTITUIDA,
+                  a.confirmada())
               : a);
     }
     for (var tipo : TipoLimite.values()) {
@@ -56,9 +57,11 @@ public final class LimitesConta implements IAgregado<LimitesContaIdentificador> 
     }
   }
 
-  public void confirmar(ConfirmacaoSegundoFator confirmacao, LocalDateTime instante) {
+  public void confirmar(ConfirmacaoSegundoFator confirmacao, LocalDateTime instante,
+      LocalDateTime vigenciaAumento) {
     Objects.requireNonNull(confirmacao);
     Objects.requireNonNull(instante);
+    Objects.requireNonNull(vigenciaAumento);
     var possuiPendente = alteracoes.stream()
         .anyMatch(a -> a.situacao() == SituacaoAlteracaoLimites.PENDENTE);
     Validate.validState(possuiPendente, "Não há alteração pendente");
@@ -72,10 +75,21 @@ public final class LimitesConta implements IAgregado<LimitesContaIdentificador> 
       }
       alteracoes.set(i, new AlteracaoLimites(alteracao.limite(), alteracao.valorAnterior(),
           alteracao.valorSolicitado(), alteracao.solicitadaEm(),
-          aumento ? alteracao.vigenciaEm() : Optional.of(instante),
-          aumento ? SituacaoAlteracaoLimites.PENDENTE : SituacaoAlteracaoLimites.VIGENTE));
+          aumento ? Optional.of(vigenciaAumento) : Optional.of(instante),
+          aumento ? SituacaoAlteracaoLimites.PENDENTE : SituacaoAlteracaoLimites.VIGENTE,
+          true));
     }
     valoresVigentes = novos;
+  }
+
+  public void confirmar(ConfirmacaoSegundoFator confirmacao, LocalDateTime instante) {
+    var vigencia = alteracoes.stream()
+        .filter(a -> a.situacao() == SituacaoAlteracaoLimites.PENDENTE)
+        .map(AlteracaoLimites::vigenciaEm)
+        .flatMap(Optional::stream)
+        .findFirst()
+        .orElse(instante);
+    confirmar(confirmacao, instante, vigencia);
   }
 
   public void efetivar(LocalDateTime referencia) {
@@ -84,6 +98,7 @@ public final class LimitesConta implements IAgregado<LimitesContaIdentificador> 
     for (var i = 0; i < alteracoes.size(); i++) {
       var a = alteracoes.get(i);
       if (a.situacao() == SituacaoAlteracaoLimites.PENDENTE
+          && a.confirmada()
           && a.vigenciaEm().orElseThrow().compareTo(referencia) <= 0) {
         novos = substituir(novos, a.limite(), a.valorSolicitado());
         alteracoes.set(i, new AlteracaoLimites(a.limite(), a.valorAnterior(), a.valorSolicitado(),

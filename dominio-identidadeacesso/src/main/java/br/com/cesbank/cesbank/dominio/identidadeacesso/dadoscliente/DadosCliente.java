@@ -1,11 +1,13 @@
 package br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente;
 
 import dev.sauloaraujo.d5.framework.dominio.IAgregado;
+import java.security.SecureRandom;
 import java.time.*;
 import java.util.*;
 import org.apache.commons.lang3.Validate;
 
 public final class DadosCliente implements IAgregado<DadosClienteIdentificador> {
+  private static final SecureRandom ALEATORIO_SEGURO = new SecureRandom();
   private final Optional<DadosClienteIdentificador> identificador;
   private final String cliente;
   private final String cpf;
@@ -38,8 +40,13 @@ public final class DadosCliente implements IAgregado<DadosClienteIdentificador> 
   }
 
   public void solicitarContato(String tipo, String valor, String canal, Instant instante) {
-    var codigo = String.format("%06d", new Random().nextInt(1_000_000));
-    credencial.pendurar(new ContatoPendente(tipo, valor, Credencial.resumir(codigo, "contato").resumo(), instante.plusSeconds(300)));
+    var tipoNormalizado = Validate.notBlank(tipo, "Tipo de contato obrigatório").toUpperCase(Locale.ROOT);
+    Validate.isTrue(tipoNormalizado.equals("EMAIL") || tipoNormalizado.equals("TELEFONE"),
+        "Tipo de contato inválido");
+    Validate.notBlank(valor, "Valor de contato obrigatório");
+    var codigo = String.format("%06d", ALEATORIO_SEGURO.nextInt(1_000_000));
+    credencial.pendurar(new ContatoPendente(tipoNormalizado, valor,
+        Credencial.resumir(codigo, "contato").resumo(), instante.plusSeconds(300)));
     registrar("SOLICITACAO_CONTATO", canal, "Novo contato pendente: " + mascarar(valor), instante);
   }
 
@@ -63,12 +70,28 @@ public final class DadosCliente implements IAgregado<DadosClienteIdentificador> 
   private void registrar(String tipo, String canal, String detalhe, Instant instante) {
     auditoria.add(new RegistroAuditoria(tipo, canal, detalhe, Objects.requireNonNull(instante)));
   }
-  private static void validarNovaSenha(String senha) {
+  private void validarNovaSenha(String senha) {
     Validate.notBlank(senha, "Nova senha obrigatória");
     Validate.isTrue(senha.length() >= 8, "A senha deve ter ao menos 8 caracteres");
     Validate.isTrue(senha.chars().anyMatch(Character::isLetter) && senha.chars().anyMatch(Character::isDigit), "A senha deve conter letras e números");
     Validate.isTrue(!senha.matches(".*(.)\\1\\1.*"), "A senha não pode repetir o mesmo caractere três vezes");
-    Validate.isTrue(!senha.matches("(?i).*(0123|1234|2345|3456|4567|5678|6789|9876|8765|7654|6543|5432|4321).*"), "A senha não pode conter sequência simples");
+    Validate.isTrue(!contemSequencia(senha), "A senha não pode conter sequência simples");
+    var cpfNormalizado = cpf.replaceAll("\\D", "");
+    Validate.isTrue(!senha.contains(cpfNormalizado), "A senha não pode conter o CPF");
+    var nascimentoNumeros = nascimento.toString().replace("-", "");
+    var nascimentoInvertido = String.format("%02d%02d%04d", nascimento.getDayOfMonth(),
+        nascimento.getMonthValue(), nascimento.getYear());
+    Validate.isTrue(!senha.contains(nascimentoNumeros) && !senha.contains(nascimentoInvertido),
+        "A senha não pode conter a data de nascimento");
+  }
+  private static boolean contemSequencia(String senha) {
+    for (var i = 0; i + 2 < senha.length(); i++) {
+      var a = Character.toLowerCase(senha.charAt(i));
+      var b = Character.toLowerCase(senha.charAt(i + 1));
+      var c = Character.toLowerCase(senha.charAt(i + 2));
+      if ((b == a + 1 && c == b + 1) || (b == a - 1 && c == b - 1)) return true;
+    }
+    return false;
   }
   private static String mascarar(String valor) { return valor.length() <= 4 ? "****" : valor.substring(0, 2) + "***" + valor.substring(valor.length() - 2); }
 

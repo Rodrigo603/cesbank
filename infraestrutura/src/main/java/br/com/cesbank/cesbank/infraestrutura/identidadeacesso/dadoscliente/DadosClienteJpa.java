@@ -37,8 +37,30 @@ public class DadosClienteJpa implements IAgregadoJpa<DadosCliente> {
     d.getCredencial().pendente().ifPresent(p -> { j.pendenteTipo=p.tipo(); j.pendenteValor=p.valor(); j.pendenteCodigo=p.codigoResumo(); j.pendenteExpiraEm=p.expiraEm(); });
     j.historico=d.getCredencial().historico().stream().map(SenhaJpa::de).toList(); j.auditoria=d.getAuditoria().stream().map(AuditoriaJpa::de).toList(); return j;
   }
-  DadosCliente paraDominio() { var pendente = pendenteTipo == null ? Optional.<ContatoPendente>empty() : Optional.of(new ContatoPendente(pendenteTipo, pendenteValor, pendenteCodigo, pendenteExpiraEm)); return new DadosCliente(Optional.ofNullable(id).map(i->new DadosClienteIdentificador(i.toString())), cliente, cpf, nascimento, nomeCivil, Optional.ofNullable(nomeSocial), new Contato(email, telefone), new Credencial(new ResumoSenha(senhaResumo, senhaSal), historico.stream().map(SenhaJpa::paraDominio).toList(), pendente), auditoria.stream().map(AuditoriaJpa::paraDominio).toList()); }
+  DadosCliente paraDominio() {
+    var pendente = pendenteTipo == null
+        ? Optional.<ContatoPendente>empty()
+        : Optional.of(new ContatoPendente(pendenteTipo, Objects.requireNonNull(pendenteValor),
+            Objects.requireNonNull(pendenteCodigo), Objects.requireNonNull(pendenteExpiraEm)));
+    return new DadosCliente(Optional.ofNullable(id).map(i -> new DadosClienteIdentificador(i.toString())),
+        cliente, cpf, nascimento, nomeCivil, Optional.ofNullable(nomeSocial),
+        new Contato(email, telefone), new Credencial(new ResumoSenha(senhaResumo, senhaSal),
+            historico.stream().map(SenhaJpa::paraDominio).toList(), pendente),
+        auditoria.stream().map(AuditoriaJpa::paraDominio).toList());
+  }
   public @Nullable Long getIdentificador(){return id;} public @Nullable Long getVersao(){return versao;} public void definirVersao(@Nullable Long v){versao=v;}
-  @Embeddable public static class SenhaJpa { String resumo; String sal; static SenhaJpa de(ResumoSenha r){var s=new SenhaJpa();s.resumo=r.resumo();s.sal=r.sal();return s;} ResumoSenha paraDominio(){return new ResumoSenha(resumo,sal);} }
-  @Embeddable public static class AuditoriaJpa { String tipo; String canal; String detalhe; Instant instante; static AuditoriaJpa de(RegistroAuditoria r){var a=new AuditoriaJpa();a.tipo=r.tipo();a.canal=r.canal();a.detalhe=r.detalhe();a.instante=r.instante();return a;} RegistroAuditoria paraDominio(){return new RegistroAuditoria(tipo,canal,detalhe,instante);} }
+  @Embeddable public static class SenhaJpa {
+    @Nullable String resumo;
+    @Nullable String sal;
+    static SenhaJpa de(ResumoSenha r){var s=new SenhaJpa();s.resumo=r.resumo();s.sal=r.sal();return s;}
+    ResumoSenha paraDominio(){return new ResumoSenha(Objects.requireNonNull(resumo), Objects.requireNonNull(sal));}
+  }
+  @Embeddable public static class AuditoriaJpa {
+    @Nullable String tipo;
+    @Nullable String canal;
+    @Nullable String detalhe;
+    @Nullable Instant instante;
+    static AuditoriaJpa de(RegistroAuditoria r){var a=new AuditoriaJpa();a.tipo=r.tipo();a.canal=r.canal();a.detalhe=r.detalhe();a.instante=r.instante();return a;}
+    RegistroAuditoria paraDominio(){return new RegistroAuditoria(Objects.requireNonNull(tipo), Objects.requireNonNull(canal), Objects.requireNonNull(detalhe), Objects.requireNonNull(instante));}
+  }
 }

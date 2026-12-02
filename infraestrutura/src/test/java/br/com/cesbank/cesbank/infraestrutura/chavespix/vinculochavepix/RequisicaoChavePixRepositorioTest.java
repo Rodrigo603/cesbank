@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.*;
 import java.time.Instant;
 import java.util.*;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -12,6 +13,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 @DataJpaTest
 class RequisicaoChavePixRepositorioTest {
   @Autowired IRequisicaoChavePixRepositorioJpa jpa;
+  @Autowired EntityManager entityManager;
 
   @Test
   void persisteResultadoOriginalDaRequisicao() {
@@ -30,7 +32,7 @@ class RequisicaoChavePixRepositorioTest {
             Optional.of("PENDENTE_CONFIRMACAO"));
     jpa.saveAndFlush(RequisicaoChavePixJpa.de(original));
     jpa.flush();
-    jpa.clear();
+    entityManager.clear();
 
     var recuperada = jpa.findById(id.toString()).orElseThrow().paraDominio();
     assertEquals(original.resultado(), recuperada.resultado());

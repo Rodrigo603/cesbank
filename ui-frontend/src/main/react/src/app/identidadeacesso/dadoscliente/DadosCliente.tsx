@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
 import { consultaDados, dadosApi } from './dados-cliente.api';
 
 export const loader = ({ params }: { params: { cliente?: string } }) => clienteConsultas.ensureQueryData(consultaDados(params.cliente ?? ''));
 export function DadosCliente() {
-  const cliente = useState('cliente')[0]; const { data } = useSuspenseQuery(consultaDados(cliente)); const { publicar } = useNotificacoes();
+  const { cliente = '' } = useParams(); const { data } = useSuspenseQuery(consultaDados(cliente)); const { publicar } = useNotificacoes();
   const [atual, setAtual] = useState(''); const [nova, setNova] = useState(''); const [codigo, setCodigo] = useState('');
   const senha = useMutation({ mutationFn: () => dadosApi.senha(cliente, { senhaAtual: atual, novaSenha: nova, canal: 'WEB' }), onSuccess: () => publicar('sucesso', 'Senha alterada.'), onError: e => publicar('erro', mensagemErro(e)) });
   const confirmar = useMutation({ mutationFn: () => dadosApi.confirmar(cliente, codigo), onSuccess: () => publicar('sucesso', 'Contato confirmado.'), onError: e => publicar('erro', mensagemErro(e)) });

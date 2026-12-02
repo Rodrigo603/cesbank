@@ -2,7 +2,7 @@ package br.com.cesbank.cesbank.ui.backend.chavespix.vinculochavepix;
 
 import br.com.cesbank.cesbank.aplicacao.chavespix.vinculochavepix.*;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.*;
-import dev.sauloaraujo.d5.framework.ui.Backend;
+import dev.sauloaraujo.d5.framework.ui.*;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.web.bind.annotation.*;
@@ -43,7 +43,7 @@ public class VinculoChavePixControlador {
             Optional.empty(),
             Optional.of(indicePagina),
             Optional.of(tamanhoPagina));
-    return aplicacao.pesquisar(consulta);
+    return Map.of("resultado", aplicacao.pesquisar(consulta));
   }
 
   @GetMapping("{identificador}/visualizacao")
