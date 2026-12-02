@@ -62,7 +62,9 @@ function Ocorrencia({ contestacao, dados }: { contestacao: Contestacao; dados: D
           <dd>{c.cliente}</dd>
         </div>
         <div>
-          <dt>Compra contestada</dt>
+          <dt>
+            {c.objeto.tipo === 'COMPRA_CARTAO' ? 'Compra contestada' : 'Transferência contestada'}
+          </dt>
           <dd>{c.objeto.descricao}</dd>
         </div>
         <div>
@@ -84,14 +86,25 @@ function Ocorrencia({ contestacao, dados }: { contestacao: Contestacao; dados: D
         Motivo do cliente: {c.motivo}
         {c.indicioFraude && ' (com suspeita de fraude)'}
       </p>
+      {c.bloqueio && (
+        <p className={estilos['aviso']}>
+          Bloqueio cautelar de {formatarMoeda(c.bloqueio.valor)} na conta que recebeu, desde{' '}
+          {formatarDataHora(c.bloqueio.bloqueadoEm)}.
+          {c.bloqueio.liberadoEm && ` Liberado em ${formatarDataHora(c.bloqueio.liberadoEm)}.`}
+        </p>
+      )}
       {c.devolucao && (
         <p className={estilos['sucesso']}>
           Devolução de {formatarMoeda(c.devolucao.valor)} ({c.devolucao.motivo}): iniciar até{' '}
           {formatarDataHora(c.devolucao.iniciarAte)}, efetivar até{' '}
           {formatarDataHora(c.devolucao.efetivarAte)}.{' '}
           {c.devolucao.efetivadaEm
-            ? `Efetivada em ${formatarDataHora(c.devolucao.efetivadaEm)} como crédito na fatura.`
-            : 'Ainda não efetivada.'}
+            ? `Efetivada em ${formatarDataHora(c.devolucao.efetivadaEm)} ${
+                c.objeto.tipo === 'COMPRA_CARTAO' ? 'como crédito na fatura' : 'na conta do cliente'
+              }.`
+            : c.objeto.tipo === 'COMPRA_CARTAO'
+              ? 'Ainda não efetivada.'
+              : 'A rotina do sistema debita a conta que recebeu e credita a do cliente em até um minuto.'}
         </p>
       )}
 

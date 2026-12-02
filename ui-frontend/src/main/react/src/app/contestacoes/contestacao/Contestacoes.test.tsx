@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { clienteConsultas } from '../../../d5';
@@ -35,6 +35,7 @@ describe('F012 — contestações', () => {
           protocoloEmAberto: null,
         },
       ],
+      transacoes: [],
       notificacoes: [
         {
           mensagem:
@@ -71,6 +72,7 @@ describe('F012 — contestações', () => {
             justificativaProrrogacao: null,
             justificativaDecisao: null,
             devolucao: null,
+            bloqueio: null,
           },
         ],
       },
@@ -93,5 +95,76 @@ describe('F012 — contestações', () => {
     expect(screen.getByText(/Resposta até 15\/12\/2026\./)).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: '2026-0000000001' })).toBeInTheDocument();
     expect(screen.getByText('Aberta')).toBeInTheDocument();
+  });
+
+  it('contesta uma transferência e mostra o valor bloqueado na conta que recebeu', () => {
+    const transferencia = {
+      tipo: 'TRANSACAO_CONTA' as const,
+      referencia: 'E12345678202612011700aB3xY9kL2mQ',
+      titular: 'u',
+      descricao: 'Transferência para Loja Exemplo em 01/12/2026',
+      valor: 150,
+      data: '2026-12-01',
+    };
+    clienteConsultas.setQueryData(consultaContestacoes.queryKey, {
+      contestaveis: [],
+      transacoes: [{ objeto: transferencia, protocoloEmAberto: '2026-0000000002' }],
+      notificacoes: [],
+      hoje: '2026-12-01',
+      prazoContestacaoDias: 80,
+      prazoAnaliseDiasUteis: 10,
+    });
+    clienteConsultas.setQueryData(consultaMinhasContestacoes.queryKey, {
+      resultado: {
+        total: 1,
+        projecoes: [
+          {
+            protocolo: '2026-0000000002',
+            cliente: 'u',
+            objeto: transferencia,
+            motivo: 'Golpe',
+            indicioFraude: true,
+            abertaEm: '2026-12-01T15:00:00',
+            prazoResposta: '2026-12-15',
+            situacao: 'ABERTA',
+            historico: [],
+            prorrogada: false,
+            justificativaProrrogacao: null,
+            justificativaDecisao: null,
+            devolucao: null,
+            bloqueio: {
+              valor: 150,
+              bloqueadoEm: '2026-12-01T15:00:00',
+              liberadoEm: null,
+              liberado: false,
+            },
+          },
+        ],
+      },
+    });
+
+    render(
+      <QueryClientProvider client={clienteConsultas}>
+        <MemoryRouter initialEntries={['/contestacoes/contestacao/contestacoes?transacao=x']}>
+          <NotificacoesProvider>
+            <Contestacoes />
+          </NotificacoesProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('radio', { name: 'Transferência da conta' })).toBeChecked();
+    expect(
+      screen.getByRole('option', { name: /Loja Exemplo.*em contestação: 2026-0000000002/ }),
+    ).toBeDisabled();
+    expect(screen.getByText(/valor fica bloqueado na conta de quem recebeu/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver histórico' }));
+    expect(
+      screen.getByText(/bloqueados na conta que recebeu desde 01\/12\/2026/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Compra do cartão' }));
+    expect(screen.getByText(/Nenhuma compra nos últimos 80 dias/)).toBeInTheDocument();
   });
 });

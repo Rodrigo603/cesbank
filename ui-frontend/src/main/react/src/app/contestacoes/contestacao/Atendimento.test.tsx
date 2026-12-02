@@ -31,6 +31,7 @@ const base: Contestacao = {
   justificativaProrrogacao: null,
   justificativaDecisao: null,
   devolucao: null,
+  bloqueio: null,
 };
 
 describe('F012 — atendimento do analista', () => {

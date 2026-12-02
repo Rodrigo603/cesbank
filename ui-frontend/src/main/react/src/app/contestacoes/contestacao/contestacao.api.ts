@@ -45,6 +45,13 @@ export interface DevolucaoContestacao {
   efetivada: boolean;
 }
 
+export interface BloqueioCautelar {
+  valor: Valor;
+  bloqueadoEm: string;
+  liberadoEm: string | null;
+  liberado: boolean;
+}
+
 export interface Contestacao {
   protocolo: string;
   cliente: string;
@@ -59,6 +66,7 @@ export interface Contestacao {
   justificativaProrrogacao: string | null;
   justificativaDecisao: string | null;
   devolucao: DevolucaoContestacao | null;
+  bloqueio: BloqueioCautelar | null;
 }
 
 export interface DadosAtendimento {
@@ -68,6 +76,7 @@ export interface DadosAtendimento {
 
 export interface DadosContestacoes {
   contestaveis: TransacaoContestavel[];
+  transacoes: TransacaoContestavel[];
   notificacoes: NotificacaoCliente[];
   hoje: string;
   prazoContestacaoDias: number;
@@ -151,9 +160,12 @@ export const contestacaoApi = {
     chamarApi<Contestacao>(`${BASE}/abrir`, { method: 'POST', corpo: nova }),
 };
 
-/** A abertura muda a contestação, os avisos e a cobrança do cartão. */
+/** A abertura muda a contestação, os avisos, a cobrança do cartão e o saldo da conta. */
 export function atualizarContestacoes() {
   return clienteConsultas.invalidateQueries({
-    predicate: (consulta) => consulta.queryKey[0] === 'F12' || consulta.queryKey[0] === 'F11',
+    predicate: (consulta) =>
+      consulta.queryKey[0] === 'F12' ||
+      consulta.queryKey[0] === 'F11' ||
+      consulta.queryKey[0] === 'F002',
   });
 }

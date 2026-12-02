@@ -12,6 +12,7 @@ import {
   contestacaoApi,
   type Contestacao,
   type SituacaoContestacao,
+  type TipoObjetoContestado,
 } from './contestacao.api';
 export { carregarContestacoes as loader } from './contestacao.api';
 
@@ -29,12 +30,36 @@ function classeSituacao(situacao: SituacaoContestacao) {
   return estilos['estado'];
 }
 
-/** F012, RN001 a RN004, RN006, RN011 e RN012: contestar uma compra e acompanhar as ocorrências. */
+/** Texto do que acontece com o valor enquanto a contestação corre e depois da decisão. */
+function situacaoDoValor(c: Contestacao) {
+  if (c.devolucao) {
+    const destino = c.objeto.tipo === 'COMPRA_CARTAO' ? 'como crédito na fatura' : 'na sua conta';
+    return c.devolucao.efetivadaEm
+      ? `${formatarMoeda(c.devolucao.valor)} devolvidos ${destino} em ${formatarDataHora(c.devolucao.efetivadaEm)}.`
+      : `Devolução de ${formatarMoeda(c.devolucao.valor)} ${destino} prevista até ${formatarDataHora(c.devolucao.efetivarAte)}.`;
+  }
+  if (c.bloqueio) {
+    return c.bloqueio.liberadoEm
+      ? `O bloqueio de ${formatarMoeda(c.bloqueio.valor)} na conta que recebeu foi liberado em ${formatarDataHora(c.bloqueio.liberadoEm)}.`
+      : `${formatarMoeda(c.bloqueio.valor)} bloqueados na conta que recebeu desde ${formatarDataHora(c.bloqueio.bloqueadoEm)}.`;
+  }
+  return null;
+}
+
+/**
+ * F012, RN001 a RN006, RN011 e RN012: contestar uma compra do cartão ou uma transferência da conta e
+ * acompanhar as ocorrências.
+ */
 export function Contestacoes() {
   const { data: dados } = useSuspenseQuery(consultaContestacoes);
   const { data: lista } = useSuspenseQuery(consultaMinhasContestacoes);
   const [parametros] = useSearchParams();
-  const [referencia, definirReferencia] = useState(parametros.get('compra') ?? '');
+  const [tipo, definirTipo] = useState<TipoObjetoContestado>(
+    parametros.get('transacao') ? 'TRANSACAO_CONTA' : 'COMPRA_CARTAO',
+  );
+  const [referencia, definirReferencia] = useState(
+    parametros.get('compra') ?? parametros.get('transacao') ?? '',
+  );
   const [motivo, definirMotivo] = useState('');
   const [indicioFraude, definirIndicioFraude] = useState(false);
   const [erro, definirErro] = useState('');
@@ -42,6 +67,14 @@ export function Contestacoes() {
   const [detalhadas, definirDetalhadas] = useState<string[]>([]);
 
   const contestacoes = lista.resultado.projecoes;
+  const compra = tipo === 'COMPRA_CARTAO';
+  const opcoes = compra ? dados.contestaveis : dados.transacoes;
+
+  function escolherTipo(novo: TipoObjetoContestado) {
+    definirTipo(novo);
+    definirReferencia('');
+    definirErro('');
+  }
 
   function alternar(protocolo: string) {
     definirDetalhadas((atuais) =>
@@ -50,8 +83,7 @@ export function Contestacoes() {
   }
 
   const abertura = useMutation({
-    mutationFn: () =>
-      contestacaoApi.abrir({ tipo: 'COMPRA_CARTAO', referencia, motivo, indicioFraude }),
+    mutationFn: () => contestacaoApi.abrir({ tipo, referencia, motivo, indicioFraude }),
     onMutate: () => {
       definirErro('');
       definirAberta(undefined);
@@ -70,9 +102,9 @@ export function Contestacoes() {
     <main className={estilos['tela']}>
       <h1>Contestações</h1>
       <p>
-        Você pode contestar uma compra do cartão até {dados.prazoContestacaoDias} dias depois dela.
-        A resposta vem em até {dados.prazoAnaliseDiasUteis} dias úteis, e a compra fica fora da
-        cobrança até a decisão.
+        Você pode contestar uma compra do cartão ou uma transferência até{' '}
+        {dados.prazoContestacaoDias} dias depois dela. A resposta vem em até{' '}
+        {dados.prazoAnaliseDiasUteis} dias úteis.
       </p>
       <nav className={estilos['navegacao']}>
         <Link to="/inicio">Início</Link>
@@ -89,18 +121,42 @@ export function Contestacoes() {
             abertura.mutate();
           }}
         >
-          <h2>Contestar uma compra</h2>
-          {dados.contestaveis.length === 0 ? (
+          <h2>Abrir contestação</h2>
+          <fieldset className={estilos['formas']}>
+            <legend>O que você quer contestar</legend>
+            <label className={estilos['opcao']}>
+              <input
+                type="radio"
+                name="tipo"
+                checked={compra}
+                onChange={() => escolherTipo('COMPRA_CARTAO')}
+              />
+              Compra do cartão
+            </label>
+            <label className={estilos['opcao']}>
+              <input
+                type="radio"
+                name="tipo"
+                checked={!compra}
+                onChange={() => escolherTipo('TRANSACAO_CONTA')}
+              />
+              Transferência da conta
+            </label>
+          </fieldset>
+          {opcoes.length === 0 ? (
             <div className={estilos['vazio']}>
-              Nenhuma compra nos últimos {dados.prazoContestacaoDias} dias.
+              {compra ? 'Nenhuma compra' : 'Nenhuma transferência'} nos últimos{' '}
+              {dados.prazoContestacaoDias} dias.
             </div>
           ) : (
             <>
               <label>
-                Compra
+                {compra ? 'Compra' : 'Transferência'}
                 <select value={referencia} onChange={(e) => definirReferencia(e.target.value)}>
-                  <option value="">Escolha a compra</option>
-                  {dados.contestaveis.map((c) => (
+                  <option value="">
+                    {compra ? 'Escolha a compra' : 'Escolha a transferência'}
+                  </option>
+                  {opcoes.map((c) => (
                     <option
                       key={c.objeto.referencia}
                       value={c.objeto.referencia}
@@ -130,8 +186,9 @@ export function Contestacoes() {
                 Suspeito de fraude
               </label>
               <p className={estilos['dica']}>
-                Numa compra do cartão, a cobrança já fica suspensa. O bloqueio cautelar do valor
-                vale para transações da conta.
+                {compra
+                  ? 'Numa compra do cartão, a cobrança fica suspensa até a decisão, com ou sem suspeita de fraude.'
+                  : 'Com suspeita de fraude, o valor fica bloqueado na conta de quem recebeu até a decisão.'}
               </p>
             </>
           )}
@@ -143,7 +200,12 @@ export function Contestacoes() {
           {aberta && (
             <p role="status" className={estilos['sucesso']}>
               Contestação aberta. Protocolo <strong>{aberta.protocolo}</strong>, resposta até{' '}
-              {formatarData(aberta.prazoResposta)}. A compra saiu da cobrança até a decisão.
+              {formatarData(aberta.prazoResposta)}.{' '}
+              {aberta.objeto.tipo === 'COMPRA_CARTAO'
+                ? 'A compra saiu da cobrança até a decisão.'
+                : aberta.bloqueio
+                  ? `${formatarMoeda(aberta.bloqueio.valor)} ficaram bloqueados na conta que recebeu.`
+                  : 'Sem suspeita de fraude, o valor não é bloqueado.'}
             </p>
           )}
           <div className={estilos['acoes']}>
@@ -180,7 +242,7 @@ export function Contestacoes() {
               <thead>
                 <tr>
                   <th>Protocolo</th>
-                  <th>Compra</th>
+                  <th>Transação</th>
                   <th className={estilos['numero']}>Valor</th>
                   <th>Situação</th>
                   <th>Resposta até</th>
@@ -220,6 +282,7 @@ export function Contestacoes() {
                               Motivo: {c.motivo}
                               {c.indicioFraude && ' (com suspeita de fraude)'}
                             </p>
+                            {situacaoDoValor(c) && <p>{situacaoDoValor(c)}</p>}
                             <ul className={estilos['historico']}>
                               {c.historico.map((m, indice) => (
                                 <li key={indice}>
