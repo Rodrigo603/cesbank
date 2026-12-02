@@ -192,7 +192,6 @@ public final class VinculoChavePixServico
     Objects.requireNonNull(instante);
     validarAutorizacao(Optional.empty(), VinculoChavePixAutorizacoes::getCadastrar);
     var cliente = clienteAutenticado();
-    requisicoes.bloquearRequestId(pedido.requestId());
     var assinatura = assinaturaCadastro(pedido);
     var repetido =
       repeticao(
@@ -202,6 +201,7 @@ public final class VinculoChavePixServico
         TipoOperacaoChavePix.CADASTRO,
         assinatura);
     if (repetido.isPresent()) return repetido.orElseThrow();
+    requisicoes.bloquearRequestId(pedido.requestId());
 
     vinculos.bloquearPorConta(pedido.conta());
     var requisicao =
@@ -330,7 +330,6 @@ public final class VinculoChavePixServico
     var vinculo = vinculos.buscarPorIdentificador(identificador);
     var cliente = clienteAutenticado();
     if (!vinculo.getCliente().equals(cliente)) throw new NoSuchElementException("Vínculo Pix inexistente");
-    requisicoes.bloquearRequestId(pedido.requestId());
     var assinatura = assinaturaExclusao(identificador, vinculo.getConta(), pedido);
     var repetido =
       repeticao(
@@ -340,6 +339,7 @@ public final class VinculoChavePixServico
         TipoOperacaoChavePix.EXCLUSAO,
         assinatura);
     if (repetido.isPresent()) return repetido.orElseThrow();
+    requisicoes.bloquearRequestId(pedido.requestId());
     vinculos.bloquearPorConta(vinculo.getConta());
     vinculo = vinculos.buscarPorIdentificador(identificador);
     var requisicao =

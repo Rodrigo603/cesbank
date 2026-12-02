@@ -10,6 +10,7 @@ public final class RequisicaoChavePix implements IAgregado<RequisicaoChavePixIde
   private final String cliente;
   private final String conta;
   private final TipoOperacaoChavePix operacao;
+  private final String assinaturaPedido;
   private final MotivoOperacaoChavePix motivo;
   private final Instant solicitadaEm;
   private SituacaoRequisicaoChavePix situacao;

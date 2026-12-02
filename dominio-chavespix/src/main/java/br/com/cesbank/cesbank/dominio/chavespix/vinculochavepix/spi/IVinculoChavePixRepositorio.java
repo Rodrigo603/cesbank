@@ -9,5 +9,5 @@ public interface IVinculoChavePixRepositorio
   void bloquearPorConta(String conta);
   boolean existeVigentePorChave(ChavePix chave);
   int contarAtivosPorConta(String conta);
-  List<VinculoChavePixIdentificador> daConta(String cliente, String conta);
+  List<VinculoChavePix> daConta(String cliente, String conta);
 }
