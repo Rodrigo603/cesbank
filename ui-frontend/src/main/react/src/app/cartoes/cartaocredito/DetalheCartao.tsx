@@ -6,8 +6,9 @@ import { Badge, Button, Card, Form, Modal, Table } from 'react-bootstrap';
 import { useNotificacoes } from '../../../d5';
 import { mensagemErro } from '../../../d5/api';
 import { clienteConsultas } from '../../../d5/cliente-consultas';
-import { type Acao, type Canal, type Cartao, canais, chaveCartoes, consultaCartao,
+import { type Acao, type Canal, type Cartao, canais, consultaCartao,
   operarCartao, reais, ROTA_CARTAO, situacoes } from './cartao-api';
+import { atualizarConsultasCartao, publicarEventoCartao } from './eventos-cartao';
 
 export const loader = ({ params }: LoaderFunctionArgs) =>
   clienteConsultas.ensureQueryData(consultaCartao(params['identificador'] ?? ''));
@@ -35,16 +36,18 @@ export function DetalheCartao() {
   const acao = useMutation({
     gcTime: 0,
     mutationFn: ({ nome, corpo }: { nome: Acao; corpo?: unknown }) => operarCartao(identificador, nome, corpo),
-    onSuccess: async (atualizado, { nome }) => {
-      clienteConsultas.setQueryData(consultaCartao(identificador).queryKey, atualizado);
-      await clienteConsultas.invalidateQueries({ queryKey: [...chaveCartoes, 'pesquisa'] });
-      if (nome === 'configurar-limites') {
-        limite.reset({ ...atualizado.limitesPorCanal, total: atualizado.limiteTotal });
-      }
-      if (nome === 'autorizar-compra') compra.reset();
-      if (nome === 'ativar') ativacao.reset();
-      mostrarCancelamento(false);
-    },
+    onSuccess: (atualizado, { nome }) => publicarEventoCartao(
+      { tipo: 'alterado', cartao: atualizado, identificador, acao: nome },
+      atualizarConsultasCartao,
+      ({ cartao: resultado, acao: operacao }) => {
+        if (operacao === 'configurar-limites') {
+          limite.reset({ ...resultado.limitesPorCanal, total: resultado.limiteTotal });
+        }
+        if (operacao === 'autorizar-compra') compra.reset();
+        if (operacao === 'ativar') ativacao.reset();
+      },
+      () => mostrarCancelamento(false),
+    ),
     onError: (erro: unknown) => {
       publicar('erro', mensagemErro(erro));
       compra.resetField('senha', { defaultValue: '' });

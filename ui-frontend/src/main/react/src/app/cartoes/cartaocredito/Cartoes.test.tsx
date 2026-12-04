@@ -7,7 +7,7 @@ import { clienteConsultas } from '../../../d5/cliente-consultas';
 import { NotificacoesProvider } from '../../../d5/NotificacoesProvider';
 import { Cartoes, loader as pesquisa } from './Cartoes';
 import { DetalheCartao, loader as detalhe } from './DetalheCartao';
-import { ROTA_CARTAO, type Cartao } from './cartao-api';
+import { consultaCartao, ROTA_CARTAO, type Cartao } from './cartao-api';
 
 function Contexto() {
   return <NotificacoesProvider><Outlet /></NotificacoesProvider>;
@@ -65,7 +65,11 @@ describe('F010 · Cartões de crédito', () => {
     await usuario.click(screen.getByRole('button', { name: 'Analisar elegibilidade' }));
     await usuario.click(await screen.findByRole('button', { name: 'Emitir cartão' }));
     await usuario.type(await screen.findByLabelText('Nova senha do cartão'), '3816');
+    expect(roteador.state.location.pathname).toBe(ROTA_CARTAO + '/' + emitido.identificador + '/visualizacao');
     await usuario.click(screen.getByRole('button', { name: 'Ativar cartão' }));
     expect(await screen.findByRole('heading', { name: 'Simular compra' })).toBeInTheDocument();
+    expect(clienteConsultas.getQueryData(consultaCartao(emitido.identificador).queryKey)).toMatchObject({
+      situacao: 'ATIVO',
+    });
   });
 });

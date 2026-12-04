@@ -5,7 +5,8 @@ import { Alert, Button, Card, Form } from 'react-bootstrap';
 import { useNotificacoes } from '../../../d5';
 import { mensagemErro } from '../../../d5/api';
 import { clienteConsultas } from '../../../d5/cliente-consultas';
-import { analisarCartao, chaveCartoes, consultaCartoes, emitirCartao, reais, ROTA_CARTAO, situacoes } from './cartao-api';
+import { analisarCartao, consultaCartoes, emitirCartao, reais, ROTA_CARTAO, situacoes } from './cartao-api';
+import { atualizarConsultasCartao, publicarEventoCartao } from './eventos-cartao';
 
 export const loader = () => clienteConsultas.ensureQueryData(consultaCartoes);
 
@@ -20,10 +21,11 @@ export function Cartoes() {
   });
   const emissao = useMutation({
     mutationFn: emitirCartao,
-    onSuccess: async (cartao) => {
-      await clienteConsultas.invalidateQueries({ queryKey: chaveCartoes });
-      await navegar(ROTA_CARTAO + '/' + cartao.identificador + '/visualizacao');
-    },
+    onSuccess: (cartao) => publicarEventoCartao(
+      { tipo: 'emitido', cartao },
+      atualizarConsultasCartao,
+      ({ cartao: emitido }) => navegar(ROTA_CARTAO + '/' + emitido.identificador + '/visualizacao'),
+    ),
     onError: (erro: unknown) => publicar('erro', mensagemErro(erro)),
   });
 
