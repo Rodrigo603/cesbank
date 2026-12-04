@@ -37,6 +37,16 @@ Arquivos de testes:
 
 ## Correspondência entre aulas, modelo e código
 
+### Template Method — uso existente em F5
+
+F5 já utiliza `AgregadoServicoAbstrato.incluir()` do D5: o método da classe base coordena autorização, validação e persistência; `SolicitacaoAberturaContaServico.validarInclusao()` especializa a validação de F5, impedindo identificador informado pelo chamador. O framework e o código de produção de F5 não foram alterados na refatoração aprovada.
+
+Os testes `templateD5AutorizaEValidaSolicitacaoAntesDePersistir` e `etapaEspecializadaDeF5RecusaIdentificadorInformadoAntesDaPersistencia`, em `SolicitacaoAberturaContaTest`, caracterizam esse uso: a inclusão autorizada chega ao repositório e a rejeição pelo passo especializado não executa persistência. Não foi criada outra hierarquia artificial de cadastro.
+
+Nesta refatoração, F5 recebeu somente esses dois testes e esta documentação. O escopo aprovado consiste em 11 arquivos de F5/F9; a base é `fb49e46d4464d442b09103ab83c6732ad49f0f0b`, com checkout inicialmente limpo. O uso do padrão foi aprovado sem alteração do D5, da segurança ou das integrações. O resultado atualizado de F5 é de 36 testes Java: os 34 da revisão anterior e os dois testes de caracterização acrescentados.
+
+Os testes de caracterização passaram antes e depois da refatoração. A verificação final do projeto passou nos 519 testes Java e 70 testes frontend, além de TypeScript e build de produção, sem modificar código de produção de F5.
+
 | Referência da aula | Artefato e aplicação concreta |
 |---|---|
 | 03 — DDD tático, pp. 13–14 e 39–40 | `projeto.cml` distingue Cliente, solicitação e valores. A solicitação guarda `Cliente.DadosCadastrais`, um retrato imutável sem identidade; não associa diretamente dois agregados persistentes. |
@@ -95,6 +105,6 @@ O roteiro de navegador na pasta de apoio exercita CPF inválido, cinco etapas, a
 
 Base preservada: `042fd37`. O checkout estava limpo antes do trabalho. A comparação inclui arquivos já commitados, modificados e novos; cada caminho é confrontado com o manifesto da lista aprovada.
 
-A entrega conjunta F5/F9 contém 144 caminhos da lista aprovada. O único arquivo compartilhado alterado é `ui-frontend/src/main/react/src/app/rotas.tsx`. AGENTS.md, skills, POMs, segurança, credenciais, App, estilos globais e modelos dos demais integrantes permanecem sem alterações.
+A entrega inicial conjunta F5/F9 continha 144 caminhos da lista então aprovada. Naquela entrega, o único arquivo compartilhado alterado foi `ui-frontend/src/main/react/src/app/rotas.tsx`. Na refatoração Template Method, o diff é auditado separadamente contra os 11 arquivos aprovados, a partir da base `fb49e46`; nenhum arquivo compartilhado ou dos demais integrantes foi alterado.
 
 Os commits são separados por funcionalidade e artefato. Publicações anteriores foram solicitadas pelo usuário; esta revisão da suíte não faz push nem reescreve commits publicados. Esta implementação foi produzida com assistência de IA nesta conversa; as limitações de método acima fazem parte da entrega.
