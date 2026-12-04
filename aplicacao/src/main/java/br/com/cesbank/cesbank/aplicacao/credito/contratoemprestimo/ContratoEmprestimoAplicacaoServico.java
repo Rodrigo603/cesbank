@@ -142,15 +142,8 @@ public final class ContratoEmprestimoAplicacaoServico {
     Validate.isTrue(
         q.valorPagar().compareTo(Objects.requireNonNull(valorEsperado)) == 0,
         "Simulação de quitação desatualizada; simule novamente");
-    var resultado =
-        operacoes.debitar(c.getConta(), q.valorPagar(), "quitacao:" + id + ":" + referenciaComando);
-    Validate.validState(
-        resultado.situacao().equals("EFETIVADO"),
-        resultado.situacao().equals("SALDO_INSUFICIENTE")
-            ? "SaldoInsuficiente"
-            : "Integração financeira indisponível");
-    c.quitar(q, referenciaComando, instante);
-    contratos.alterar(c);
+    new QuitacaoContratoEmprestimo(contratos, operacoes, id, q, referenciaComando)
+        .executar(c, instante);
     return c;
   }
 }

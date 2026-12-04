@@ -28,17 +28,7 @@ public final class CobrancaParcelasServico {
       for (var p : c.getParcelas())
         if (p.pendente() && !p.vencimento().isAfter(data)) {
           var r =
-              operacoes.debitar(
-                  c.getConta(),
-                  c.valorCobranca(p.numero(), data),
-                  "parcela:"
-                      + c.getIdentificador().orElseThrow()
-                      + ":"
-                      + p.numero()
-                      + ":"
-                      + p.vencimento());
-          c.registrarCobranca(p.numero(), r.situacao(), r.operacao(), instante);
-          contratos.alterar(c);
+              new CobrancaParcelaEmprestimo(contratos, operacoes, p.numero()).executar(c, instante);
           processadas++;
           if (!r.situacao().equals("EFETIVADO")) break;
         }
