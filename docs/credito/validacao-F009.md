@@ -25,6 +25,26 @@ Testes estão nos pacotes correspondentes de `dominio-credito`, `aplicacao`, `in
 
 ## Decisões de domínio e correspondência com as aulas
 
+### Template Method — débito de empréstimo em F9
+
+A classe de aplicação `DebitoEmprestimoAbstrato` define o método template `executar(ContratoEmprestimo, Instant)`, marcado como `final`. A ordem é fixa: validar argumentos, preparar valor/referência, solicitar débito à SPI existente, registrar o resultado por meio da especialização e persistir o contrato. Se uma etapa lança exceção, a exceção original é propagada e as próximas etapas não são executadas.
+
+| Participante | Responsabilidade |
+|---|---|
+| `DebitoEmprestimoAbstrato` | Define a sequência; não implementa conta, saldo, lançamento ou regras financeiras do domínio. `PedidoDebito` é um record técnico interno da aplicação. |
+| `CobrancaParcelaEmprestimo` | Especializa `preparar` com valor de cobrança calculado pelo contrato e referência da parcela; `registrarResultado` delega ao domínio para pagamento, atraso ou pendência. |
+| `QuitacaoContratoEmprestimo` | Prepara valor da cotação e referência do comando; exige débito efetivado antes de chamar `ContratoEmprestimo.quitar`. |
+| `CobrancaParcelasServico` | Mantém a busca dos vencimentos, bloqueio, contagem e interrupção das parcelas do contrato após resultado não efetivado; delega o débito ao template. |
+| `ContratoEmprestimoAplicacaoServico` | Mantém titularidade, bloqueios, idempotência e comparação da cotação aceita; delega somente a execução do débito de quitação. A contratação e o crédito não foram refatorados. |
+
+As classes novas são internas ao pacote de F9 e não são beans Spring. Os construtores e métodos públicos dos serviços, a SPI financeira, valores, referências, mensagens e transações POST permanecem iguais. Não há opção de ligar/desligar o padrão: é uma reorganização interna do mesmo comportamento. O modelo CML de domínio e o DBML não precisam de alterações, pois não houve mudança em entidades, valores do domínio ou persistência.
+
+Antes da refatoração, 25 casos de caracterização passaram sobre a implementação anterior: 11 em `SolicitacaoAberturaContaTest` de F5 e 14 nos dois testes dos serviços de F9. Os 8 casos de `DebitoEmprestimoAbstratoTest` foram executados com uma estrutura compilável sem a sequência implementada: houve 5 falhas e 1 erro por `UnsupportedOperationException`, sem contar falhas de compilação como evidência. Após implementar o template e conectar as duas subclasses, os mesmos 25 casos de caracterização e os 8 do template passaram.
+
+As regressões verificam as três modalidades de quitação, referência idempotente, repetição do UUID em maiúsculas, débito anterior à alteração e persistência, mensagens originais para insuficiência/indisponibilidade e interrupção de cobranças após falha. Os testes do template verificam a ordem, propagação de exceções de cada etapa, argumentos nulos, dependências obrigatórias e impossibilidade de sobrescrever `executar`.
+
+Verificação final da refatoração: compilação Java e 519 testes Java passaram sem falhas, erros ou testes ignorados; desse total, 36 são de F5 e 70 de F9. Os 70 testes frontend, a checagem TypeScript e o build Vite também passaram. A primeira tentativa offline parou porque `pdfbox:3.0.8`, já declarado na infraestrutura dos colegas, não estava no cache de apoio. A dependência foi baixada, sem atualizar snapshots nem alterar POMs/configurações, e a execução completa passou. Nenhuma correção em arquivos dos colegas foi necessária.
+
 | Referência | Modelo e código |
 |---|---|
 | 03 — DDD tático, pp. 13–14 e 39–40 | `projeto.cml` distingue proposta e contrato. Parcela e histórico são valores controlados pela raiz do contrato, respeitando a convenção local de uma entidade por agregado. |
@@ -82,7 +102,7 @@ Os controladores são específicos de comandos, para não expor CRUDs sem requis
 
 ## Verificação e reprodução
 
-Resultado final: 55 testes Java de F9 aprovados (41 de domínio, incluindo 15 cenários BDD; 8 de aplicação; 3 de persistência; 3 HTTP). O teste HTTP de simulação confere dinheiro textual, datas e parcelas. Os 4 testes próprios de frontend de F9 passaram; a suíte conjunta teve 17 testes aprovados, incluindo os preexistentes. TypeScript e build de produção passaram. Somando F5 e F9, são 88 testes Java, sem falhas ou erros.
+Resultado da entrega inicial: 55 testes Java de F9 aprovados (41 de domínio, incluindo 15 cenários BDD; 8 de aplicação; 3 de persistência; 3 HTTP). O teste HTTP de simulação confere dinheiro textual, datas e parcelas. Os 4 testes próprios de frontend de F9 passaram; a suíte conjunta inicial teve 17 testes aprovados, incluindo os preexistentes. TypeScript e build de produção passaram. Naquela execução, F5 e F9 somavam 88 testes Java, sem falhas ou erros.
 
 Com JDK 25: `mvn -pl ui-backend -am test`. No ambiente desta entrega foram usados Maven e repositório de apoio, em modo offline, com agente Mockito 5.23.0 por argumento de execução. Não houve alteração de POM ou configuração para isso.
 
@@ -96,6 +116,8 @@ Artefatos antigos de compilação foram removidos de diretórios `target` previa
 
 ## Auditoria de escopo e histórico
 
-Base preservada: `042fd37`, checkout inicialmente limpo. A auditoria confronta todos os caminhos novos/modificados/commitados com a lista aprovada: 144 arquivos na entrega conjunta, nenhum fora dela. Somente `rotas.tsx` é compartilhado. POMs, segurança, credenciais, App, estilos globais, modelos compartilhados e arquivos dos outros integrantes não foram alterados.
+Base da entrega inicial preservada: `042fd37`, checkout inicialmente limpo. A auditoria daquela entrega confrontou os caminhos novos/modificados/commitados com a lista aprovada: 144 arquivos na entrega conjunta, nenhum fora dela. Somente `rotas.tsx` era compartilhado. POMs, segurança, credenciais, App, estilos globais, modelos compartilhados e arquivos dos outros integrantes não foram alterados por aquela entrega.
 
-Commits separados por F5/F9 e por requisitos, BDD, modelagem, testes, domínio, persistência, backend e frontend; roteamento compartilhado em commit próprio. Sem commits vazios, push ou reescrita do histórico existente. Implementação assistida por IA nesta conversa, com o desvio de método declarado acima.
+Para Template Method, a base é `fb49e46d4464d442b09103ab83c6732ad49f0f0b`, com checkout inicialmente limpo. A autorização abrange exatamente 11 arquivos: sete existentes e quatro novos. Somente os nove Java aprovados foram passados ao formatador; não houve formatação do projeto inteiro. O diff inclui a lista de arquivos novos e é confrontado com esse manifesto, preservando todas as entregas dos colegas presentes na base.
+
+Commits separados por F5/F9 e por artefato; roteamento compartilhado da entrega inicial em commit próprio. Os pushes anteriores foram solicitados pelo usuário. A refatoração Template Method não faz push nem reescreve o histórico existente. Implementação assistida por IA nesta conversa, com o desvio de método original declarado acima.
