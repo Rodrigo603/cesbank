@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import br.com.cesbank.cesbank.aplicacao.credito.contratoemprestimo.spi.*;
+import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.*;
 import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.spi.*;
 import br.com.cesbank.cesbank.dominio.credito.propostacredito.*;
 import br.com.cesbank.cesbank.dominio.credito.propostacredito.spi.*;
@@ -11,8 +12,90 @@ import java.math.*;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 public class ContratoEmprestimoAplicacaoServicoTest {
+  @ParameterizedTest
+  @EnumSource(ModalidadeQuitacao.class)
+  void quitacaoConfirmadaPreservaOrdemReferenciaEIdempotencia(ModalidadeQuitacao modalidade) {
+    var rc = mock(IContratoEmprestimoRepositorio.class);
+    var rp = mock(IPropostaCreditoRepositorio.class);
+    var op = mock(IOperacoesContaIntegracao.class);
+    var identidade = mock(IClienteCreditoConsulta.class);
+    when(identidade.clienteAutenticado()).thenReturn("1");
+    var c = spy(CobrancaParcelasServicoTest.contrato());
+    when(rc.buscarPorIdentificador(any())).thenReturn(c);
+    when(op.debitar(anyString(), any(), anyString()))
+        .thenReturn(new IOperacoesContaIntegracao.Resultado("EFETIVADO", "debito-quitacao"));
+    var instante = Instant.parse("2026-11-28T12:00:00Z");
+    var valor = modalidade == ModalidadeQuitacao.TOTAL ? BigDecimal.ZERO : new BigDecimal("200.00");
+    var q = c.simularQuitacao(modalidade, valor, LocalDate.of(2026, 11, 28));
+    var comando = "562397fe-a75b-443a-85c7-d1657d10bc70";
+    var id = c.getIdentificador().orElseThrow();
+    var servico = new ContratoEmprestimoAplicacaoServico(rp, rc, op, identidade, dados());
+
+    assertSame(c, servico.quitar(id, modalidade, valor, comando, q.valorPagar(), instante));
+
+    var ordem = inOrder(rp, rc, op, c);
+    ordem.verify(rp).bloquearCliente("1");
+    ordem.verify(rc).bloquear(id);
+    ordem.verify(op).debitar("conta1", q.valorPagar(), "quitacao:1:" + comando);
+    ordem.verify(c).quitar(q, comando, instante);
+    ordem.verify(rc).alterar(c);
+    assertEquals(
+        modalidade == ModalidadeQuitacao.TOTAL
+            ? SituacaoContrato.LIQUIDADO
+            : SituacaoContrato.ATIVO,
+        c.getSituacao());
+    assertSame(
+        c,
+        servico.quitar(
+            id, modalidade, valor, comando.toUpperCase(Locale.ROOT), q.valorPagar(), instante));
+    verify(op, times(1)).debitar(anyString(), any(), anyString());
+    verify(rc, times(1)).alterar(c);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "SALDO_INSUFICIENTE,SaldoInsuficiente",
+    "INDISPONIVEL,Integração financeira indisponível"
+  })
+  void quitacaoSemDebitoConfirmadoPreservaContratoEMensagem(String situacao, String mensagem) {
+    var rc = mock(IContratoEmprestimoRepositorio.class);
+    var rp = mock(IPropostaCreditoRepositorio.class);
+    var op = mock(IOperacoesContaIntegracao.class);
+    var identidade = mock(IClienteCreditoConsulta.class);
+    when(identidade.clienteAutenticado()).thenReturn("1");
+    var c = spy(CobrancaParcelasServicoTest.contrato());
+    when(rc.buscarPorIdentificador(any())).thenReturn(c);
+    when(op.debitar(anyString(), any(), anyString()))
+        .thenReturn(new IOperacoesContaIntegracao.Resultado(situacao, ""));
+    var instante = Instant.parse("2026-11-28T12:00:00Z");
+    var q =
+        c.simularQuitacao(ModalidadeQuitacao.TOTAL, BigDecimal.ZERO, LocalDate.of(2026, 11, 28));
+    var servico = new ContratoEmprestimoAplicacaoServico(rp, rc, op, identidade, dados());
+
+    var erro =
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                servico.quitar(
+                    c.getIdentificador().orElseThrow(),
+                    ModalidadeQuitacao.TOTAL,
+                    BigDecimal.ZERO,
+                    "562397fe-a75b-443a-85c7-d1657d10bc70",
+                    q.valorPagar(),
+                    instante));
+
+    assertEquals(mensagem, erro.getMessage());
+    assertEquals(SituacaoContrato.ATIVO, c.getSituacao());
+    assertTrue(c.getComandosProcessados().isEmpty());
+    verify(c, never()).quitar(any(), anyString(), any());
+    verify(rc, never()).alterar(any());
+  }
+
   @Test
   void contrataEmContaConjuntaPropriaSemDuplicarLiberacao() {
     var rp = mock(IPropostaCreditoRepositorio.class);

@@ -9,6 +9,8 @@ import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.spi.*;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class CobrancaParcelasServicoTest {
   public static ContratoEmprestimo contrato() {
@@ -49,7 +51,7 @@ public class CobrancaParcelasServicoTest {
 
   @Test
   void debitoConfirmadoNaoERepetido() {
-    var c = contrato();
+    var c = spy(contrato());
     var r = mock(IContratoEmprestimoRepositorio.class);
     var op = mock(IOperacoesContaIntegracao.class);
     when(r.comParcelasVencidas(any())).thenReturn(List.of(c));
@@ -64,6 +66,42 @@ public class CobrancaParcelasServicoTest {
         .debitar(
             eq("conta1"), eq(new java.math.BigDecimal("100.00")), eq("parcela:1:1:2026-11-28"));
     assertEquals(SituacaoParcela.PAGA, c.getParcelas().getFirst().situacao());
+    var ordem = inOrder(op, c, r);
+    ordem
+        .verify(op)
+        .debitar("conta1", new java.math.BigDecimal("100.00"), "parcela:1:1:2026-11-28");
+    ordem.verify(c).registrarCobranca(1, "EFETIVADO", "debito-1", instante);
+    ordem.verify(r).alterar(c);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"SALDO_INSUFICIENTE", "INDISPONIVEL"})
+  void falhaRegistraResultadoEPersisteAntesDeInterromperParcelasDoContrato(String situacao) {
+    var c = spy(contrato());
+    var r = mock(IContratoEmprestimoRepositorio.class);
+    var op = mock(IOperacoesContaIntegracao.class);
+    var instante = Instant.parse("2026-12-29T12:00:00Z");
+    when(r.comParcelasVencidas(any())).thenReturn(List.of(c));
+    when(r.buscarPorIdentificador(any())).thenReturn(c);
+    when(op.debitar(anyString(), any(), anyString()))
+        .thenReturn(new IOperacoesContaIntegracao.Resultado(situacao, ""));
+
+    assertEquals(1, new CobrancaParcelasServico(r, op).processar(instante));
+
+    var ordem = inOrder(r, op, c);
+    ordem.verify(r).bloquear(c.getIdentificador().orElseThrow());
+    ordem.verify(r).buscarPorIdentificador(c.getIdentificador().orElseThrow());
+    ordem.verify(op).debitar(eq("conta1"), any(), eq("parcela:1:1:2026-11-28"));
+    ordem.verify(c).registrarCobranca(1, situacao, "", instante);
+    ordem.verify(r).alterar(c);
+    verify(op, times(1)).debitar(anyString(), any(), anyString());
+    verify(r, times(1)).alterar(c);
+    assertEquals(
+        situacao.equals("SALDO_INSUFICIENTE")
+            ? SituacaoParcela.EM_ATRASO
+            : SituacaoParcela.PENDENTE,
+        c.getParcelas().getFirst().situacao());
+    assertEquals(SituacaoParcela.PENDENTE, c.getParcelas().get(1).situacao());
   }
 
   @Test
