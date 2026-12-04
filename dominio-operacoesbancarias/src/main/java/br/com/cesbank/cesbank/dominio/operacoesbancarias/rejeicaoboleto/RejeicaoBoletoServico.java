@@ -2,9 +2,9 @@ package br.com.cesbank.cesbank.dominio.operacoesbancarias.rejeicaoboleto;
 
 import static java.util.Objects.requireNonNull;
 
-import java.util.Optional;
-
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.apache.commons.lang3.Validate;
@@ -36,7 +36,7 @@ public final class RejeicaoBoletoServico extends
     private final IBoletoRepositorio boletos;
     private final IRejeicaoBoletoRepositorio rejeicoes;
     private final Optional<IRegistroCobrancaBoleto> registro;
-    private final Optional<IAvisoRejeicaoBoleto> avisos;
+    private final PublicadorBoletoRejeitado eventos;
     private final ITransacaoBoleto transacao;
 
     public RejeicaoBoletoServico(ISegurancaServico seguranca, IBoletoRepositorio boletos,
@@ -46,7 +46,7 @@ public final class RejeicaoBoletoServico extends
         this.boletos = requireNonNull(boletos);
         this.rejeicoes = requireNonNull(rejeicoes);
         this.registro = requireNonNull(registro);
-        this.avisos = requireNonNull(avisos);
+        this.eventos = new PublicadorBoletoRejeitado(List.of(new AvisoBeneficiarioObservador(avisos)));
         this.transacao = requireNonNull(transacao);
     }
 
@@ -62,8 +62,7 @@ public final class RejeicaoBoletoServico extends
             boleto.rejeitar(id);
             rejeicoes.incluir(rejeicao);
             boletos.alterar(boleto);
-            avisos.orElseThrow(() -> new IntegracaoBoletoIndisponivelExcecao(
-                    "Integração de notificações indisponível para boletos.")).registrarAvisoAoBeneficiario(identificador, id);
+            eventos.publicar(new BoletoRejeitado(identificador, id));
             return rejeicao;
         });
     }
