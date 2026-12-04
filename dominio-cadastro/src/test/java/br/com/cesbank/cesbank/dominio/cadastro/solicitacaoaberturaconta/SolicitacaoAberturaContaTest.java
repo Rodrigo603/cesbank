@@ -76,6 +76,38 @@ public class SolicitacaoAberturaContaTest {
   }
 
   @Test
+  void templateD5AutorizaEValidaSolicitacaoAntesDePersistir() {
+    var seguranca = mock(ISegurancaServico.class);
+    var repositorio = mock(ISolicitacaoAberturaContaRepositorio.class);
+    var entrada = solicitacao();
+    when(seguranca.possuiAutorizacao("USUARIO")).thenReturn(true);
+    when(repositorio.incluir(entrada)).thenReturn(entrada);
+    var servico = new SolicitacaoAberturaContaServico(seguranca, repositorio);
+
+    assertSame(entrada, servico.incluir(entrada));
+
+    var ordem = inOrder(seguranca, repositorio);
+    ordem.verify(seguranca).possuiAutorizacao("USUARIO");
+    ordem.verify(repositorio).incluir(entrada);
+  }
+
+  @Test
+  void etapaEspecializadaDeF5RecusaIdentificadorInformadoAntesDaPersistencia() {
+    var seguranca = mock(ISegurancaServico.class);
+    var repositorio = mock(ISolicitacaoAberturaContaRepositorio.class);
+    when(seguranca.possuiAutorizacao("USUARIO")).thenReturn(true);
+    var entrada = mock(SolicitacaoAberturaConta.class);
+    when(entrada.getIdentificador())
+        .thenReturn(Optional.of(new SolicitacaoAberturaContaIdentificador("1")));
+    var servico = new SolicitacaoAberturaContaServico(seguranca, repositorio);
+
+    var erro = assertThrows(IllegalArgumentException.class, () -> servico.incluir(entrada));
+
+    assertEquals("Identificador gerado na inclusão", erro.getMessage());
+    verifyNoInteractions(repositorio);
+  }
+
+  @Test
   void preservaNomeCivilEExibeSocial() {
     var c = cliente(LocalDate.of(1990, 1, 1), Optional.of("Lua Silva"), contatos());
     assertEquals("Lua Silva", c.nomeExibido());
