@@ -146,6 +146,12 @@ public final class FavoritoServico
                 () ->
                     new IllegalStateException("Integração pendente: resultado do uso de favorito"))
             .ultimoResultado(transacao);
+    registrarResultadoInterno(resultado);
+  }
+
+  /** Somente para orquestração interna que obteve o resultado no servidor; sem rota HTTP. */
+  public void registrarResultadoInterno(ResultadoUsoFavorito resultado) {
+    Objects.requireNonNull(resultado);
     var id = resultado.favorito();
     favoritos.bloquear(id);
     var f = favoritos.buscarPorIdentificador(id);

@@ -6,7 +6,7 @@ import { clienteConsultas, NotificacoesProvider } from '../../../d5';
 import { Notificacoes } from '../../../d5/bootstrap/Notificacoes';
 import { FormularioFavorito } from './FormularioFavorito';
 import { ListaFavoritos } from './ListaFavoritos';
-import { favoritoApi, consultaFavoritos, tiposChave } from './favorito.api';
+import { favoritoApi, consultaFavoritos, consultaInclusao, tiposChave } from './favorito.api';
 import type { ItemFavorito } from './favorito.api';
 
 const referencias = { tipos: ['PIX', 'CONTA'] as ('PIX' | 'CONTA')[], tiposChave };
@@ -28,6 +28,7 @@ function formulario() {
 }
 function lista(itens: ItemFavorito[]) {
   clienteConsultas.setQueryDefaults(['F008'], { staleTime: Infinity });
+  clienteConsultas.setQueryData(consultaInclusao.queryKey, referencias);
   clienteConsultas.setQueryData(consultaFavoritos().queryKey, {
     resultado: { projecoes: itens, total: itens.length },
   });
@@ -48,6 +49,40 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('F008 — favoritos', () => {
+  it('mantém lista e cadastro juntos e cadastra sem sair da tela', async () => {
+    const cadastrar = vi.spyOn(favoritoApi, 'cadastrar').mockResolvedValue({ identificador: '2' });
+    lista([item]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (url: string) =>
+          new Response(
+            JSON.stringify(
+              String(url).endsWith('/inclusao')
+                ? referencias
+                : { resultado: { projecoes: [item], total: 1 } },
+            ),
+            { headers: { 'Content-Type': 'application/json' } },
+          ),
+      ),
+    );
+    expect(screen.getByRole('heading', { name: 'Meus favoritos (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Novo favorito' })).toBeInTheDocument();
+    const u = userEvent.setup();
+    await u.type(screen.getByLabelText('Apelido'), 'Ana');
+    await u.selectOptions(screen.getByLabelText('Tipo de chave'), 'EMAIL');
+    await u.type(screen.getByLabelText('Valor da chave'), 'ana@exemplo.com');
+    await u.click(screen.getByRole('button', { name: 'Cadastrar favorito' }));
+    await waitFor(() =>
+      expect(cadastrar).toHaveBeenCalledWith(
+        { apelido: 'Ana', destino: { tipo: 'PIX', tipoChave: 'EMAIL', chave: 'ana@exemplo.com' } },
+        expect.anything(),
+      ),
+    );
+    await waitFor(() => expect(screen.getByLabelText('Apelido')).toHaveValue(''));
+    expect(screen.getByRole('heading', { name: 'Meus favoritos (1)' })).toBeInTheDocument();
+  });
+
   it('cadastra Pix sem campos bancários ocultos nem cliente do navegador', async () => {
     const enviar = formulario();
     const u = userEvent.setup();

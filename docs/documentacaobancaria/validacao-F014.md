@@ -1,5 +1,9 @@
 # F014 — Implementação, testes e pendências
 
+## Atualização de integração — 05/12/2026
+
+Estado atual, alterações por arquivo, validações e dependências estão no [relatório de integração do integrante 5](../agendamentos/integracao-integrante5.md). As seções anteriores à integração, preservadas abaixo, registram o estado histórico da entrega original; as pendências já resolvidas nesta integração são discriminadas no relatório atualizado.
+
 ## Escopo e processo
 
 Funcionalidade 3 do Integrante 5, conforme PDF, páginas 8–10, AGENTS.md e docs/. Implementação assistida por IA nesta conversa. Funcionalidades 1 e 2 preservadas no estado do commit 129fcc4. Não houve commit ou push desta entrega.

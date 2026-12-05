@@ -41,11 +41,16 @@ public final class ExecutorAgendamentos {
     try {
       var financeiro = pagamentos.getIfAvailable();
       var notificacao = avisos.getIfAvailable();
-      if (financeiro == null || notificacao == null) return;
+      if (notificacao == null) return;
       var servico =
           new ProcessamentoAgendamentoServico(
-              series, ocorrencias, financeiro, notificacao, politica);
-      var ids = transacoes.execute(s -> ocorrencias.trabalhos(Instant.now(), 100));
+              series, ocorrencias, Optional.ofNullable(financeiro), notificacao, politica);
+      var ids =
+          transacoes.execute(
+              s ->
+                  financeiro == null
+                      ? ocorrencias.avisosPendentes(Instant.now(), 100)
+                      : ocorrencias.trabalhos(Instant.now(), 100));
       for (var id : Objects.requireNonNull(ids)) {
         try {
           transacoes.executeWithoutResult(s -> servico.processar(id, Instant.now()));

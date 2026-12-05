@@ -19,6 +19,9 @@ public interface IOcorrenciaExecucaoRepositorioJpa
           + " order by o.numero")
   List<Long> daSerie(Long serie);
 
+  @Query("select o.identificador from OcorrenciaExecucaoJpa o where o.referencia=:referencia")
+  Optional<Long> identificarPorReferencia(String referencia);
+
   @Query(
       """
       select o.identificador from OcorrenciaExecucaoJpa o
@@ -26,4 +29,10 @@ public interface IOcorrenciaExecucaoRepositorioJpa
       order by case when o.situacao='PENDENTE' then 0 else 1 end,o.proxima,o.identificador
       """)
   List<Long> trabalhos(Instant instante, Pageable pageable);
+
+  @Query(
+      "select o.identificador from OcorrenciaExecucaoJpa o"
+          + " where o.proxima<=:instante and o.situacao='FALHADA' and o.aviso=false"
+          + " order by o.proxima,o.identificador")
+  List<Long> avisosPendentes(Instant instante, Pageable pageable);
 }

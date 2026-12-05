@@ -56,6 +56,24 @@ class ExecutorAgendamentosTest {
   }
 
   @Test
+  void semFinanceiroSelecionaSomenteAvisosSemBloquearFilaComPagamentosPendentes() {
+    var repo = mock(IOcorrenciaExecucaoRepositorio.class);
+    var avisos = mock(IAvisoAgendamento.class);
+    var executor =
+        new ExecutorAgendamentos(
+            new TransactionTemplate(new Transacoes()),
+            mock(IAgendamentoRepositorio.class),
+            repo,
+            AgendamentoControladorTest.vazio(),
+            AgendamentoControladorTest.provedor(avisos),
+            new PoliticaTentativas(3, 60));
+    executor.varrer();
+    verify(repo).avisosPendentes(any(), eq(100));
+    verify(repo, never()).trabalhos(any(), anyInt());
+    verifyNoInteractions(avisos);
+  }
+
+  @Test
   void springGerenciaAgendamentoEPermiteDesativar() {
     var executor = mock(ExecutorAgendamentos.class);
     var configuracao = new AgendamentoConfiguracao();

@@ -1,11 +1,14 @@
 import { useForm } from 'react-hook-form';
+import type { Conta } from '../../operacoesbancarias/transferencia/transferencia.api';
 import type { Formato, PedidoSegundaVia } from './documento.api';
 import estilos from './documento.module.css';
 export function FormularioSegundaVia({
+  contas,
   formatos,
   ocupado,
   enviar,
 }: {
+  contas?: Conta[];
   formatos: Formato[];
   ocupado: boolean;
   enviar: (p: PedidoSegundaVia) => void;
@@ -27,7 +30,18 @@ export function FormularioSegundaVia({
       <fieldset className={estilos['campos']} disabled={ocupado}>
         <label>
           Conta do comprovante
-          <input {...register('conta', { validate: (v) => !!v.trim() })} />
+          {contas ? (
+            <select {...register('conta', { required: true })}>
+              <option value="">Selecione</option>
+              {contas.map((c) => (
+                <option key={c.identificador} value={c.identificador}>
+                  Agência {c.agencia} · Conta {c.numero}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input {...register('conta', { validate: (v) => !!v.trim() })} />
+          )}
         </label>
         <label>
           Identificador da transação

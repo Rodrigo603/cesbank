@@ -19,6 +19,11 @@ public class FavoritoControlador
     this.dominio = Objects.requireNonNull(dominio);
   }
 
+  @GetMapping("autorizacoes")
+  public FavoritoAutorizacoes autorizacoes() {
+    return dominio.criarAutorizacoes(Optional.empty());
+  }
+
   @Override
   @GetMapping("inclusao")
   public Object inclusao() {

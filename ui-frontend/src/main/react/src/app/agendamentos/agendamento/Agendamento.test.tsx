@@ -5,7 +5,15 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { clienteConsultas, NotificacoesProvider } from '../../../d5';
 import { FormularioPagamento } from './FormularioPagamento';
 import { DetalheAgendamento } from './DetalheAgendamento';
-import { consultaDetalhe, agendamentoApi, reais } from './agendamento.api';
+import { ListaAgendamentos } from './ListaAgendamentos';
+import {
+  consultaAgendamentos,
+  consultaInclusao,
+  consultaDetalhe,
+  agendamentoApi,
+  reais,
+} from './agendamento.api';
+import { consultaInclusao as consultaContas } from '../../operacoesbancarias/transferencia/transferencia.api';
 import type { Detalhe, Ocorrencia } from './agendamento.api';
 const referencias = {
   hoje: '2026-11-30',
@@ -80,6 +88,49 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('F004 — regras e interface', () => {
+  it('reúne cadastro e histórico sem impedir a consulta dos agendamentos existentes', () => {
+    clienteConsultas.setQueryDefaults(['F004'], { staleTime: Infinity });
+    clienteConsultas.setQueryDefaults(['F002'], { staleTime: Infinity });
+    clienteConsultas.setQueryData(consultaInclusao.queryKey, {
+      ...referencias,
+      frequencias: [...referencias.frequencias],
+      tipos: [...referencias.tipos],
+    });
+    clienteConsultas.setQueryData(consultaContas.queryKey, {
+      contas: { projecoes: [], total: 0 },
+      tiposChave: [],
+      formas: [],
+      tetos: { diario: '20000.00', porTransacao: '10000.00', noturno: '1000.00' },
+    });
+    clienteConsultas.setQueryData(consultaAgendamentos().queryKey, {
+      agendamentos: [
+        {
+          identificador: '1',
+          conta: '10',
+          inicio: '2026-12-01',
+          frequencia: 'MENSAL',
+          encerrado: false,
+        },
+      ],
+      total: 1,
+    });
+    render(
+      <QueryClientProvider client={clienteConsultas}>
+        <MemoryRouter>
+          <NotificacoesProvider>
+            <ListaAgendamentos />
+          </NotificacoesProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('heading', { name: 'Novo agendamento' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Antes de agendar' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver ocorrências e histórico' })).toHaveAttribute(
+      'href',
+      '/agendamentos/agendamento/1/visualizacao',
+    );
+  });
+
   it('cria recorrência mensal com término finito e valor decimal textual', async () => {
     const enviar = formulario();
     const u = await preencher();

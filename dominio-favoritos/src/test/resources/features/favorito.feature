@@ -44,6 +44,12 @@ Funcionalidade: F008 — Cadastro e edição de favoritos
     Então o favorito fica inválido e seu uso é impedido
 
   @RN006
+  Cenário: Fluxo integrado registra a inexistência obtida no servidor
+    Dado um favorito cadastrado e utilizado
+    Quando a integração registra internamente a inexistência do destino
+    Então o favorito fica inválido e seu uso é impedido
+
+  @RN006
   Cenário: Revalidação explícita libera novo uso
     Dado um favorito inválido
     Quando revalido o favorito com destino existente

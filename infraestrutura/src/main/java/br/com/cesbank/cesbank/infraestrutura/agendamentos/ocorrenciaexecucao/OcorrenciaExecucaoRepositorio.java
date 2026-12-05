@@ -67,8 +67,18 @@ public final class OcorrenciaExecucaoRepositorio
   @Override
   public void bloquear(OcorrenciaExecucaoIdentificador id) {
     var entidade = jpa.findById(paraIdentificadorJpa(id)).orElseThrow();
+    // Refresh não deve descartar uma confirmação ainda pendente de flush nesta transação.
+    em.flush();
     // Recarregar após adquirir o bloqueio evita reutilizar estado anterior à transação concorrente.
     em.refresh(entidade, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+  }
+
+  @Override
+  public OcorrenciaExecucao buscarPorReferencia(String referencia) {
+    var id =
+        jpa.identificarPorReferencia(Objects.requireNonNull(referencia))
+            .orElseThrow(() -> new NoSuchElementException("Ocorrência inexistente"));
+    return buscarPorIdentificador(new OcorrenciaExecucaoIdentificador(id.toString()));
   }
 
   @Override
@@ -85,6 +95,19 @@ public final class OcorrenciaExecucaoRepositorio
     org.apache.commons.lang3.Validate.isTrue(limite > 0 && limite <= 100, "Lote entre 1 e 100");
     return jpa
         .trabalhos(instante, org.springframework.data.domain.PageRequest.of(0, limite))
+        .stream()
+        .map(i -> new OcorrenciaExecucaoIdentificador(i.toString()))
+        .toList();
+  }
+
+  @Override
+  public java.util.List<OcorrenciaExecucaoIdentificador> avisosPendentes(
+      java.time.Instant instante, int limite) {
+    org.apache.commons.lang3.Validate.isTrue(limite > 0 && limite <= 100, "Lote entre 1 e 100");
+    return jpa
+        .avisosPendentes(
+            Objects.requireNonNull(instante),
+            org.springframework.data.domain.PageRequest.of(0, limite))
         .stream()
         .map(i -> new OcorrenciaExecucaoIdentificador(i.toString()))
         .toList();

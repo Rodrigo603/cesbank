@@ -10,7 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 
-@RestControllerAdvice(assignableTypes = FavoritoControlador.class)
+@RestControllerAdvice(
+    assignableTypes = {FavoritoControlador.class, TransferenciaFavoritoControlador.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class FavoritoErroManipulador {
   @ExceptionHandler(Exception.class)

@@ -33,6 +33,11 @@ public class SolicitacaoEmissaoControlador
     this.prazoDias = prazoDias;
   }
 
+  @GetMapping("autorizacoes")
+  public SolicitacaoEmissaoAutorizacoes autorizacoes() {
+    return dominio.criarAutorizacoes(Optional.empty());
+  }
+
   @Override
   @GetMapping("inclusao")
   public Object inclusao() {

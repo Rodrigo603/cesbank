@@ -4,6 +4,9 @@ import { ErroRota } from '../d5/bootstrap/ErroRota';
 import { App } from './App';
 import { rotasInvestimentos } from './investimentos/rotas-investimentos';
 import { rotasTransferencias } from './operacoesbancarias/transferencia/rotas-transferencias';
+import { rotasAgendamentos } from './agendamentos/agendamento/rotas-agendamentos';
+import { rotasFavoritos } from './favoritos/favorito/rotas-favoritos';
+import { rotasDocumentos } from './documentacaobancaria/solicitacaoemissao/rotas-documentos';
 
 export const rotas = [
   {
@@ -85,6 +88,9 @@ export const rotas = [
           },
           ...rotasTransferencias,
           ...rotasInvestimentos,
+          ...rotasAgendamentos,
+          ...rotasFavoritos,
+          ...rotasDocumentos,
           { index: true, element: <Navigate to="/inicio" replace /> },
           {
             path: 'inicio',

@@ -17,6 +17,43 @@ const referencias: Referencias = {
   hoje: '2026-11-30',
   prazoDias: 30,
 };
+
+it('seleciona a conta pelo número exibido e envia seu identificador interno', async () => {
+  const enviar = vi.fn();
+  render(
+    <FormularioExtrato
+      referencias={referencias}
+      ocupado={false}
+      enviar={enviar}
+      contas={[
+        {
+          identificador: '10',
+          instituicao: '12345678',
+          agencia: '0001',
+          numero: '1000000001',
+          tipoConta: 'CACC',
+          ativa: true,
+          moeda: 'BRL',
+          saldo: '1000.00',
+          bloqueado: '0.00',
+          saldoDisponivel: '1000.00',
+          limiteDiario: '20000.00',
+          limitePorTransacao: '10000.00',
+          limiteNoturno: '1000.00',
+        },
+      ]}
+    />,
+  );
+  const u = userEvent.setup();
+  await u.selectOptions(
+    screen.getByLabelText('Conta'),
+    screen.getByRole('option', { name: 'Agência 0001 · Conta 1000000001' }),
+  );
+  await u.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
+  await waitFor(() =>
+    expect(enviar).toHaveBeenCalledWith(expect.objectContaining({ conta: '10' })),
+  );
+});
 const previa: Previa = {
   conta: { identificador: 'conta1', agencia: '0001', numero: '12345-6', titular: 'Titular' },
   filtro: {
@@ -190,4 +227,3 @@ describe('F014 — extrato e comprovantes', () => {
     expect(fetch.mock.calls[0]![0]).not.toContain('cliente=');
   });
 });
-

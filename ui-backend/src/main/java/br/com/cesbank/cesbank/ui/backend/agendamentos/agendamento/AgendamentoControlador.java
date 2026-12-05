@@ -29,6 +29,11 @@ public class AgendamentoControlador
 
   public record Alteracao(TipoPagamento tipo, String destino, BigDecimal valor, LocalDate data) {}
 
+  @GetMapping("autorizacoes")
+  public AgendamentoAutorizacoes autorizacoes() {
+    return dominio.criarAutorizacoes(Optional.empty());
+  }
+
   @Override
   @GetMapping("inclusao")
   public Map<String, Object> inclusao() {
