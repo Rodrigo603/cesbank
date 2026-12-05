@@ -14,6 +14,15 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 public final class EmissorArquivo implements IEmissorArquivo {
   private static final DateTimeFormatter HORARIO =
       DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(PeriodoExtrato.FUSO);
+  private final ICodificadorCelulaCsv codificador;
+
+  public EmissorArquivo() {
+    this(new CodificadorCelulaCsvSeguro(new CodificadorCelulaCsv()));
+  }
+
+  EmissorArquivo(ICodificadorCelulaCsv codificador) {
+    this.codificador = Objects.requireNonNull(codificador);
+  }
 
   @Override
   public ArquivoGerado gerar(DocumentoParaEmissao dados, FormatoArquivo formato) {
@@ -55,7 +64,7 @@ public final class EmissorArquivo implements IEmissorArquivo {
     return d.filtro().map(f -> f.periodo().fim().toString()).orElseGet(() -> inicio(d));
   }
 
-  private static byte[] csv(DocumentoParaEmissao d) {
+  private byte[] csv(DocumentoParaEmissao d) {
     var linhas = new ArrayList<List<String>>();
     linhas.add(
         List.of(
@@ -121,19 +130,10 @@ public final class EmissorArquivo implements IEmissorArquivo {
       resultado
           .append(
               linha.stream()
-                  .map(EmissorArquivo::celula)
+                  .map(codificador::codificar)
                   .collect(java.util.stream.Collectors.joining(";")))
           .append("\r\n");
     return resultado.toString().getBytes(StandardCharsets.UTF_8);
-  }
-
-  private static String celula(String texto) {
-    var inicio = Objects.requireNonNull(texto).stripLeading();
-    // Todos os campos numéricos gerados são não negativos; entradas textuais não viram fórmulas.
-    if (!inicio.isEmpty() && "=+-@".indexOf(inicio.charAt(0)) >= 0
-        || texto.startsWith("\t")
-        || texto.startsWith("\r")) texto = "'" + texto;
-    return "\"" + texto.replace("\"", "\"\"") + "\"";
   }
 
   private static List<String> texto(DocumentoParaEmissao d) {

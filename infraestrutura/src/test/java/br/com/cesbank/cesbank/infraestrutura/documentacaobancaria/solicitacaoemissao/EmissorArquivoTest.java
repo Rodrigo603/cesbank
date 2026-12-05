@@ -89,6 +89,20 @@ class EmissorArquivoTest {
   }
 
   @Test
+  void csvPreservaConteudoCompletoEmUtf8ComBomECrlf() {
+    var arquivo =
+        new EmissorArquivo()
+            .gerar(dados(TipoEmissao.EXTRATO, 1, "Pagamento"), FormatoArquivo.CSV);
+    var esperado =
+        "\uFEFF"
+            + """
+            "Protocolo";"Documento";"Emissão";"Conta própria";"Agência";"Titular";"Início";"Fim";"Tipos filtrados";"Natureza filtrada";"Total de lançamentos";"Transação";"Data e hora original";"Tipo";"Natureza";"Descrição";"Situação";"Valor";"Contraparte";"Documento mascarado";"Conta truncada";"Autenticação original"
+            "d83a8085-d6df-4d3a-9961-d42d46cacde0";"EXTRATO";"30/11/2026 09:00:00";"12345-6";"0001";"Titular de teste";"2026-11-01";"2026-11-30";"PIX";"DEBITO";"1";"t-0";"29/11/2026 09:00:00";"PIX";"DEBITO";"Pagamento";"CONCLUIDA";"100.50";"João da Conceição";"***25";"...45-6";"AUT-0"
+            """.replace("\n", "\r\n");
+    assertArrayEquals(esperado.getBytes(StandardCharsets.UTF_8), arquivo.copiarConteudo());
+  }
+
+  @Test
   void segundaViaIndicaTipoENaoSubstituiDataOriginal() throws Exception {
     var a =
         new EmissorArquivo()
