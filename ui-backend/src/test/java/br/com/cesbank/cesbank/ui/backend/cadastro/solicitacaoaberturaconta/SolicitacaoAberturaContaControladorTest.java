@@ -86,10 +86,10 @@ class SolicitacaoAberturaContaControladorTest {
         .thenReturn(
             new br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.spi
                 .IReferenciasCadastrais.LimitesIniciais(
-                java.math.BigDecimal.ZERO,
-                java.math.BigDecimal.ZERO,
-                java.math.BigDecimal.ZERO,
-                java.math.BigDecimal.ZERO));
+                new java.math.BigDecimal("1000.00"),
+                new java.math.BigDecimal("200.00"),
+                new java.math.BigDecimal("500.00"),
+                new java.math.BigDecimal("300.00")));
     when(refs.codigoIbgePara("50000000", "Recife", "PE")).thenReturn("2611606");
     when(abertura.abrir(any())).thenReturn("conta1");
     var c =
@@ -120,6 +120,25 @@ class SolicitacaoAberturaContaControladorTest {
         .andExpect(jsonPath("$.nomeExibido").value("Lua Silva"))
         .andExpect(jsonPath("$.conta").value("conta1"));
     verify(refs).codigoIbgePara("50000000", "Recife", "PE");
+    verify(abertura)
+        .abrir(
+            argThat(
+                pedido ->
+                    pedido.cliente().equals("1")
+                        && pedido.referencia().contains("2e3ee20c-24d9-4000-8000-a2b6dd85cc1d")
+                        && pedido.tipo().name().equals("CONTA_POUPANCA")
+                        && pedido.subtipo().name().equals("INDIVIDUAL")
+                        && pedido.limites().diario().compareTo(new java.math.BigDecimal("1000.00"))
+                            == 0
+                        && pedido.limites().noturno().compareTo(new java.math.BigDecimal("200.00"))
+                            == 0
+                        && pedido
+                                .limites()
+                                .porTransacao()
+                                .compareTo(new java.math.BigDecimal("500.00"))
+                            == 0
+                        && pedido.limites().saque().compareTo(new java.math.BigDecimal("300.00"))
+                            == 0));
     verify(clientes)
         .incluir(
             argThat(
