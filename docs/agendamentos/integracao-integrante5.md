@@ -186,3 +186,20 @@ Os 12 caminhos que não constavam do inventário anterior são os três controla
 
 A exceção compartilhada nesta correção limita-se ao import e componente de menu próprio em App.tsx. rotas.tsx mantém exatamente os bytes da integração anterior. O restante pertence aos três subdomínios do integrante 5. Nenhuma alteração preparada no stage, commit ou push.
 
+
+
+---
+
+## Seção do integrante 2 - integração de F5/F9 (06/12/2026)
+
+Adição expressamente autorizada pelo usuário; todo o conteúdo anterior do integrante 5 foi preservado. Nenhuma pendência originalmente descrita acima foi identificada como exclusiva do integrante 2 e resolvida nesta entrega; por isso nenhuma foi removida.
+
+- **Minhas funcionalidades:** F5 (abertura de conta/documentos) em cadastro; F9 (empréstimos) em crédito. Inventário completo e justificativas: [relatório próprio do integrante 2](../cadastro/integracao-integrante2.md).
+- **F5 expõe:** GET `/backend/cadastro/solicitacao-abertura-conta/inclusao` e POST `/incluir`. Consome `IReferenciasCadastrais`, `IValidacaoCadastral` e `IAberturaContaIntegracao.abrir(Pedido)`. Pedido envia UUID idempotente, cliente, tipo/subtipo, qualificação, quatro limites e saldo inicial zero. Consumidor não implementa contas, saldo ou lançamentos.
+- **F9 expõe:** GET `/backend/credito/proposta-credito/inclusao`; POST `/simular`, `/{identificador}/analisar` e `/{identificador}/contratar`; GET `/backend/credito/contrato-emprestimo/pesquisa` e `/{identificador}/visualizacao`; POST de simulação de quitação, quitação, cancelamento e processamento administrativo de vencimentos. Valores monetários em texto decimal BRL; quitação conserva UUID e valorEsperado.
+- **Conexões existentes reutilizadas:** novo `ClienteCreditoSessaoConsulta` delega a `IClienteOperacoesConsulta`; financeiro segue no `OperacoesContaAdaptador` de F2, sem duplicação. Sua tela de contratação consulta F2 pela pesquisa paginada de contas próprias, mostra agência/número e envia identificador, sem dispensar as validações no servidor. Não altera menu ou rotas compartilhadas.
+- **Cuidados:** referência financeira deve deduplicar os efeitos e participar da transação do chamador. Não tratar login como Cliente ID numérico; não aceitar renda/histórico ou comprovação documental fabricados pelo navegador. Não implementar F4 para acionar parcelas: executor automático continua pendente por decisão do usuário. Template Method existente permanece intacto.
+- **Pendências externas:** [registro do integrante 2](../cadastro/pendencias-integracao-integrante2.md), P01-P06. Incluem acesso de novo cliente, suporte operacional a subtipo/saque, identidade canônica e navegação/permissões centrais. Fontes de referências/documentos e política/dados da análise também seguem sem definição. O PDF local agrupa as solicitações por responsável. Nenhum dos arquivos de código dos responsáveis foi alterado.
+- **Verificação desta entrega:** 574 testes Java/84 suítes, 86 testes React/21 arquivos, TypeScript e build aprovados. Não comprova fluxo ponta a ponta com provedores ausentes, PostgreSQL ou uso real do navegador. O teste novo de composição usa adaptadores reais e colaboradores externos simulados.
+
+Integração concluída apenas para as ligações disponíveis previstas na lista aprovada. F5/F9 não estão declaradas completas ponta a ponta. O relatório próprio detalha os arquivos alterados, os testes, a correspondência com os modelos e cada limitação.
