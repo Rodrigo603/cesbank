@@ -7,6 +7,9 @@ import { rotasTransferencias } from './operacoesbancarias/transferencia/rotas-tr
 import { rotasAgendamentos } from './agendamentos/agendamento/rotas-agendamentos';
 import { rotasFavoritos } from './favoritos/favorito/rotas-favoritos';
 import { rotasDocumentos } from './documentacaobancaria/solicitacaoemissao/rotas-documentos';
+import { rotasChavesPix } from './chavespix/vinculochavepix/rotas-chaves-pix';
+import { rotasDadosCliente } from './identidadeacesso/dadoscliente/rotas-dados-cliente';
+import { rotasLimitesConta } from './operacoesbancarias/limitesconta/rotas-limites-conta';
 
 export const rotas = [
   {
@@ -91,6 +94,9 @@ export const rotas = [
           ...rotasAgendamentos,
           ...rotasFavoritos,
           ...rotasDocumentos,
+          ...rotasChavesPix,
+          ...rotasDadosCliente,
+          ...rotasLimitesConta,
           { index: true, element: <Navigate to="/inicio" replace /> },
           {
             path: 'inicio',
