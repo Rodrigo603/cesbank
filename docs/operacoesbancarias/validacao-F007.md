@@ -54,6 +54,15 @@ Os arquivos da funcionalidade ficam restritos aos pacotes `operacoesbancarias/li
 
 Sem esses adaptadores, a aplicação deve informar a indisponibilidade da integração, sem aceitar confirmação ou aplicar alteração fictícia.
 
+## Contratos para integração
+
+- `GET /backend/operacoesbancarias/limites-conta/{conta}/visualizacao` consulta os limites vigentes.
+- `POST /backend/operacoesbancarias/limites-conta/{conta}/solicitar` recebe os quatro valores de limite.
+- `POST /backend/operacoesbancarias/limites-conta/{identificador}/confirmar` recebe o código do segundo fator.
+- `GET /backend/operacoesbancarias/limites-conta/{conta}/historico` consulta o histórico paginado com `indicePagina` e `tamanhoPagina`.
+
+O servidor resolve o cliente autenticado pela sessão e valida a titularidade da conta. O contrato de tetos, carência e segundo fator deve ser implementado pelos respectivos provedores; a ausência deles interrompe a operação sem aplicar alteração fictícia.
+
 ## Como validar
 
 Na raiz do projeto, com Java 25 e Maven:

@@ -53,6 +53,16 @@ Os arquivos da funcionalidade ficam restritos aos pacotes `identidadeacesso/dado
 
 Sem esses adaptadores, a aplicação deve informar a indisponibilidade da integração, sem confirmar contato ou alteração de senha fictícia.
 
+## Contratos para integração
+
+- `GET /backend/identidadeacesso/dados-cliente/me` consulta os dados do cliente da sessão.
+- `POST /backend/identidadeacesso/dados-cliente/me/senha` altera a senha com `senhaAtual`, `novaSenha` e `canal`.
+- `POST /backend/identidadeacesso/dados-cliente/me/contato` solicita contato com `tipo`, `valor` e `canal`.
+- `POST /backend/identidadeacesso/dados-cliente/me/contato/confirmacao` confirma o código recebido.
+- `POST /backend/identidadeacesso/dados-cliente/me/correcao` registra a solicitação documental.
+
+Os endpoints não recebem o identificador do cliente no caminho. A implementação usa a identidade fornecida pela sessão; o provedor de autenticação continua responsável por associar essa identidade ao cliente real.
+
 ## Como validar
 
 Na raiz do projeto, com Java 25 e Maven:

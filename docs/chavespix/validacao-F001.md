@@ -59,3 +59,13 @@ Os contratos foram criados localmente, mas os adaptadores reais continuam necess
 - Frontend compartilhado: incluir `rotasChavesPix` dentro da rota protegida e no menu; esse registro central foi preservado por escopo.
 
 Sem esses adaptadores, a aplicação responde indisponibilidade e não cria chaves, validações ou sucessos fictícios. A integração financeira/DICT real continua pendente por contrato; a implementação local e suas validações estão concluídas.
+
+## Contratos para integração
+
+- `IIdentidadeChavesPixConsulta` fornece o cliente autenticado.
+- `IContaChavesPixConsulta` fornece titularidade, situação, tipo de pessoa e elegibilidade da conta.
+- `IRegularidadeCadastralChavesPix` consulta regularidade documental e compatibilidade do nome.
+- `IDictChavesPix` consulta disponibilidade, cadastra, exclui e consulta a titularidade da chave.
+- `IConfirmacaoPosseChavePix` emite, valida e reenvia códigos de confirmação.
+
+Os contratos são opcionais no serviço para permitir inicialização sem integrações externas. Quando um provedor não está configurado, a operação informa integração pendente e não produz sucesso fictício.

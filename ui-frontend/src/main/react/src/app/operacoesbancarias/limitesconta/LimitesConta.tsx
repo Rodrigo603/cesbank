@@ -33,7 +33,7 @@ export function LimitesConta() {
   });
   const campo = (nome: keyof ValoresLimites, rotulo: string) => (
     <label key={nome}>{rotulo}
-      <input value={valores[nome].valor} inputMode="decimal" onChange={(e) =>
+      <input value={valores[nome].valor} inputMode="decimal" type="number" min="0" step="0.01" required onChange={(e) =>
         setValores({ ...valores, [nome]: dinheiro(e.target.value) })} />
     </label>
   );
@@ -48,7 +48,7 @@ export function LimitesConta() {
       <button type="submit" disabled={solicitar.isPending}>Solicitar alteração</button>
     </form>
     <form onSubmit={(e) => { e.preventDefault(); confirmar.mutate(); }}>
-      <label>Código do segundo fator<input value={codigo} onChange={(e) => setCodigo(e.target.value)} /></label>
+      <label>Código do segundo fator<input value={codigo} inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} required onChange={(e) => setCodigo(e.target.value)} /></label>
       <button type="submit" disabled={confirmar.isPending || !codigo}>Confirmar alteração</button>
     </form>
     <h2>Histórico</h2>
