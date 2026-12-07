@@ -3,6 +3,7 @@ import { NotificacoesProvider, sair, useAutenticacao } from '../d5';
 import type { IAgregadoAutorizacoes } from '../d5/autenticacao';
 import { Notificacoes } from '../d5/bootstrap/Notificacoes';
 import { ReautenticacaoProvider } from '../d5/bootstrap/ReautenticacaoProvider';
+import { MenuIntegrante5 } from './agendamentos/agendamento/MenuIntegrante5';
 
 /** Autorizações da contestação (F012): o cliente abre; o analista conduz a análise. */
 type AutorizacoesContestacao = IAgregadoAutorizacoes & { abrir: boolean; analisar: boolean };
@@ -76,6 +77,7 @@ export function App() {
                       Produtos
                     </Link>
                   </li>
+                  <MenuIntegrante5 />
                 </ul>
                 <ul className="navbar-nav ms-auto">
                   <li className="nav-item">

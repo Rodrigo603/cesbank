@@ -2,7 +2,15 @@
   max-width: 1200px;
   padding: 1rem;
   margin: 1.5rem auto;
-  color: #182332;
+  color: #262626;
+  background: #f6f7f9;
+}
+.tela h1 {
+  font-size: 1.65rem;
+  margin-bottom: 0.35rem;
+}
+.tela h2 {
+  font-size: 1.1rem;
 }
 .cartao {
   border: 1px solid #d9dde3;
@@ -65,6 +73,28 @@
 }
 .tela button:disabled {
   opacity: 0.6;
+}
+.tela button[type='submit'] {
+  background: #b84b00;
+  border-color: #a64200;
+  color: white;
+}
+.tela button:focus-visible,
+.tela a:focus-visible {
+  outline: 3px solid #262626;
+  outline-offset: 3px;
+}
+.rolagem th {
+  background: #f6f7f9;
+  font-weight: 500;
+}
+@media (max-width: 600px) {
+  .tela {
+    padding: 0.75rem;
+  }
+  .cartao {
+    padding: 1rem;
+  }
 }
 .tela a {
   color: #a84100;

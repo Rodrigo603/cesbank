@@ -1,9 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { clienteConsultas, mensagemErro } from '../../../d5';
-import { emprestimoApi, reais, percentual, dataLegivel } from './emprestimo.api';
+import {
+  consultaContasLiberacao,
+  emprestimoApi,
+  reais,
+  percentual,
+  dataLegivel,
+} from './emprestimo.api';
 import type { Proposta } from './emprestimo.api';
 import estilos from './emprestimo.module.css';
 export function ResultadoAnaliseCredito({
@@ -19,6 +25,10 @@ export function ResultadoAnaliseCredito({
   const [erro, setErro] = useState('');
   const [mostrarParcelas, setMostrarParcelas] = useState(false);
   const [agora, setAgora] = useState(Date.now());
+  const contas = useQuery({
+    ...consultaContasLiberacao,
+    enabled: proposta.situacao === 'APROVADA' && agora < new Date(proposta.expiraEm).getTime(),
+  });
   const {
     register,
     handleSubmit,
@@ -43,6 +53,7 @@ export function ResultadoAnaliseCredito({
       emprestimoApi.contratar(proposta.identificador, conta, proposta.valor),
     onSuccess: async (c) => {
       await clienteConsultas.invalidateQueries({ queryKey: ['F9'] });
+      await clienteConsultas.invalidateQueries({ queryKey: ['F002'] });
       navegar(`/credito/contrato-emprestimo/${c.identificador}/visualizacao`);
     },
     onError: (e) => setErro(mensagemErro(e)),
@@ -161,9 +172,40 @@ export function ResultadoAnaliseCredito({
         <form noValidate onSubmit={handleSubmit((d) => contratar.mutate(d))}>
           <h3>Confirme a contratação</h3>
           <label>
-            Identificador da sua conta de liberação
-            <input {...register('conta', { required: true })} />
+            Conta de liberação
+            <select
+              disabled={contas.isFetching || contas.isError || !contas.data?.length}
+              {...register('conta', {
+                required: true,
+                validate: (valor) =>
+                  contas.data?.some((conta) => conta.identificador === valor) === true,
+              })}
+            >
+              <option value="">Selecione sua conta</option>
+              {!contas.isError &&
+                contas.data?.map((conta) => (
+                  <option key={conta.identificador} value={conta.identificador}>
+                    Agência {conta.agencia} · Conta {conta.numero}
+                  </option>
+                ))}
+            </select>
           </label>
+          {contas.isFetching && <p role="status">Carregando suas contas…</p>}
+          {contas.isError && (
+            <div role="alert">
+              <p>{mensagemErro(contas.error)}</p>
+              <button
+                type="button"
+                disabled={contas.isFetching}
+                onClick={() => void contas.refetch()}
+              >
+                Tentar carregar contas novamente
+              </button>
+            </div>
+          )}
+          {contas.isSuccess && !contas.isFetching && contas.data.length === 0 && (
+            <p role="status">Nenhuma conta ativa disponível para liberação.</p>
+          )}
           <p>
             A conta será validada quanto à titularidade, à instituição e à situação antes da
             liberação.
@@ -180,7 +222,12 @@ export function ResultadoAnaliseCredito({
               Informe sua conta e confirme o aceite da oferta atual.
             </p>
           )}
-          <button type="submit" disabled={contratar.isPending}>
+          <button
+            type="submit"
+            disabled={
+              contratar.isPending || contas.isFetching || contas.isError || !contas.data?.length
+            }
+          >
             {contratar.isPending ? 'Confirmando liberação…' : 'Confirmar contratação'}
           </button>
         </form>

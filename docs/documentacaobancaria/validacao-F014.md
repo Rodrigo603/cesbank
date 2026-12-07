@@ -1,10 +1,38 @@
 # F014 — Implementação, testes e pendências
 
+## Atualização de integração — 05/12/2026
+
+Estado atual, alterações por arquivo, validações e dependências estão no [relatório de integração do integrante 5](../agendamentos/integracao-integrante5.md). As seções anteriores à integração, preservadas abaixo, registram o estado histórico da entrega original; as pendências já resolvidas nesta integração são discriminadas no relatório atualizado.
+
 ## Escopo e processo
 
 Funcionalidade 3 do Integrante 5, conforme PDF, páginas 8–10, AGENTS.md e docs/. Implementação assistida por IA nesta conversa. Funcionalidades 1 e 2 preservadas no estado do commit 129fcc4. Não houve commit ou push desta entrega.
 
 As nove etapas têm artefatos: F014.md; solicitacao-emissao.feature; projeto.cml validado; domínio; Cucumber/Mockito; projeto.dbml; infraestrutura JPA e testes; aplicação/REST; React e testes. Os testes foram desenvolvidos após o domínio conforme a ordem do professor; não se declara TDD integral.
+
+## Refatoração Decorator — 05/12/2026
+
+Escopo aprovado pelo integrante 5: somente a codificação de células CSV da F014, em oito arquivos próprios (três existentes e cinco novos). A regra RN005 e a saída dos arquivos permanecem as mesmas. Não há novas dependências, alteração de contrato público, banco, domínio, rotas ou frontend. Agendamentos, favoritos e arquivos de outros integrantes não fazem parte desta refatoração.
+
+Participantes do padrão:
+
+| Papel | Participante | Responsabilidade |
+|---|---|---|
+| Componente | ICodificadorCelulaCsv | Contrato codificar(String). |
+| Componente concreto | CodificadorCelulaCsv | Delimitar a célula com aspas e duplicar aspas internas, preservando separadores, quebras e caracteres. |
+| Decorador base | CodificadorCelulaCsvDecorador | Guardar o componente envolvido, validar nulidade e delegar a chamada. |
+| Decorador concreto | CodificadorCelulaCsvSeguro | Acrescentar a proteção existente contra fórmulas antes de delegar a codificação. |
+| Consumidor | EmissorArquivo | Usar a composição para cada célula do CSV de extrato ou segunda via. |
+
+O componente concreto e o decorador base implementam ICodificadorCelulaCsv; o decorador concreto herda esse mesmo contrato. A composição padrão é `new CodificadorCelulaCsvSeguro(new CodificadorCelulaCsv())`: primeiro proteger o texto, depois escapar e delimitar a célula, por último devolver a saída do componente envolvido sem recodificá-la. Encadear a proteção novamente não duplica o apóstrofo nem as aspas. O componente concreto pode ser usado isoladamente para codificação CSV; na emissão da F014, a proteção continua obrigatória na composição padrão.
+
+O construtor público sem argumentos de EmissorArquivo, seu contrato IEmissorArquivo e a configuração de injeção existente foram preservados. Um construtor com visibilidade de pacote permite fornecer a composição sem ampliar a API pública do emissor. Não se acrescentaram cache, novas tentativas, logs ou responsabilidades financeiras para justificar outros decoradores.
+
+Processo: revisão da especificação e do plano aprovado, teste de caracterização dos bytes do CSV aprovado antes da extração, refatoração da infraestrutura e testes de regressão. CML, DBML, Gherkin, domínio, backend e frontend existentes continuam aplicáveis: esta mudança interna não altera conceitos de domínio, persistência, regras de negócio ou fluxos de usuário. Não foi necessário editar os artefatos dessas etapas.
+
+Validação específica: comparação integral de um CSV conhecido em UTF-8 com BOM e CRLF; casos de aspas, separador, quebras, acentos, vazio, espaços e fórmulas; delegação única e ordem da proteção; composição de decoradores; propagação de falha e rejeição de nulos. Os testes existentes de PDF paginado, segunda via, mascaramento e extrato vazio são mantidos.
+
+Resultado desta refatoração: compilação Java e suíte Maven até ui-backend aprovadas, com 532 testes em 78 suítes, zero falhas, erros ou ignorados. Desse total, 59 testes são de F014, 52 de F004 e 32 de F008. Foram acrescentados 19 casos na classe CodificadorCelulaCsvTest e um teste de comparação integral do CSV em EmissorArquivoTest. Comando: `mvn -o -pl ui-backend -am test`, usando o cache Maven e o agente Mockito locais já instalados. A execução inicial no sandbox não conseguiu ler um JAR do cache; a execução com acesso autorizado foi concluída com sucesso. Nenhuma dependência foi baixada. Frontend não foi alterado nem revalidado nesta refatoração Java. Conferência de git status/diff restrita aos oito arquivos aprovados e git diff --check sem erros; sem commit ou push. As pendências de integração já documentadas permanecem.
 
 ## 1 — Requisitos do professor e PDF
 

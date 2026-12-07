@@ -20,7 +20,7 @@ public final class ProcessamentoAgendamentoServico {
 
   private final IAgendamentoRepositorio series;
   private final IOcorrenciaExecucaoRepositorio ocorrencias;
-  private final IExecucaoPagamento pagamentos;
+  private final Optional<IExecucaoPagamento> pagamentos;
   private final IAvisoAgendamento avisos;
   private final PoliticaTentativas politica;
 
@@ -28,6 +28,15 @@ public final class ProcessamentoAgendamentoServico {
       IAgendamentoRepositorio series,
       IOcorrenciaExecucaoRepositorio ocorrencias,
       IExecucaoPagamento pagamentos,
+      IAvisoAgendamento avisos,
+      PoliticaTentativas politica) {
+    this(series, ocorrencias, Optional.of(Objects.requireNonNull(pagamentos)), avisos, politica);
+  }
+
+  public ProcessamentoAgendamentoServico(
+      IAgendamentoRepositorio series,
+      IOcorrenciaExecucaoRepositorio ocorrencias,
+      Optional<IExecucaoPagamento> pagamentos,
       IAvisoAgendamento avisos,
       PoliticaTentativas politica) {
     this.series = Objects.requireNonNull(series);
@@ -58,23 +67,29 @@ public final class ProcessamentoAgendamentoServico {
         ocorrencias.alterar(o);
         return;
       }
-      o.confirmarAviso();
-      ocorrencias.alterar(o);
+      // O adaptador local pode ter confirmado junto com a gravação durável do aviso.
+      o = ocorrencias.buscarPorIdentificador(id);
+      if (o.avisoPendente()) {
+        o.confirmarAviso();
+        ocorrencias.alterar(o);
+      }
       return;
     }
-    if (!o.devida(instante)) return;
+    if (!o.devida(instante) || pagamentos.isEmpty()) return;
     if (instante.atZone(OcorrenciaExecucao.FUSO).toLocalDate().isAfter(o.getExecucao()))
       o.expirar(instante);
     else {
       ResultadoExecucao resultado;
       try {
         resultado =
-            pagamentos.executar(
-                serie.getCliente(),
-                serie.getConta(),
-                o.getPagamento(),
-                o.getReferencia(),
-                instante);
+            pagamentos
+                .orElseThrow()
+                .executar(
+                    serie.getCliente(),
+                    serie.getConta(),
+                    o.getPagamento(),
+                    o.getReferencia(),
+                    instante);
       } catch (RuntimeException erro) {
         throw new FalhaPagamentoExcecao(erro);
       }

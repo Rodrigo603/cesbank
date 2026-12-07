@@ -33,6 +33,16 @@ class DocumentoContextoTest {
     assertNotNull(emissor);
     assertNotNull(controlador);
     assertTrue(descarte.getScheduledTasks().isEmpty());
-    assertThrows(IllegalStateException.class, () -> dominio.clienteAutenticado());
+    assertThrows(
+        dev.sauloaraujo.d5.framework.dominio.spi.NaoAutenticadoExcecao.class,
+        () -> dominio.clienteAutenticado());
+  }
+
+  @Test
+  @org.springframework.security.test.context.support.WithMockUser(
+      username = "u",
+      authorities = "USUARIO")
+  void identidadeIntegradaUsaClienteDaSessao() {
+    assertEquals("u", dominio.clienteAutenticado());
   }
 }

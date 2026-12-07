@@ -10,6 +10,36 @@ export interface PoliticaCredito {
   validadeMinutos: number;
   carenciaDias: number;
 }
+export interface ContaLiberacao {
+  identificador: string;
+  instituicao: string;
+  agencia: string;
+  numero: string;
+  ativa: boolean;
+}
+export const consultaContasLiberacao = queryOptions({
+  queryKey: ['F9', 'contas-liberacao'],
+  queryFn: async ({ signal }) => {
+    const contas: ContaLiberacao[] = [];
+    let pagina = 0;
+    let total: number;
+    do {
+      const resposta = await chamarApi<{
+        resultado: { projecoes: ContaLiberacao[]; total: number };
+      }>(
+        `/backend/operacoesbancarias/conta-bancaria/pesquisa?indicePagina=${pagina}&tamanhoPagina=100`,
+        { signal },
+      );
+      total = resposta.resultado.total;
+      if (resposta.resultado.projecoes.length === 0 && contas.length < total)
+        throw new Error('A consulta de contas retornou uma página incompleta. Tente novamente.');
+      contas.push(...resposta.resultado.projecoes);
+      pagina++;
+    } while (contas.length < total);
+    return contas.filter((conta) => conta.ativa && conta.instituicao === '12345678');
+  },
+  retry: false,
+});
 export interface Parcela {
   numero: number;
   vencimento: string;

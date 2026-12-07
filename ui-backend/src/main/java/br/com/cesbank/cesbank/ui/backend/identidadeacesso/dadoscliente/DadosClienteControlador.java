@@ -14,14 +14,24 @@ public class DadosClienteControlador {
 
   @GetMapping("{cliente}")
   public Recurso consultar(@PathVariable String cliente) { return Recurso.de(dominio.consultar(cliente)); }
+  @GetMapping("me")
+  public Recurso consultarAtual() { return consultar(dominio.clienteAutenticado()); }
   @PostMapping("{cliente}/senha")
   public Recurso senha(@PathVariable String cliente, @RequestBody SenhaRequisicao pedido) { return Recurso.de(dominio.alterarSenha(cliente, pedido.senhaAtual(), pedido.novaSenha(), pedido.canal())); }
+  @PostMapping("me/senha")
+  public Recurso senhaAtual(@RequestBody SenhaRequisicao pedido) { return senha(dominio.clienteAutenticado(), pedido); }
   @PostMapping("{cliente}/contato")
   public Recurso contato(@PathVariable String cliente, @RequestBody ContatoRequisicao pedido) { return Recurso.de(dominio.solicitarContato(cliente, pedido.tipo(), pedido.valor(), pedido.canal())); }
+  @PostMapping("me/contato")
+  public Recurso contatoAtual(@RequestBody ContatoRequisicao pedido) { return contato(dominio.clienteAutenticado(), pedido); }
   @PostMapping("{cliente}/contato/confirmacao")
   public Recurso confirmar(@PathVariable String cliente, @RequestBody CodigoRequisicao pedido) { return Recurso.de(dominio.confirmarContato(cliente, pedido.codigo())); }
+  @PostMapping("me/contato/confirmacao")
+  public Recurso confirmarAtual(@RequestBody CodigoRequisicao pedido) { return confirmar(dominio.clienteAutenticado(), pedido); }
   @PostMapping("{cliente}/correcao")
   public void correcao(@PathVariable String cliente, @RequestBody CorrecaoRequisicao pedido) { dominio.solicitarCorrecao(cliente, pedido.documentos()); }
+  @PostMapping("me/correcao")
+  public void correcaoAtual(@RequestBody CorrecaoRequisicao pedido) { correcao(dominio.clienteAutenticado(), pedido); }
 
   public record SenhaRequisicao(String senhaAtual, String novaSenha, String canal) { public SenhaRequisicao { Objects.requireNonNull(senhaAtual); Objects.requireNonNull(novaSenha); Objects.requireNonNull(canal); } }
   public record ContatoRequisicao(String tipo, String valor, String canal) { public ContatoRequisicao { Objects.requireNonNull(tipo); Objects.requireNonNull(valor); Objects.requireNonNull(canal); } }

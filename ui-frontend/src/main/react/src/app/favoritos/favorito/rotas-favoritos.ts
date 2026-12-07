@@ -3,6 +3,14 @@ import { ErroFavorito } from './ErroFavorito';
 // O responsável pelo arquivo compartilhado conecta estas rotas dentro de RotaProtegida.
 export const rotasFavoritos: RouteObject[] = [
   {
+    path: 'favoritos/favorito/:identificador/transferencia',
+    ErrorBoundary: ErroFavorito,
+    lazy: async () => {
+      const p = await import('./TransferirFavorito');
+      return { Component: p.TransferirFavorito, loader: p.loader };
+    },
+  },
+  {
     path: 'favoritos/favorito/pesquisa',
     ErrorBoundary: ErroFavorito,
     lazy: async () => {

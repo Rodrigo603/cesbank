@@ -10,6 +10,7 @@ Validação exclusiva da Funcionalidade 6 do Integrante 6, no subdomínio `ident
 - Cenários Gherkin: `dominio-identidadeacesso/src/test/resources/features/dados-cliente.feature`.
 - Modelo: `docs/identidadeacesso/projeto.cml`.
 - Domínio: agregado de dados do cliente, credencial com resumo e sal individual, histórico de senhas, contato pendente e auditoria.
+- Padrão Proxy: `DadosClienteRepositorioProxy` valida o acesso ao repositório cadastral e delega as operações ao contrato `IDadosClienteRepositorio`.
 - Persistência: repositórios do agregado em `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/identidadeacesso/dadoscliente`.
 - REST: controlador de dados cadastrais em `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/identidadeacesso/dadoscliente`.
 - React: consulta e alteração de dados em `ui-frontend/src/main/react/src/app/identidadeacesso/dadoscliente`.
@@ -51,6 +52,16 @@ Os arquivos da funcionalidade ficam restritos aos pacotes `identidadeacesso/dado
 | Frontend compartilhado | Registrar a rota dentro da área protegida e no menu pelo responsável pelo arquivo central. |
 
 Sem esses adaptadores, a aplicação deve informar a indisponibilidade da integração, sem confirmar contato ou alteração de senha fictícia.
+
+## Contratos para integração
+
+- `GET /backend/identidadeacesso/dados-cliente/me` consulta os dados do cliente da sessão.
+- `POST /backend/identidadeacesso/dados-cliente/me/senha` altera a senha com `senhaAtual`, `novaSenha` e `canal`.
+- `POST /backend/identidadeacesso/dados-cliente/me/contato` solicita contato com `tipo`, `valor` e `canal`.
+- `POST /backend/identidadeacesso/dados-cliente/me/contato/confirmacao` confirma o código recebido.
+- `POST /backend/identidadeacesso/dados-cliente/me/correcao` registra a solicitação documental.
+
+Os endpoints não recebem o identificador do cliente no caminho. A implementação usa a identidade fornecida pela sessão; o provedor de autenticação continua responsável por associar essa identidade ao cliente real.
 
 ## Como validar
 

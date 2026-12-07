@@ -1,4 +1,5 @@
 import { useForm } from 'react-hook-form';
+import type { Conta } from '../../operacoesbancarias/transferencia/transferencia.api';
 import type { Natureza, PedidoExtrato, Referencias } from './documento.api';
 import { haDozeMeses } from './documento.api';
 import estilos from './documento.module.css';
@@ -10,10 +11,12 @@ interface Campos {
   natureza: '' | Natureza;
 }
 export function FormularioExtrato({
+  contas,
   referencias,
   ocupado,
   enviar,
 }: {
+  contas?: Conta[];
   referencias: Referencias;
   ocupado: boolean;
   enviar: (p: PedidoExtrato) => void;
@@ -58,7 +61,18 @@ export function FormularioExtrato({
       <fieldset className={estilos['campos']} disabled={ocupado}>
         <label>
           Conta
-          <input {...register('conta', { validate: (v) => !!v.trim() })} />
+          {contas ? (
+            <select {...register('conta', { required: true })}>
+              <option value="">Selecione</option>
+              {contas.map((c) => (
+                <option key={c.identificador} value={c.identificador}>
+                  Agência {c.agencia} · Conta {c.numero}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input {...register('conta', { validate: (v) => !!v.trim() })} />
+          )}
         </label>
         <div className={estilos['grade']}>
           <label>

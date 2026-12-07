@@ -72,6 +72,7 @@ BoundedContext favoritos implements favoritos {
 				boolean revalidar(@FavoritoIdentificador identificador, DateTime instante);
 				@DestinoValidado paraUso(@FavoritoIdentificador identificador);
 				void registrarResultadoUso(String transacao);
+				void registrarResultadoInterno(@ResultadoUsoFavorito resultado);
 			}
 		}
 	}

@@ -50,12 +50,12 @@ class PropostaCreditoControladorTest {
             });
     var parametros =
         mock(br.com.cesbank.cesbank.dominio.credito.propostacredito.spi.IParametrosCredito.class);
-    when(parametros.vigente("1")).thenReturn(politica);
+    when(parametros.vigente("cliente.login")).thenReturn(politica);
     var identidade =
         mock(
             br.com.cesbank.cesbank.aplicacao.credito.contratoemprestimo.spi.IClienteCreditoConsulta
                 .class);
-    when(identidade.clienteAutenticado()).thenReturn("1");
+    when(identidade.clienteAutenticado()).thenReturn("cliente.login");
     var c =
         new PropostaCreditoControlador(
             propostas,
@@ -84,6 +84,8 @@ class PropostaCreditoControladorTest {
         .andExpect(jsonPath("$.valor").value("1000.00"))
         .andExpect(jsonPath("$.parcela").value("88.85"))
         .andExpect(jsonPath("$.parcelas[0].vencimento").value(primeiro.toString()));
+    verify(parametros).vigente("cliente.login");
+    verify(propostas).incluir(argThat(p -> p.getCliente().equals("cliente.login")));
   }
 
   @SuppressWarnings("unchecked")

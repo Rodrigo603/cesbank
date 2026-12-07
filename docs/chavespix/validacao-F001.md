@@ -12,6 +12,7 @@ Implementação exclusiva de F001 do Integrante 6, no subdomínio `chavespix`. F
 - Domínio: validação/canonicalização CPF, CNPJ alfanumérico, e-mail, E.164 e UUID v4; estados pendente/ativo/excluído; auditoria, motivos, quotas PF/PJ e diário idempotente.
 - Persistência: repositórios D5/JPA, unicidade de chave vigente, histórico de auditoria, diário de requisições e bloqueios técnicos por conta e requestId.
 - Aplicação e REST: projeção paginada filtrada pelo titular autenticado e comandos específicos para cadastro, confirmação, reenvio, exclusão e consulta mascarada.
+- Padrão Proxy: `DictChavesPixProxy` protege e valida as chamadas ao DICT antes de delegá-las ao adaptador externo, sem alterar o contrato `IDictChavesPix`.
 - React: lista, histórico, cadastro, confirmação/reenvio de OTP e consulta de terceiro; rotas exportadas em `rotas-chaves-pix.ts`.
 
 ## Cobertura automatizada adicionada
@@ -58,3 +59,13 @@ Os contratos foram criados localmente, mas os adaptadores reais continuam necess
 - Frontend compartilhado: incluir `rotasChavesPix` dentro da rota protegida e no menu; esse registro central foi preservado por escopo.
 
 Sem esses adaptadores, a aplicação responde indisponibilidade e não cria chaves, validações ou sucessos fictícios. A integração financeira/DICT real continua pendente por contrato; a implementação local e suas validações estão concluídas.
+
+## Contratos para integração
+
+- `IIdentidadeChavesPixConsulta` fornece o cliente autenticado.
+- `IContaChavesPixConsulta` fornece titularidade, situação, tipo de pessoa e elegibilidade da conta.
+- `IRegularidadeCadastralChavesPix` consulta regularidade documental e compatibilidade do nome.
+- `IDictChavesPix` consulta disponibilidade, cadastra, exclui e consulta a titularidade da chave.
+- `IConfirmacaoPosseChavePix` emite, valida e reenvia códigos de confirmação.
+
+Os contratos são opcionais no serviço para permitir inicialização sem integrações externas. Quando um provedor não está configurado, a operação informa integração pendente e não produz sucesso fictício.

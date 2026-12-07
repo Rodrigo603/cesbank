@@ -86,6 +86,14 @@ public class FavoritoStepDefinitions {
     c.resultado(c.entrada, c.agora.plusSeconds(10), true);
   }
 
+  @Quando("a integração registra internamente a inexistência do destino")
+  public void resultadoInterno() {
+    c.servico.registrarResultadoInterno(
+        new ResultadoUsoFavorito(
+            "cliente1", c.id, retrato.destino(), c.agora.plusSeconds(10), true));
+    verifyNoInteractions(c.resultados);
+  }
+
   @Então("o favorito fica inválido e seu uso é impedido")
   public void invalido() {
     assertTrue(c.salvo.isInvalido());

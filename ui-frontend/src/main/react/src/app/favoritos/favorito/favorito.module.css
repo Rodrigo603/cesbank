@@ -1,8 +1,40 @@
 .tela {
   max-width: 1100px;
   margin: 1.5rem auto;
-  padding: 1rem;
-  color: #182332;
+  padding: 1.5rem;
+  color: #262626;
+  background: #f6f7f9;
+}
+.tela h1 {
+  font-size: 1.65rem;
+  margin-bottom: 0.35rem;
+}
+.tela h2 {
+  font-size: 1.1rem;
+}
+.tela > p {
+  color: #656b73;
+  margin-bottom: 1.25rem;
+}
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.85fr);
+  gap: 1rem;
+  align-items: start;
+}
+.grade > .cartao {
+  margin: 0;
+}
+.cadastro {
+  background: white;
+  border: 1px solid #d9dde3;
+  border-radius: 0.6rem;
+  padding: 1.25rem;
+}
+.cadastro form {
+  border: 0;
+  padding: 0;
+  margin: 1rem 0 0;
 }
 .cartao {
   background: white;
@@ -44,6 +76,30 @@
 }
 .tela button:disabled {
   opacity: 0.6;
+}
+.tela button[type='submit'] {
+  background: #b84b00;
+  border-color: #a64200;
+  color: white;
+}
+.lista .acoes button {
+  background: transparent;
+  border-color: transparent;
+  color: #a84100;
+  padding: 0.25rem;
+}
+.tela button:focus-visible,
+.tela a:focus-visible {
+  outline: 3px solid #262626;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tela {
+    padding: 1rem;
+  }
 }
 .tela a {
   color: #a84100;

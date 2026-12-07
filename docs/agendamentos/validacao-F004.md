@@ -1,5 +1,9 @@
 # F004 — Revisão, validação e pendências
 
+## Atualização de integração — 05/12/2026
+
+Estado atual, alterações por arquivo, validações e dependências estão no [relatório de integração do integrante 5](integracao-integrante5.md). As seções anteriores à integração, preservadas abaixo, registram o estado histórico da entrega original; as pendências já resolvidas nesta integração são discriminadas no relatório atualizado.
+
 ## Escopo da revisão
 
 Revisão exclusiva da Funcionalidade 1 do Integrante 5, F004 no consolidado. Fontes: AGENTS.md, orientações locais do professor, docs/ e páginas 1–4 do PDF do integrante. Favoritos F008 e documentação bancária F014 não foram iniciados. Assistência de IA declarada nesta entrega.

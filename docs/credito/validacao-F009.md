@@ -65,16 +65,16 @@ Verificação final da refatoração: compilação Java e 519 testes Java passar
 - UUIDs são normalizados para impedir que a mesma chave em maiúsculas repita efeitos. O teste de regressão reproduziu a rejeição indevida antes da correção. A titularidade admite contas conjuntas quando o cliente está entre os titulares, com teste de contratação correspondente.
 - O frontend preserva centavos na exibição de valores grandes usando `BigInt` e texto, sem converter dinheiro para ponto flutuante.
 
-## Integrações pendentes e contrato exigido dos provedores
+## Integrações: estado atual e contrato exigido dos provedores
 
 | Interface | Responsabilidade de integração |
 |---|---|
-| `IOperacoesContaIntegracao` | Operações bancárias consulta conta/titularidade e efetiva crédito/débito. Deve participar da transação do chamador, verificar saldo atomicamente e deduplicar o efeito confirmado pela referência. Insuficiência não reserva permanentemente a referência; nova tentativa admite encargos atualizados. |
-| `IClienteCreditoConsulta` | Identidade/acesso associa usuário autenticado ao cliente. O ID do cliente não é aceito como fonte de identidade no corpo HTTP. |
+| `IOperacoesContaIntegracao` | Provedor `OperacoesContaAdaptador` já entregue por F2 e reutilizado. Deve participar da transação do chamador, verificar saldo atomicamente e deduplicar o efeito confirmado pela referência. Insuficiência não reserva permanentemente a referência; nova tentativa admite encargos atualizados. |
+| `IClienteCreditoConsulta` | Ligada por `ClienteCreditoSessaoConsulta` ao contrato operacional existente `IClienteOperacoesConsulta`. O ID do cliente não é aceito como fonte de identidade no corpo HTTP. A identidade canônica entre login e cadastro continua pendente para contas abertas por F5. |
 | `IDadosAnaliseCredito` | Consultar qualificação/renda mensal normalizada, histórico de movimentação e restrições, usando as fontes responsáveis. Crédito consulta seus próprios contratos ativos. |
 | `IParametrosCredito` | Conectar a política vigente adotada: faixas, taxa, validade, carência, encargos, alíquotas e teto. Os valores não foram definidos no PDF e não foram presumidos. |
 
-Conta/saldo/lançamentos são entregas de operações bancárias; identidade é entrega do integrante 6. Fontes externas de restrições e parâmetros precisam ser definidas pelo grupo; não foram indevidamente atribuídas a outro integrante. Nenhuma implementação real dessas dependências foi acrescentada a F9.
+Conta/saldo/lançamentos são entregas de operações bancárias; identidade é entrega do integrante 6. F9 acrescenta somente a ponte para o contrato de identidade existente, sem implementar autenticação. Fontes externas de restrições e parâmetros precisam ser definidas pelo grupo; não foram indevidamente atribuídas a outro integrante. Nenhum mecanismo bancário dessas dependências foi acrescentado a F9.
 
 O contrato de integração exige participação na mesma transação da aplicação. Um adaptador remoto que confirme dinheiro independentemente dela precisa de outra solução de consistência e não atende automaticamente a esta SPI. Não foi implementada infraestrutura financeira distribuída.
 
@@ -121,3 +121,9 @@ Base da entrega inicial preservada: `042fd37`, checkout inicialmente limpo. A au
 Para Template Method, a base é `fb49e46d4464d442b09103ab83c6732ad49f0f0b`, com checkout inicialmente limpo. A autorização abrange exatamente 11 arquivos: sete existentes e quatro novos. Somente os nove Java aprovados foram passados ao formatador; não houve formatação do projeto inteiro. O diff inclui a lista de arquivos novos e é confrontado com esse manifesto, preservando todas as entregas dos colegas presentes na base.
 
 Commits separados por F5/F9 e por artefato; roteamento compartilhado da entrega inicial em commit próprio. Os pushes anteriores foram solicitados pelo usuário. A refatoração Template Method não faz push nem reescreve o histórico existente. Implementação assistida por IA nesta conversa, com o desvio de método original declarado acima.
+
+## Integração de 06/12/2026
+
+F9: adaptador de identidade operacional e seleção paginada de conta pelo número, enviando ID de F2. Quatro testes unitários de identidade, um de composição, quatro cenários HTTP adicionais de conta inválida e sete cenários React. Preservados domínio, regras de contratação e Template Method. Política e dados completos da análise continuam sem provedor de produção.
+
+Validação desta entrega: 574 testes Java em 84 suítes; 86 testes React em 21 arquivos; TypeScript e build aprovados. Testes não comprovam operação ponta a ponta com fontes reais ausentes. Relatório próprio: `../cadastro/integracao-integrante2.md`. Registro/PDF discriminam as pendências e paliativos não implementados. A declaração histórica de TDD parcial acima permanece válida.

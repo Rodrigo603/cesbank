@@ -1,8 +1,9 @@
 .tela {
   max-width: 1120px;
   margin: 2rem auto;
-  padding: 0 1.25rem;
+  padding: 1.5rem;
   color: #262626;
+  background: #f6f7f9;
 }
 .tela h1 {
   font-size: 1.8rem;
@@ -10,6 +11,18 @@
 }
 .tela h2 {
   font-size: 1.2rem;
+}
+.cadastro {
+  background: white;
+  border: 1px solid #e4e0dc;
+  border-radius: 0.6rem;
+  padding: 1.5rem;
+  margin: 1.25rem 0;
+}
+.cadastro form {
+  border: 0;
+  padding: 0;
+  margin: 1rem 0 0;
 }
 .cartao {
   background: white;
@@ -114,6 +127,9 @@
 .tela td button {
   display: block;
   margin-top: 0.6rem;
+  background: transparent;
+  border-color: transparent;
+  color: #a84100;
 }
 .tela [role='alert'] {
   color: #9a2118;

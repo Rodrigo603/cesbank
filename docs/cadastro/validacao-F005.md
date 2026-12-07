@@ -61,11 +61,11 @@ Os testes de caracterização passaram antes e depois da refatoração. A verifi
 
 As tabelas `CLI_CLIENTE`, `CLC_CONTATO`, `SAC_SOLICITACAO`, `SCC_CONTATO` e `SCD_DOCUMENTO` correspondem ao DBML. Coleções JPA são mutáveis por exigência do ORM; isso não permite modificar as coleções do domínio.
 
-## Integrações pendentes
+## Integrações: estado atual e pendências
 
 | Contrato consumidor | Entrega necessária |
 |---|---|
-| `IAberturaContaIntegracao` | Operações bancárias deve criar a conta, manter saldo e aplicar os limites. Deve participar da transação do chamador e deduplicar pela referência da solicitação. A interface não autoriza criar mecanismo bancário em F5. |
+| `IAberturaContaIntegracao` | Provedor `AberturaContaAdaptador` já entregue por F2. F5 preserva referência, cliente, tipo/subtipo e quatro limites no pedido; aplicação operacional de subtipo/saque e identidade canônica seguem pendentes. Participação na transação e deduplicação continuam exigidas; a interface não autoriza criar mecanismo bancário em F5. |
 | `IReferenciasCadastrais` | Conectar a fonte adotada de CEP/IBGE, ocupações, versões dos termos e faixas iniciais. Os dados e parâmetros não foram fornecidos; os exemplos existem somente em testes. Esta fonte externa não foi atribuída a outro integrante pelo mapa. |
 | `IValidacaoCadastral` | Conectar evidência de documentos/número/CPF e restrições. A resposta é consultada no servidor; não é um campo de confiança enviado pelo navegador. Não há verificador fictício em produção. |
 | Identidade/acesso — integrante 6 | A segurança existente exige autenticação em `/backend/**`. Abertura anônima permanece indisponível até autorização/entrega dessa integração. Nenhuma configuração ou credencial foi alterada. |
@@ -108,3 +108,9 @@ Base preservada: `042fd37`. O checkout estava limpo antes do trabalho. A compara
 A entrega inicial conjunta F5/F9 continha 144 caminhos da lista então aprovada. Naquela entrega, o único arquivo compartilhado alterado foi `ui-frontend/src/main/react/src/app/rotas.tsx`. Na refatoração Template Method, o diff é auditado separadamente contra os 11 arquivos aprovados, a partir da base `fb49e46`; nenhum arquivo compartilhado ou dos demais integrantes foi alterado.
 
 Os commits são separados por funcionalidade e artefato. Publicações anteriores foram solicitadas pelo usuário; esta revisão da suíte não faz push nem reescreve commits publicados. Esta implementação foi produzida com assistência de IA nesta conversa; as limitações de método acima fazem parte da entrega.
+
+## Integração de 06/12/2026
+
+F5: pedido de abertura validado no teste HTTP com referência, cliente, tipo, subtipo e quatro limites distintos; demais asserções preservadas. Provedor F2 já existe, mas ignora subtipo/saque. Referências, validação documental, identidade canônica e acesso de novo cliente permanecem pendentes. Não houve alteração de produção em F5.
+
+Validação desta entrega: 574 testes Java em 84 suítes; 86 testes React em 21 arquivos; TypeScript e build aprovados. Testes não comprovam operação ponta a ponta com fontes reais ausentes. Relatório próprio: `integracao-integrante2.md`. Registro/PDF discriminam as pendências e paliativos não implementados. A declaração histórica de TDD parcial acima permanece válida.

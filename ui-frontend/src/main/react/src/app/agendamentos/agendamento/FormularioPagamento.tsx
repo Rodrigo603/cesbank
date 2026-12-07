@@ -1,4 +1,5 @@
 import { useForm } from 'react-hook-form';
+import type { Conta } from '../../operacoesbancarias/transferencia/transferencia.api';
 import type {
   Frequencia,
   TipoPagamento,
@@ -22,12 +23,13 @@ interface Campos {
   diaUtilAnterior: boolean;
 }
 interface Props {
+  contas?: Conta[];
   referencias: Referencias;
   existente?: Ocorrencia;
   ocupado: boolean;
   enviar: (dados: Omit<Pedido, 'requisicao'> | Pagamento) => void;
 }
-export function FormularioPagamento({ referencias, existente, ocupado, enviar }: Props) {
+export function FormularioPagamento({ referencias, existente, ocupado, enviar, contas }: Props) {
   const {
     register,
     handleSubmit,
@@ -88,7 +90,18 @@ export function FormularioPagamento({ referencias, existente, ocupado, enviar }:
         {!existente && (
           <label>
             Conta de origem
-            <input {...register('conta', { required: true, maxLength: 100 })} />
+            {contas ? (
+              <select {...register('conta', { required: true })}>
+                <option value="">Selecione</option>
+                {contas.map((c) => (
+                  <option key={c.identificador} value={c.identificador}>
+                    Agência {c.agencia} · Conta {c.numero}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input {...register('conta', { required: true, maxLength: 100 })} />
+            )}
           </label>
         )}
         <label>

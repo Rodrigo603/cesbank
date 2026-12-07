@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { consultaInclusao as consultaContas } from '../../operacoesbancarias/transferencia/transferencia.api';
 import { Link } from 'react-router';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
 import {
@@ -17,9 +18,14 @@ import type { Formato, Previa, Solicitacao } from './documento.api';
 import { FormularioExtrato } from './FormularioExtrato';
 import { FormularioSegundaVia } from './FormularioSegundaVia';
 import estilos from './documento.module.css';
-export const loader = () => clienteConsultas.ensureQueryData(consultaInclusao);
+export const loader = () =>
+  Promise.all([
+    clienteConsultas.ensureQueryData(consultaInclusao),
+    clienteConsultas.ensureQueryData(consultaContas),
+  ]);
 export function ExtratoBancario() {
   const { data: referencias } = useSuspenseQuery(consultaInclusao);
+  const { data: contas } = useQuery(consultaContas);
   const [previa, mostrar] = useState<Previa>();
   const { publicar } = useNotificacoes();
   const erro = (e: unknown) => publicar('erro', mensagemErro(e));
@@ -59,6 +65,7 @@ export function ExtratoBancario() {
         preservado.
       </p>
       <FormularioExtrato
+        contas={contas?.contas?.projecoes.filter((c) => c.moeda === 'BRL')}
         referencias={referencias}
         ocupado={ocupado}
         enviar={(p) => consultar.mutate(p)}
@@ -150,6 +157,7 @@ export function ExtratoBancario() {
         <p role="alert">{mensagemErro(exportar.error ?? segunda.error)}</p>
       )}
       <FormularioSegundaVia
+        contas={contas?.contas?.projecoes.filter((c) => c.moeda === 'BRL')}
         formatos={referencias.formatos}
         ocupado={ocupado}
         enviar={(p) => segunda.mutate(p)}

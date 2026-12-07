@@ -91,8 +91,10 @@ BoundedContext agendamentos implements agendamentos {
 					void alterar(@OcorrenciaExecucao agregado);
 					void excluir(@OcorrenciaExecucaoIdentificador identificador);
 					void bloquear(@OcorrenciaExecucaoIdentificador identificador);
+					@OcorrenciaExecucao buscarPorReferencia(String referencia);
 					List<@OcorrenciaExecucaoIdentificador> daSerie(@AgendamentoIdentificador serie);
 					List<@OcorrenciaExecucaoIdentificador> trabalhos(DateTime instante, int limite);
+					List<@OcorrenciaExecucaoIdentificador> avisosPendentes(DateTime instante, int limite);
 				}
 			}
 			ValueObject OcorrenciaExecucaoIdentificador { String valor }

@@ -10,6 +10,7 @@ Validação exclusiva da Funcionalidade 7 do Integrante 6, no subdomínio `opera
 - Cenários Gherkin: `dominio-operacoesbancarias/src/test/resources/features/limites-conta.feature`.
 - Modelo e banco: `docs/operacoesbancarias/projeto.cml` e `docs/operacoesbancarias/projeto.dbml`.
 - Domínio: agregado de limites da conta, valores de limites, tetos por qualificação, carência, solicitações, confirmação por segundo fator e histórico.
+- Padrão Proxy: `SegundoFatorLimitesProxy` valida cliente, código e instante antes de delegar a verificação ao contrato `ISegundoFatorLimites`.
 - Persistência: repositório e entidade JPA em `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/limitesconta`.
 - REST: controlador em `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/operacoesbancarias/limitesconta`.
 - React: consulta e alteração em `ui-frontend/src/main/react/src/app/operacoesbancarias/limitesconta`.
@@ -52,6 +53,16 @@ Os arquivos da funcionalidade ficam restritos aos pacotes `operacoesbancarias/li
 | Frontend compartilhado | Registrar a rota dentro da área protegida e no menu pelo responsável pelo arquivo central. |
 
 Sem esses adaptadores, a aplicação deve informar a indisponibilidade da integração, sem aceitar confirmação ou aplicar alteração fictícia.
+
+## Contratos para integração
+
+- `GET /backend/operacoesbancarias/limites-conta/{conta}/visualizacao` consulta os limites vigentes.
+- `POST /backend/operacoesbancarias/limites-conta/{conta}/solicitar` recebe os quatro valores de limite.
+- `POST /backend/operacoesbancarias/limites-conta/{identificador}/confirmar` recebe o código do segundo fator.
+- `GET /backend/operacoesbancarias/limites-conta/{conta}/historico` consulta o histórico paginado com `indicePagina` e `tamanhoPagina`.
+- `ILimitesContaConsulta.consultar(conta, cliente)` é o contrato de leitura de domínio para consumidores bancários; ele devolve o agregado com os limites efetivos e valida a titularidade.
+
+O servidor resolve o cliente autenticado pela sessão e valida a titularidade da conta. O contrato de tetos, carência e segundo fator deve ser implementado pelos respectivos provedores; a ausência deles interrompe a operação sem aplicar alteração fictícia.
 
 ## Como validar
 
