@@ -15,6 +15,7 @@ export interface AlteracaoLimites {
   solicitadaEm: string;
   vigenciaEm?: string;
   situacao: string;
+  confirmada?: boolean;
 }
 export interface RecursoLimites {
   identificador: string;
@@ -26,6 +27,11 @@ const base = '/backend/operacoesbancarias/limites-conta';
 export const consultaLimites = (conta: string) => queryOptions({
   queryKey: ['F7', 'limites', conta],
   queryFn: ({ signal }) => chamarApi<RecursoLimites>(`${base}/${encodeURIComponent(conta)}/visualizacao`, { signal }),
+  retry: false,
+});
+export const consultaHistorico = (conta: string, indicePagina = 0, tamanhoPagina = 20) => queryOptions<AlteracaoLimites[]>({
+  queryKey: ['F7', 'historico', conta, indicePagina, tamanhoPagina],
+  queryFn: ({ signal }) => chamarApi<AlteracaoLimites[]>(`${base}/${encodeURIComponent(conta)}/historico?indicePagina=${indicePagina}&tamanhoPagina=${tamanhoPagina}`, { signal }),
   retry: false,
 });
 export const limitesApi = {

@@ -3,15 +3,21 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
 import estilos from '../transferencia/transferencia.module.css';
-import { atualizarLimites, consultaLimites, limitesApi, type ValoresLimites } from './limites-conta.api';
+import { atualizarLimites, consultaHistorico, consultaLimites, limitesApi, type ValoresLimites } from './limites-conta.api';
 
 const dinheiro = (valor: string) => ({ valor, moeda: 'BRL' });
-export const loader = ({ params }: { params: { conta?: string } }) =>
-  clienteConsultas.ensureQueryData(consultaLimites(params.conta ?? ''));
+export const loader = ({ params }: { params: { conta?: string } }) => {
+  const conta = params.conta ?? '';
+  return Promise.all([
+    clienteConsultas.ensureQueryData(consultaLimites(conta)),
+    clienteConsultas.ensureQueryData(consultaHistorico(conta)),
+  ]);
+};
 
 export function LimitesConta() {
   const { conta = '' } = useParams<{ conta?: string }>();
   const { data } = useSuspenseQuery(consultaLimites(conta));
+  const { data: historico } = useSuspenseQuery(consultaHistorico(conta));
   const { publicar } = useNotificacoes();
   const [valores, setValores] = useState<ValoresLimites>(data.valoresVigentes);
   const [codigo, setCodigo] = useState('');
@@ -46,6 +52,6 @@ export function LimitesConta() {
       <button type="submit" disabled={confirmar.isPending || !codigo}>Confirmar alteração</button>
     </form>
     <h2>Histórico</h2>
-    <ul>{data.alteracoes.map((a, i) => <li key={`${a.limite}-${i}`}>{a.limite}: {a.valorAnterior.valor} → {a.valorSolicitado.valor} ({a.situacao})</li>)}</ul>
+    <ul>{historico.map((a, i) => <li key={`${a.limite}-${i}`}>{a.limite}: {a.valorAnterior.valor} → {a.valorSolicitado.valor} ({a.situacao})</li>)}</ul>
   </main>;
 }
