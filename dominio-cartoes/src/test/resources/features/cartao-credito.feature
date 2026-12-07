@@ -61,3 +61,9 @@ Funcionalidade: F010 Emissão e gestão de cartão de crédito
     Dado um cartão ativo perto do vencimento
     Quando há fatura em atraso
     Então a validade permanece igual
+
+  Cenário: Preservar bloqueio registrado pela fatura
+    Dado um cartão ativo com limite de "500.00"
+    E a fatura bloqueou o cartão
+    Quando o titular tenta desbloquear manualmente o cartão
+    Então o cartão continua bloqueado pela fatura

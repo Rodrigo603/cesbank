@@ -96,6 +96,13 @@ public final class CartaoCreditoServico extends
         cartoes.alterar(cartao);
     }
 
+    public void desbloquear(CartaoCredito cartao) {
+        var identificador = cartao.getIdentificador().orElseThrow();
+        Validate.validState(faturas.filter(fatura -> fatura.bloqueadoPorFatura(identificador)).isEmpty(),
+                "O cartão está bloqueado por inadimplência. Regularize a fatura para desbloqueá-lo.");
+        cartao.desbloquear();
+    }
+
     public void alterarLimite(CartaoCredito cartao, String cliente, BigDecimal limite, LimitesPorCanal canais,
             ZonedDateTime agora) {
         if (limite.compareTo(cartao.getLimiteTotal()) > 0) {

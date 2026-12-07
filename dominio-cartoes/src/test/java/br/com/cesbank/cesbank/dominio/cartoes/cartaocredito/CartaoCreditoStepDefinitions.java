@@ -181,6 +181,23 @@ public class CartaoCreditoStepDefinitions {
         verify(cartoes, never()).alterar(any());
     }
 
+    @Dado("a fatura bloqueou o cartão")
+    public void bloqueadoPelaFatura() {
+        cartao.bloquear();
+        when(faturas.bloqueadoPorFatura(cartao.getIdentificador().orElseThrow())).thenReturn(true);
+    }
+
+    @Quando("o titular tenta desbloquear manualmente o cartão")
+    public void desbloquearManualmente() {
+        operacao = () -> servico.desbloquear(cartao);
+    }
+
+    @Então("o cartão continua bloqueado pela fatura")
+    public void continuaBloqueadoPelaFatura() {
+        assertThrows(IllegalStateException.class, operacao::run);
+        assertEquals(CartaoCredito.Situacao.BLOQUEADO, cartao.getSituacao());
+    }
+
     private AutorizacaoCompra autorizar(String valor, Canal canal, Optional<CartaoVirtual> virtual) {
         return cartao.autorizarCompra(new AutorizacaoCompraIdentificador(UUID.randomUUID().toString()), dinheiro(valor),
                 canal, virtual, AGORA, AGORA.plusMinutes(15).toInstant(), dinheiro("200.00"), false,

@@ -34,4 +34,9 @@ final class PosicaoFaturaCartaoConsulta implements IFaturaCartaoConsulta {
                         || hoje.isAfter(fatura.getDataVencimento()));
         return Optional.of(new Posicao(utilizado, emAtraso));
     }
+
+    @Override
+    public boolean bloqueadoPorFatura(CartaoCreditoIdentificador cartao) {
+        return faturas.buscarQueBloqueouCartao(cartao).isPresent();
+    }
 }

@@ -84,7 +84,7 @@ public final class CartaoCreditoAplicacaoServico extends AgregadoAplicacaoServic
         return executar(titular, id, cartao -> {
             switch (acao) {
                 case BLOQUEAR -> cartao.bloquear();
-                case DESBLOQUEAR -> cartao.desbloquear();
+                case DESBLOQUEAR -> dominio.desbloquear(cartao);
                 case CANCELAR -> cartao.cancelar();
             }
             cartoes.alterar(cartao);

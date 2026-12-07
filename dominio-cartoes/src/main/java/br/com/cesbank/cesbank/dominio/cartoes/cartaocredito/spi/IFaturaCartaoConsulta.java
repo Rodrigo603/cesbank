@@ -5,9 +5,11 @@ import java.util.Optional;
 
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 
-/** Contrato para a F011 informar o comprometimento e o atraso de compras já confirmadas. */
+/** Consulta à posição de faturas e compras da F011. */
 public interface IFaturaCartaoConsulta {
     record Posicao(BigDecimal utilizado, boolean emAtraso) {}
 
     Optional<Posicao> consultar(CartaoCreditoIdentificador cartao);
+
+    boolean bloqueadoPorFatura(CartaoCreditoIdentificador cartao);
 }
