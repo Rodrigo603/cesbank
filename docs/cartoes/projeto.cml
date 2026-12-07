@@ -267,6 +267,16 @@ BoundedContext cartoes implements cartoes {
 				@LancamentoFatura calcular(BigDecimal base, Date inicio, Date fim, Date dataLancamento, @CicloFaturamento origem);
 			}
 
+			// O pagamento e a antecipação debitam a conta do cliente na F002 por esta interface, implementada na
+			// infraestrutura com a movimentação pública da conta (a mesma do empréstimo da F009).
+			Service ContaCorrenteCliente {
+				@ResultadoDebito debitar(String cliente, BigDecimal valor, String referencia, String descricao);
+			}
+
+			enum ResultadoDebito {
+				DEBITADO, SEM_CONTA, SALDO_INSUFICIENTE
+			}
+
 			Service FaturaServico {
 				int atualizarFaturas();
 				@Fatura buscarAberta(@CartaoCreditoIdentificador cartaoCredito);
