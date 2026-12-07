@@ -71,7 +71,8 @@ class CartaoCreditoContextoTest {
         var titular = "maria-f010";
         var conta = contas.incluir(new ContaBancaria(Optional.empty(), identificadorCliente,
                 DadosBancarios.cesbank("1", "901"), TipoConta.CACC, new Titular("Maria Teste", "52998224725"),
-                true, Dinheiro.reais("1800.00"), Dinheiro.reais("0.00"), LimitesTransferencia.maximos()));
+                true, Dinheiro.reais("1800.00"), Dinheiro.reais("0.00"), LimitesTransferencia.maximos(),
+                Optional.empty()));
         var contaId = conta.getIdentificador().orElseThrow();
         lancamentos.incluir(new LancamentoConta(Optional.empty(), contaId, NaturezaLancamento.CREDITO, TipoLancamento.PIX,
                 Dinheiro.reais("1000.00"), Instant.now().minus(10, ChronoUnit.DAYS), "f010", "Crédito de teste"));
