@@ -10,6 +10,7 @@ Validação exclusiva da Funcionalidade 7 do Integrante 6, no subdomínio `opera
 - Cenários Gherkin: `dominio-operacoesbancarias/src/test/resources/features/limites-conta.feature`.
 - Modelo e banco: `docs/operacoesbancarias/projeto.cml` e `docs/operacoesbancarias/projeto.dbml`.
 - Domínio: agregado de limites da conta, valores de limites, tetos por qualificação, carência, solicitações, confirmação por segundo fator e histórico.
+- Padrão Proxy: `SegundoFatorLimitesProxy` valida cliente, código e instante antes de delegar a verificação ao contrato `ISegundoFatorLimites`.
 - Persistência: repositório e entidade JPA em `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/limitesconta`.
 - REST: controlador em `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/operacoesbancarias/limitesconta`.
 - React: consulta e alteração em `ui-frontend/src/main/react/src/app/operacoesbancarias/limitesconta`.

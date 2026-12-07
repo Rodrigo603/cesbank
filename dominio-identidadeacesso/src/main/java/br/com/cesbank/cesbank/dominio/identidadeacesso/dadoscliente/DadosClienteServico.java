@@ -1,6 +1,7 @@
 package br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente;
 
 import br.com.cesbank.cesbank.dominio.Autorizacao;
+import br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente.spi.DadosClienteRepositorioProxy;
 import br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente.spi.IDadosClienteRepositorio;
 import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoServicoAbstrato;
 import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
@@ -12,7 +13,7 @@ public final class DadosClienteServico extends AgregadoServicoAbstrato<DadosClie
   private final IDadosClienteRepositorio repositorio;
   public DadosClienteServico(ISegurancaServico seguranca, IDadosClienteRepositorio repositorio) {
     super(seguranca, repositorio, "Dados do cliente existentes: %s", IDENTIFICADOR_INEXISTENTE_MODELO);
-    this.repositorio = Objects.requireNonNull(repositorio);
+    this.repositorio = new DadosClienteRepositorioProxy(Objects.requireNonNull(repositorio));
   }
   @Override public DadosClienteAutorizacoes criarAutorizacoes(Optional<DadosClienteIdentificador> id) {
     Objects.requireNonNull(id);

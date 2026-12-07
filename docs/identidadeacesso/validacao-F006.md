@@ -10,6 +10,7 @@ Validação exclusiva da Funcionalidade 6 do Integrante 6, no subdomínio `ident
 - Cenários Gherkin: `dominio-identidadeacesso/src/test/resources/features/dados-cliente.feature`.
 - Modelo: `docs/identidadeacesso/projeto.cml`.
 - Domínio: agregado de dados do cliente, credencial com resumo e sal individual, histórico de senhas, contato pendente e auditoria.
+- Padrão Proxy: `DadosClienteRepositorioProxy` valida o acesso ao repositório cadastral e delega as operações ao contrato `IDadosClienteRepositorio`.
 - Persistência: repositórios do agregado em `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/identidadeacesso/dadoscliente`.
 - REST: controlador de dados cadastrais em `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/identidadeacesso/dadoscliente`.
 - React: consulta e alteração de dados em `ui-frontend/src/main/react/src/app/identidadeacesso/dadoscliente`.

@@ -12,6 +12,7 @@ Implementação exclusiva de F001 do Integrante 6, no subdomínio `chavespix`. F
 - Domínio: validação/canonicalização CPF, CNPJ alfanumérico, e-mail, E.164 e UUID v4; estados pendente/ativo/excluído; auditoria, motivos, quotas PF/PJ e diário idempotente.
 - Persistência: repositórios D5/JPA, unicidade de chave vigente, histórico de auditoria, diário de requisições e bloqueios técnicos por conta e requestId.
 - Aplicação e REST: projeção paginada filtrada pelo titular autenticado e comandos específicos para cadastro, confirmação, reenvio, exclusão e consulta mascarada.
+- Padrão Proxy: `DictChavesPixProxy` protege e valida as chamadas ao DICT antes de delegá-las ao adaptador externo, sem alterar o contrato `IDictChavesPix`.
 - React: lista, histórico, cadastro, confirmação/reenvio de OTP e consulta de terceiro; rotas exportadas em `rotas-chaves-pix.ts`.
 
 ## Cobertura automatizada adicionada

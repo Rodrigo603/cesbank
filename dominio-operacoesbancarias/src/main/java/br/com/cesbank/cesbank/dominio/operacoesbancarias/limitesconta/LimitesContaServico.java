@@ -21,7 +21,7 @@ public final class LimitesContaServico extends AgregadoServicoAbstrato<
     super(seguranca, limites, "Limites da conta existentes: %s", IDENTIFICADOR_INEXISTENTE_MODELO);
     this.limites = Objects.requireNonNull(limites);
     this.tetos = Objects.requireNonNull(tetos);
-    this.segundoFator = Objects.requireNonNull(segundoFator);
+    this.segundoFator = Objects.requireNonNull(segundoFator).map(SegundoFatorLimitesProxy::new);
   }
 
   @Override

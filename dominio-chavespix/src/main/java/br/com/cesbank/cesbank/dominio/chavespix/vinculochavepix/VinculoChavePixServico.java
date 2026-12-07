@@ -43,7 +43,7 @@ public final class VinculoChavePixServico
     this.identidade = Objects.requireNonNull(identidade);
     this.contas = Objects.requireNonNull(contas);
     this.regularidade = Objects.requireNonNull(regularidade);
-    this.dict = Objects.requireNonNull(dict);
+    this.dict = Objects.requireNonNull(dict).map(DictChavesPixProxy::new);
     this.confirmacoes = Objects.requireNonNull(confirmacoes);
   }
 
