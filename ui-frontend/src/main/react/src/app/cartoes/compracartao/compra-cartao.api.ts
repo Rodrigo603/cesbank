@@ -117,7 +117,10 @@ export const compraCartaoApi = {
     }),
 };
 
-/** Depois de uma compra, o limite e a lista mudam. */
+/** Depois de uma compra ou antecipação, o limite, a lista e o saldo da conta (F002) mudam. */
 export function atualizarCompras() {
-  return clienteConsultas.invalidateQueries({ queryKey: ['F11'] });
+  return Promise.all([
+    clienteConsultas.invalidateQueries({ queryKey: ['F11'] }),
+    clienteConsultas.invalidateQueries({ queryKey: ['F002'] }),
+  ]);
 }

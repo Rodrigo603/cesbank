@@ -94,7 +94,10 @@ export const faturaApi = {
     }),
 };
 
-/** Pagar muda a fatura, o limite e as compras. */
+/** Pagar muda a fatura, o limite, as compras e o saldo da conta (F002). */
 export function atualizarFaturas() {
-  return clienteConsultas.invalidateQueries({ queryKey: ['F11'] });
+  return Promise.all([
+    clienteConsultas.invalidateQueries({ queryKey: ['F11'] }),
+    clienteConsultas.invalidateQueries({ queryKey: ['F002'] }),
+  ]);
 }

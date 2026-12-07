@@ -23,7 +23,7 @@ export function PagarFatura({ fatura }: { fatura: Fatura }) {
     onSuccess: async (paga) => {
       const ultimo = paga.pagamentos[paga.pagamentos.length - 1]!;
       definirAviso(
-        `Pagamento de ${formatarMoeda(ultimo.valor)} registrado. Ele é liquidado em ` +
+        `Pagamento de ${formatarMoeda(ultimo.valor)} debitado da sua conta. Ele é liquidado em ` +
           `${formatarData(ultimo.dataPrevistaLiquidacao)}, e só então o limite volta.`,
       );
       definirValor('');
@@ -64,7 +64,7 @@ export function PagarFatura({ fatura }: { fatura: Fatura }) {
           <strong>{formatarMoeda(fatura.valorAPagar)}</strong>
           {Number(fatura.valorEmProcessamento) > 0 &&
             `, além de ${formatarMoeda(fatura.valorEmProcessamento)} em processamento`}
-          . O que ficar sem pagar vai para a próxima fatura com juros do rotativo de 12% ao mês.
+          . O valor sai da sua conta no Cesbank na hora. O que ficar sem pagar vai para a próxima fatura com juros do rotativo de 12% ao mês.
         </p>
       ) : (
         <p>

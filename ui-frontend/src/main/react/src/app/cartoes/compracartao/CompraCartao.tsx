@@ -64,7 +64,7 @@ export function CompraCartao() {
     },
     onSuccess: async (_compra, { parcela }) => {
       definirAvisoCompras(
-        `Parcela ${parcela.numero}/${parcela.quantidade} antecipada: você pagou ` +
+        `Parcela ${parcela.numero}/${parcela.quantidade} antecipada: saíram da sua conta ` +
           `${formatarMoeda(parcela.principal)} e economizou ${formatarMoeda(parcela.encargos)} de juros. ` +
           'O limite já foi liberado.',
       );
