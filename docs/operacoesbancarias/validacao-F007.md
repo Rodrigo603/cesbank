@@ -60,6 +60,7 @@ Sem esses adaptadores, a aplicação deve informar a indisponibilidade da integr
 - `POST /backend/operacoesbancarias/limites-conta/{conta}/solicitar` recebe os quatro valores de limite.
 - `POST /backend/operacoesbancarias/limites-conta/{identificador}/confirmar` recebe o código do segundo fator.
 - `GET /backend/operacoesbancarias/limites-conta/{conta}/historico` consulta o histórico paginado com `indicePagina` e `tamanhoPagina`.
+- `ILimitesContaConsulta.consultar(conta, cliente)` é o contrato de leitura de domínio para consumidores bancários; ele devolve o agregado com os limites efetivos e valida a titularidade.
 
 O servidor resolve o cliente autenticado pela sessão e valida a titularidade da conta. O contrato de tetos, carência e segundo fator deve ser implementado pelos respectivos provedores; a ausência deles interrompe a operação sem aplicar alteração fictícia.
 

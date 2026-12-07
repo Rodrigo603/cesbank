@@ -10,7 +10,8 @@ import java.util.*;
 import org.apache.commons.lang3.Validate;
 
 public final class LimitesContaServico extends AgregadoServicoAbstrato<
-    LimitesContaIdentificador, LimitesConta, LimitesContaAutorizacoes> {
+    LimitesContaIdentificador, LimitesConta, LimitesContaAutorizacoes>
+    implements ILimitesContaConsulta {
   public static final String IDENTIFICADOR_INEXISTENTE_MODELO = "Limites da conta inexistentes: %s";
   private final ILimitesContaRepositorio limites;
   private final Optional<ITetosLimitesConsulta> tetos;
@@ -32,6 +33,7 @@ public final class LimitesContaServico extends AgregadoServicoAbstrato<
     return new LimitesContaAutorizacoes(permitido);
   }
 
+  @Override
   public LimitesConta consultar(ContaBancariaIdentificador conta, ClienteLimites cliente) {
     validarAutorizacao(Optional.empty(), LimitesContaAutorizacoes::getConsultar);
     var agregado = limites.buscarPorConta(Objects.requireNonNull(conta));
