@@ -166,9 +166,17 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 	 */
 	public PagamentoFatura pagar(FormaPagamento forma, Optional<BigDecimal> valorInformado, LocalDateTime momento,
 			String responsavel) {
+		Objects.requireNonNull(momento);
+		var pagamento = new PagamentoFatura(forma, calcularPagamento(forma, valorInformado), momento, responsavel,
+				Optional.empty());
+		pagamentos.add(pagamento);
+		return pagamento;
+	}
+
+	/** O valor que o pagamento teria, com todas as validações, sem registrá-lo (RN005). */
+	public BigDecimal calcularPagamento(FormaPagamento forma, Optional<BigDecimal> valorInformado) {
 		Objects.requireNonNull(forma);
 		Objects.requireNonNull(valorInformado);
-		Objects.requireNonNull(momento);
 		switch (getSituacao()) {
 		case ABERTA -> throw new IllegalStateException(FATURA_ABERTA);
 		case PAGA -> throw new IllegalStateException(FATURA_PAGA);
@@ -187,9 +195,7 @@ public final class Fatura implements IAgregado<FaturaIdentificador> {
 		Validate.isTrue(valor.compareTo(aPagar) <= 0, ACIMA_DO_DEVIDO_MODELO, formatarMoeda(aPagar));
 		var minimo = getMinimoAPagar();
 		Validate.isTrue(valor.compareTo(minimo) >= 0, ABAIXO_DO_MINIMO_MODELO, formatarMoeda(minimo));
-		var pagamento = new PagamentoFatura(forma, valor, momento, responsavel, Optional.empty());
-		pagamentos.add(pagamento);
-		return pagamento;
+		return valor;
 	}
 
 	/**

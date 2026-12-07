@@ -146,14 +146,19 @@ public final class CompraCartao implements IAgregado<CompraCartaoIdentificador> 
 	 * encargos que ainda não correram (RN010).
 	 */
 	public ParcelaCompra anteciparParcela(int numero, CicloFaturamento cicloAberto, LocalDate data) {
+		var antecipada = simularAntecipacao(numero, cicloAberto, data);
+		parcelas.set(numero - 1, antecipada);
+		return antecipada;
+	}
+
+	/** Como a parcela ficaria antecipada, com todas as validações, sem mudar a compra. */
+	public ParcelaCompra simularAntecipacao(int numero, CicloFaturamento cicloAberto, LocalDate data) {
 		Objects.requireNonNull(cicloAberto);
 		Objects.requireNonNull(data);
 		Validate.isTrue(numero >= 1 && numero <= parcelas.size(), "A compra não tem a parcela %s", numero);
 		var parcela = parcelas.get(numero - 1);
 		Validate.validState(!parcela.getCiclo().isAntesDe(cicloAberto), PARCELA_FATURADA_MODELO, numero);
-		var antecipada = parcela.antecipar(data);
-		parcelas.set(numero - 1, antecipada);
-		return antecipada;
+		return parcela.antecipar(data);
 	}
 
 	@Override

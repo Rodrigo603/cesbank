@@ -14,6 +14,7 @@ import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompr
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IContaCorrenteCliente;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.spi.ICompraCartaoRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.CicloFaturamento;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.Fatura;
@@ -40,15 +41,17 @@ public final class CompraCartaoServico
 	private final ICartaoCreditoRepositorio cartaoCreditoRepositorio;
 	private final IFaturaRepositorio faturaRepositorio;
 	private final IRelogio relogio;
+	private final IContaCorrenteCliente contaCorrente;
 
 	public CompraCartaoServico(ISegurancaServico segurancaServico, ICompraCartaoRepositorio repositorio,
 			ICartaoCreditoRepositorio cartaoCreditoRepositorio, IFaturaRepositorio faturaRepositorio,
-			IRelogio relogio) {
+			IRelogio relogio, IContaCorrenteCliente contaCorrente) {
 		super(segurancaServico, repositorio, IDENTIFICADOR_EXISTENTE_MODELO, IDENTIFICADOR_INEXISTENTE_MODELO);
 		this.repositorio = Objects.requireNonNull(repositorio);
 		this.cartaoCreditoRepositorio = Objects.requireNonNull(cartaoCreditoRepositorio);
 		this.faturaRepositorio = Objects.requireNonNull(faturaRepositorio);
 		this.relogio = Objects.requireNonNull(relogio);
+		this.contaCorrente = Objects.requireNonNull(contaCorrente);
 	}
 
 	/**
@@ -107,8 +110,8 @@ public final class CompraCartaoServico
 
 	/**
 	 * Antecipa uma parcela ainda não faturada: o cliente paga o principal, ganha de desconto os encargos e
-	 * o limite correspondente é liberado na hora (RN010). Quando a conta da F2 existir, o principal é
-	 * debitado dela neste momento.
+	 * o limite correspondente é liberado na hora (RN010). O principal sai da conta corrente neste momento;
+	 * sem saldo, nada muda.
 	 */
 	public ParcelaCompra anteciparParcela(CompraCartaoIdentificador identificador, int numero) {
 		Objects.requireNonNull(identificador);
@@ -116,7 +119,13 @@ public final class CompraCartaoServico
 		validarExistencia(identificador);
 		var compra = repositorio.buscarPorIdentificador(identificador);
 		var hoje = relogio.hoje();
-		var antecipada = compra.anteciparParcela(numero, calcularCicloAberto(compra.getCartaoCredito()), hoje);
+		var cicloAberto = calcularCicloAberto(compra.getCartaoCredito());
+		var simulada = compra.simularAntecipacao(numero, cicloAberto, hoje);
+		contaCorrente.exigirDebito(getSegurancaServico().getUsuario(), simulada.getPrincipal(),
+				"ANTECIPACAO-%s-%d".formatted(identificador, numero),
+				"Antecipação da parcela %d de %d de %s".formatted(numero, simulada.getQuantidade(),
+						compra.getEstabelecimento()));
+		var antecipada = compra.anteciparParcela(numero, cicloAberto, hoje);
 		repositorio.alterar(compra);
 		return antecipada;
 	}

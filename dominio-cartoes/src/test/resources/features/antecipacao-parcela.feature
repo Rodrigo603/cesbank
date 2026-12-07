@@ -24,6 +24,19 @@ Funcionalidade: Antecipar parcelas de compras no cartão (F011)
     Quando eu antecipo a parcela 2 da compra em "Eletro Loja"
     Então pago "199.97" pela parcela, com desconto de "8.08"
 
+  # RN010
+  Cenário: O principal da parcela antecipada sai da conta do cliente
+    Dado que a conta do cliente tem saldo de "500.00"
+    Quando eu antecipo a parcela 3 da compra em "Eletro Loja"
+    Então a conta do cliente foi debitada em "203.98" e ficou com "296.02"
+
+  # RN010
+  Cenário: Sem saldo na conta a parcela não é antecipada
+    Dado que a conta do cliente tem saldo de "100.00"
+    Quando eu antecipo a parcela 3 da compra em "Eletro Loja"
+    Então a operação é recusada com a mensagem "Saldo insuficiente na conta para debitar R$ 203,98"
+    E a parcela 3 da compra em "Eletro Loja" não foi antecipada
+
   # RN003, RN010
   Cenário: A antecipação libera o limite na hora
     Dado que o limite disponível do cartão é "18788.00"

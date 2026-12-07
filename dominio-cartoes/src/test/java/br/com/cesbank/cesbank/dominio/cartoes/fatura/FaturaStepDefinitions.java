@@ -30,6 +30,8 @@ import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito.LimitesPorCanal;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IContaCorrenteCliente;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IContaCorrenteCliente.ResultadoDebito;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartao;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoServico;
@@ -61,10 +63,23 @@ public final class FaturaStepDefinitions {
 	private final ICompraCartaoRepositorio compraCartaoRepositorio = mock(ICompraCartaoRepositorio.class);
 	private final ICartaoCreditoRepositorio cartaoCreditoRepositorio = mock(ICartaoCreditoRepositorio.class);
 	private final IRelogio relogio = mock(IRelogio.class);
+
+	/** A conta corrente do cliente na F002, simulada: debita enquanto houver saldo. */
+	private BigDecimal saldoConta = new BigDecimal("100000.00");
+	private final List<BigDecimal> debitos = new ArrayList<>();
+	private final IContaCorrenteCliente contaCorrente = (cliente, valor, referencia, descricao) -> {
+		if (valor.compareTo(saldoConta) > 0) {
+			return ResultadoDebito.SALDO_INSUFICIENTE;
+		}
+		saldoConta = saldoConta.subtract(valor);
+		debitos.add(valor);
+		return ResultadoDebito.DEBITADO;
+	};
+
 	private final FaturaServico servico = new FaturaServico(segurancaServico, repositorio, compraCartaoRepositorio,
-			cartaoCreditoRepositorio, relogio);
+			cartaoCreditoRepositorio, relogio, contaCorrente);
 	private final CompraCartaoServico compraCartaoServico = new CompraCartaoServico(segurancaServico,
-			compraCartaoRepositorio, cartaoCreditoRepositorio, repositorio, relogio);
+			compraCartaoRepositorio, cartaoCreditoRepositorio, repositorio, relogio, contaCorrente);
 
 	private RuntimeException excecao;
 	private String cicloPago = "";
@@ -244,6 +259,34 @@ public final class FaturaStepDefinitions {
 		} catch (RuntimeException e) {
 			excecao = e;
 		}
+	}
+
+	@Dado("que a conta do cliente tem saldo de {string}")
+	public void que_a_conta_do_cliente_tem_saldo(String saldo) {
+		saldoConta = new BigDecimal(saldo);
+	}
+
+	@Então("a conta do cliente foi debitada em {string} e ficou com {string}")
+	public void a_conta_do_cliente_foi_debitada(String valor, String saldo) {
+		assertEquals(List.of(new BigDecimal(valor)), debitos);
+		assertEquals(new BigDecimal(saldo), saldoConta);
+	}
+
+	@Então("a conta do cliente não foi debitada")
+	public void a_conta_do_cliente_nao_foi_debitada() {
+		assertEquals(List.of(), debitos);
+	}
+
+	@Então("a fatura {string} não tem pagamentos")
+	public void a_fatura_nao_tem_pagamentos(String ciclo) {
+		assertEquals(List.of(), fatura(ciclo).getPagamentos());
+	}
+
+	@Então("a parcela {int} da compra em {string} não foi antecipada")
+	public void a_parcela_nao_foi_antecipada(int numero, String estabelecimento) {
+		var compra = compras.stream().filter(c -> c.getEstabelecimento().equals(estabelecimento)).findFirst()
+				.orElseThrow();
+		assertTrue(!compra.getParcelas().get(numero - 1).isAntecipada());
 	}
 
 	@Então("o pagamento de {string} fica em processamento")

@@ -13,6 +13,7 @@ import br.com.cesbank.cesbank.dominio.Autorizacao;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IContaCorrenteCliente;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.spi.ICompraCartaoRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.spi.IFaturaRepositorio;
@@ -42,15 +43,17 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 	private final ICompraCartaoRepositorio compraCartaoRepositorio;
 	private final ICartaoCreditoRepositorio cartaoCreditoRepositorio;
 	private final IRelogio relogio;
+	private final IContaCorrenteCliente contaCorrente;
 
 	public FaturaServico(ISegurancaServico segurancaServico, IFaturaRepositorio repositorio,
 			ICompraCartaoRepositorio compraCartaoRepositorio, ICartaoCreditoRepositorio cartaoCreditoRepositorio,
-			IRelogio relogio) {
+			IRelogio relogio, IContaCorrenteCliente contaCorrente) {
 		super(segurancaServico, repositorio, IDENTIFICADOR_EXISTENTE_MODELO, IDENTIFICADOR_INEXISTENTE_MODELO);
 		this.repositorio = Objects.requireNonNull(repositorio);
 		this.compraCartaoRepositorio = Objects.requireNonNull(compraCartaoRepositorio);
 		this.cartaoCreditoRepositorio = Objects.requireNonNull(cartaoCreditoRepositorio);
 		this.relogio = Objects.requireNonNull(relogio);
+		this.contaCorrente = Objects.requireNonNull(contaCorrente);
 	}
 
 	/** Faturas só nascem e mudam pelas regras do ciclo: o cliente consulta e paga as dos seus cartões. */
@@ -253,8 +256,9 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 	}
 
 	/**
-	 * Registra o pagamento da fatura pelo cliente, na forma escolhida. Ele fica em processamento até a
-	 * liquidação, no dia seguinte (RN005 e RN008).
+	 * Registra o pagamento da fatura pelo cliente, na forma escolhida. O valor sai da conta corrente na hora
+	 * e o pagamento fica em processamento até a liquidação, no dia seguinte, quando libera o limite (RN005 e
+	 * RN008). Sem saldo na conta, nada muda.
 	 */
 	public Fatura pagar(FaturaIdentificador identificador, FormaPagamento forma, Optional<BigDecimal> valor) {
 		Objects.requireNonNull(identificador);
@@ -263,7 +267,12 @@ public final class FaturaServico extends AgregadoServicoAbstrato<FaturaIdentific
 		validarAutorizacao(Optional.of(identificador), FaturaAutorizacoes::getPagar);
 		validarExistencia(identificador);
 		var fatura = repositorio.buscarPorIdentificador(identificador);
-		fatura.pagar(forma, valor, relogio.agora(), getSegurancaServico().getUsuario());
+		var cliente = getSegurancaServico().getUsuario();
+		var aPagar = fatura.calcularPagamento(forma, valor);
+		contaCorrente.exigirDebito(cliente, aPagar,
+				"FATURA-%s-%d".formatted(identificador, fatura.getPagamentos().size() + 1),
+				"Pagamento da fatura %s do cartão".formatted(fatura.getCiclo().getDescricao()));
+		fatura.pagar(forma, Optional.of(aPagar), relogio.agora(), cliente);
 		repositorio.alterar(fatura);
 		return fatura;
 	}

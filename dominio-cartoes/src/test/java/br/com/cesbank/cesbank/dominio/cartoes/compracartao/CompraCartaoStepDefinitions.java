@@ -24,6 +24,7 @@ import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito.LimitesPorCanal;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IContaCorrenteCliente;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.spi.ICompraCartaoRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.spi.IFaturaRepositorio;
 import br.com.cesbank.cesbank.dominio.spi.IRelogio;
@@ -48,7 +49,8 @@ public final class CompraCartaoStepDefinitions {
 	private final IFaturaRepositorio faturaRepositorio = mock(IFaturaRepositorio.class);
 	private final IRelogio relogio = mock(IRelogio.class);
 	private final CompraCartaoServico servico = new CompraCartaoServico(segurancaServico, repositorio,
-			cartaoCreditoRepositorio, faturaRepositorio, relogio);
+			cartaoCreditoRepositorio, faturaRepositorio, relogio,
+			(cliente, valor, referencia, descricao) -> IContaCorrenteCliente.ResultadoDebito.DEBITADO);
 
 	private List<OpcaoParcelamento> opcoes = List.of();
 	private CompraCartao compra;

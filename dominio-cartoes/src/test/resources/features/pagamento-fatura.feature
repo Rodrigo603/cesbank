@@ -21,6 +21,26 @@ Funcionalidade: Pagar a fatura do cartão de crédito (F011)
     E a fatura "2026-11" está "FECHADA"
     E o limite disponível do cartão é "19250.00"
 
+  # RN008
+  Cenário: O valor pago sai da conta do cliente na hora
+    Dado que a conta do cliente tem saldo de "1000.00"
+    Quando eu pago a fatura "2026-11" pela forma "TOTAL"
+    Então a conta do cliente foi debitada em "350.00" e ficou com "650.00"
+    E o pagamento de "350.00" fica em processamento
+
+  # RN008
+  Cenário: Sem saldo na conta o pagamento é recusado e nada muda
+    Dado que a conta do cliente tem saldo de "100.00"
+    Quando eu pago a fatura "2026-11" pela forma "TOTAL"
+    Então a operação é recusada com a mensagem "Saldo insuficiente na conta para debitar R$ 350,00"
+    E a conta do cliente não foi debitada
+    E a fatura "2026-11" não tem pagamentos
+
+  # RN005
+  Cenário: Um pagamento recusado pelas regras da fatura não debita a conta
+    Quando eu pago a fatura "2026-11" pela forma "PARCIAL" com o valor "50.00"
+    Então a conta do cliente não foi debitada
+
   # RN005, RN008, RN011
   Cenário: Depois da liquidação a fatura fica paga e o limite é recomposto
     Dado que paguei a fatura "2026-11" pela forma "TOTAL"
