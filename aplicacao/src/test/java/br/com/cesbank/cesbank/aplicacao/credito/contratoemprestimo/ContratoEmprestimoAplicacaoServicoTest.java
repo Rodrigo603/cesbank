@@ -17,6 +17,51 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 public class ContratoEmprestimoAplicacaoServicoTest {
+  @Test
+  void canceladoNaoSolicitaCreditoNemReconsultaElegibilidade() {
+    var base = CobrancaParcelasServicoTest.contrato();
+    var c =
+        ContratoEmprestimo.reconstituir(
+            base.getIdentificador(),
+            "1",
+            "1",
+            Optional.empty(),
+            base.getCondicoes(),
+            base.getParcelas(),
+            base.getHistorico().stream()
+                .filter(h -> h.situacao() != SituacaoContrato.ATIVO)
+                .toList(),
+            SituacaoContrato.APROVADO,
+            base.getMulta(),
+            base.getMoraMensal(),
+            Set.of(),
+            BigDecimal.ZERO,
+            base.getDataUltimaAmortizacao());
+    c.cancelar("Desisti", base.getHistorico().getLast().instante());
+    var rp = mock(IPropostaCreditoRepositorio.class);
+    var rc = mock(IContratoEmprestimoRepositorio.class);
+    var op = mock(IOperacoesContaIntegracao.class);
+    var d = mock(IDadosAnaliseCredito.class);
+    var identidade = mock(IClienteCreditoConsulta.class);
+    when(identidade.clienteAutenticado()).thenReturn("1");
+    var proposta = mock(PropostaCredito.class);
+    when(proposta.getCliente()).thenReturn("1");
+    when(rp.buscarPorIdentificador(any())).thenReturn(proposta);
+    when(rc.existePorProposta("1")).thenReturn(true);
+    when(rc.buscarPorProposta("1")).thenReturn(c);
+    var s = new ContratoEmprestimoAplicacaoServico(rp, rc, op, identidade, d);
+    assertThrows(
+        IllegalStateException.class,
+        () ->
+            s.contratar(
+                new PropostaCreditoIdentificador("1"),
+                "conta1",
+                new BigDecimal("1000.00"),
+                Instant.now()));
+    verifyNoInteractions(op, d);
+    verify(rc, never()).incluir(any());
+  }
+
   @ParameterizedTest
   @EnumSource(ModalidadeQuitacao.class)
   void quitacaoConfirmadaPreservaOrdemReferenciaEIdempotencia(ModalidadeQuitacao modalidade) {
@@ -96,8 +141,9 @@ public class ContratoEmprestimoAplicacaoServicoTest {
     verify(rc, never()).alterar(any());
   }
 
-  @Test
-  void contrataEmContaConjuntaPropriaSemDuplicarLiberacao() {
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  void contrataEmContaConjuntaPropriaSemDuplicarLiberacao(boolean contratoPreparado) {
     var rp = mock(IPropostaCreditoRepositorio.class);
     var rc = mock(IContratoEmprestimoRepositorio.class);
     var op = mock(IOperacoesContaIntegracao.class);
@@ -166,11 +212,33 @@ public class ContratoEmprestimoAplicacaoServicoTest {
                   c.getDataUltimaAmortizacao());
             });
     var servico = new ContratoEmprestimoAplicacaoServico(rp, rc, op, identidade, dados());
+    if (contratoPreparado) {
+      var pendente = ContratoEmprestimo.emAnalise("1", "1", p.getCondicoes(), politica, instante);
+      pendente =
+          ContratoEmprestimo.reconstituir(
+              Optional.of(new ContratoEmprestimoIdentificador("1")),
+              pendente.getCliente(),
+              pendente.getProposta(),
+              pendente.getContaVinculada(),
+              pendente.getCondicoes(),
+              pendente.getParcelas(),
+              pendente.getHistorico(),
+              pendente.getSituacao(),
+              pendente.getMulta(),
+              pendente.getMoraMensal(),
+              pendente.getComandosProcessados(),
+              pendente.getAmortizadoAntecipadamente(),
+              pendente.getDataUltimaAmortizacao());
+      pendente.decidirAnalise(p.getCondicoes(), p.getDecisao().orElseThrow());
+      when(rc.existePorProposta("1")).thenReturn(true);
+      when(rc.buscarPorProposta("1")).thenReturn(pendente);
+    }
     var contratado = servico.contratar(id, "conta1", new BigDecimal("1000.00"), instante);
     assertEquals(
         br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.SituacaoContrato.ATIVO,
         contratado.getSituacao());
     assertEquals("CONTRATADA", p.getSituacao());
+    if (contratoPreparado) verify(rc, never()).incluir(any());
     when(rc.existePorProposta("1")).thenReturn(true);
     when(rc.buscarPorProposta("1")).thenReturn(contratado);
     assertSame(contratado, servico.contratar(id, "conta1", new BigDecimal("1000.00"), instante));

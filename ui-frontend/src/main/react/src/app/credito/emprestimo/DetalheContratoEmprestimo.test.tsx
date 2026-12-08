@@ -5,6 +5,31 @@ import { clienteConsultas } from '../../../d5';
 import { DetalheContratoEmprestimo } from './DetalheContratoEmprestimo';
 import { consultaContrato } from './emprestimo.api';
 describe('F9 — contrato', () => {
+  it('exibe conta ainda não vinculada e cancelamento antes da liberação', () => {
+    clienteConsultas.setQueryData(consultaContrato('1').queryKey, {
+      identificador: '1',
+      situacao: 'APROVADO',
+      valor: '1000.00',
+      saldoPrincipal: '0.00',
+      parcelas: [],
+      historico: [],
+    });
+    render(
+      <QueryClientProvider client={clienteConsultas}>
+        <MemoryRouter initialEntries={['/contratos/1']}>
+          <Routes>
+            <Route path="/contratos/:identificador" element={<DetalheContratoEmprestimo />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Ainda não vinculada')).toBeInTheDocument();
+    expect(screen.getByText('O crédito ainda não foi liberado.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelar contrato' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Quitar antecipadamente' }),
+    ).not.toBeInTheDocument();
+  });
   afterEach(() => clienteConsultas.clear());
   it('mostra atraso e cronograma sem controles bancários de demonstração', () => {
     clienteConsultas.setQueryData(consultaContrato('1').queryKey, {

@@ -28,13 +28,13 @@ const proposta: Proposta = {
   expiraEm: '2099-01-01T00:00:00Z',
   parcelas: [],
 };
-function exibir(situacao = 'APROVADA') {
+function exibir(situacao = 'APROVADA', extras: Partial<Proposta> = {}) {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   render(
     <QueryClientProvider client={cliente}>
       <MemoryRouter>
         <ResultadoAnaliseCredito
-          proposta={{ ...proposta, situacao }}
+          proposta={{ ...proposta, situacao, ...extras }}
           aoAtualizar={vi.fn()}
           aoNova={vi.fn()}
         />
@@ -73,6 +73,22 @@ function contas() {
   };
 }
 describe('F9 — integração da conta de liberação', () => {
+  it('permite acompanhar e cancelar o contrato aprovado antes da liberação', async () => {
+    chamarApi.mockResolvedValue(contas());
+    exibir('APROVADA', { contratoAssociado: '7', situacaoContrato: 'APROVADO' });
+    expect(
+      screen.getByRole('link', { name: 'Ver contrato e opções de cancelamento' }),
+    ).toHaveAttribute('href', '/credito/contrato-emprestimo/7/visualizacao');
+  });
+  it('não oferece crédito depois que o contrato foi cancelado', () => {
+    exibir('APROVADA', { contratoAssociado: '7', situacaoContrato: 'CANCELADO' });
+    expect(screen.queryByRole('button', { name: 'Confirmar contratação' })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Este contrato foi cancelado. Faça uma nova simulação para solicitar crédito.',
+      ),
+    ).toBeInTheDocument();
+  });
   beforeEach(() => {
     chamarApi.mockReset();
   });

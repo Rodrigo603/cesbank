@@ -9,6 +9,32 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class ContratoEmprestimoControladorTest {
+  @org.junit.jupiter.api.Test
+  void recursoNaoInventaContaAntesDaLiberacaoEPreservaContaAtiva() {
+    var pendente =
+        new br.com.cesbank.cesbank.aplicacao.credito.contratoemprestimo.ContratoEmprestimoProjecao(
+            "1",
+            "APROVADO",
+            java.util.Optional.empty(),
+            "1000.00",
+            "0.00",
+            java.util.List.of(),
+            java.util.List.of());
+    org.junit.jupiter.api.Assertions.assertFalse(
+        ContratoEmprestimoRecurso.de(pendente).containsKey("conta"));
+    var ativo =
+        new br.com.cesbank.cesbank.aplicacao.credito.contratoemprestimo.ContratoEmprestimoProjecao(
+            "1",
+            "ATIVO",
+            java.util.Optional.of("42"),
+            "1000.00",
+            "1000.00",
+            java.util.List.of(),
+            java.util.List.of());
+    org.junit.jupiter.api.Assertions.assertEquals(
+        "42", ContratoEmprestimoRecurso.de(ativo).get("conta"));
+  }
+
   @SuppressWarnings("unchecked")
   private static <T> ObjectProvider<T> provedor(T instancia) {
     ObjectProvider<T> provedor = mock(ObjectProvider.class);

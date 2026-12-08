@@ -63,10 +63,7 @@ class PropostaCreditoControladorTest {
                 br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.spi
                     .IContratoEmprestimoRepositorio.class),
             provedor(parametros),
-            provedor(
-                mock(
-                    br.com.cesbank.cesbank.dominio.credito.propostacredito.spi.IDadosAnaliseCredito
-                        .class)),
+            vazio(),
             provedor(identidade));
     var mvc =
         MockMvcBuilders.standaloneSetup(c)

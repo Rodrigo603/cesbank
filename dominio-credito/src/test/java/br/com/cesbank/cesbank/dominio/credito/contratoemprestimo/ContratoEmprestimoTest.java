@@ -10,6 +10,56 @@ import org.junit.jupiter.api.Test;
 
 public class ContratoEmprestimoTest {
   @Test
+  void analiseSemContaPermiteCancelarAntesDaLiberacao() {
+    var p = PropostaCreditoTest.proposta(new BigDecimal("1000.00"), 12);
+    var c =
+        ContratoEmprestimo.emAnalise(
+            "1", "1", p.getCondicoes(), p.getPolitica(), PropostaCreditoTest.AGORA);
+    assertEquals(SituacaoContrato.EM_ANALISE, c.getSituacao());
+    assertTrue(c.getContaVinculada().isEmpty());
+    assertEquals(0, c.saldoPrincipal().signum());
+    assertThrows(IllegalStateException.class, () -> c.ativar("credito", PropostaCreditoTest.AGORA));
+    c.decidirAnalise(
+        p.getCondicoes(),
+        new DecisaoCredito("APROVADO", "Renda suficiente", PropostaCreditoTest.AGORA));
+    c.cancelar("Desisti", PropostaCreditoTest.AGORA);
+    assertEquals(SituacaoContrato.CANCELADO, c.getSituacao());
+    assertThrows(IllegalStateException.class, () -> c.vincularConta("conta1"));
+    assertThrows(IllegalStateException.class, () -> c.ativar("credito", PropostaCreditoTest.AGORA));
+  }
+
+  @Test
+  void recusaERegistradaNoContratoSemForjarCredito() {
+    var p = PropostaCreditoTest.proposta(new BigDecimal("1000.00"), 12);
+    var c =
+        ContratoEmprestimo.emAnalise(
+            "1", "1", p.getCondicoes(), p.getPolitica(), PropostaCreditoTest.AGORA);
+    c.decidirAnalise(
+        p.getCondicoes(),
+        new DecisaoCredito("RECUSADO", "Restrição cadastral", PropostaCreditoTest.AGORA));
+    assertEquals(SituacaoContrato.RECUSADO, c.getSituacao());
+    assertEquals("Restrição cadastral", c.getHistorico().getLast().motivo());
+    assertEquals(2, c.getHistorico().size());
+    assertThrows(IllegalStateException.class, () -> c.vincularConta("conta1"));
+  }
+
+  @Test
+  void aprovadaVinculaContaAntesDeAtivar() {
+    var p = PropostaCreditoTest.proposta(new BigDecimal("1000.00"), 12);
+    var c =
+        ContratoEmprestimo.emAnalise(
+            "1", "1", p.getCondicoes(), p.getPolitica(), PropostaCreditoTest.AGORA);
+    c.decidirAnalise(
+        p.getCondicoes(),
+        new DecisaoCredito("APROVADO", "Renda suficiente", PropostaCreditoTest.AGORA));
+    assertThrows(IllegalStateException.class, () -> c.ativar("credito", PropostaCreditoTest.AGORA));
+    c.vincularConta("conta1");
+    c.ativar("credito", PropostaCreditoTest.AGORA);
+    assertEquals("conta1", c.getConta());
+    assertEquals(new BigDecimal("1000.00"), c.saldoPrincipal());
+  }
+
+  @Test
   void mesmaIdentidadeDeComandoIndependeDeMaiusculas() {
     var c = contrato();
     var q =

@@ -74,6 +74,14 @@ class PropostaCreditoAplicacaoServicoTest {
                     SituacaoParcela.PENDENTE,
                     Optional.empty())));
     when(contratos.ativosDoCliente("1")).thenReturn(List.of(ativo));
+    when(contratos.incluir(any()))
+        .thenAnswer(
+            inv -> {
+              ContratoEmprestimo contrato = inv.getArgument(0);
+              assertEquals(SituacaoContrato.EM_ANALISE, contrato.getSituacao());
+              assertTrue(contrato.getContaVinculada().isEmpty());
+              return contrato;
+            });
     var servico =
         new PropostaCreditoAplicacaoServico(propostas, contratos, parametros, dados, identidade);
     assertEquals(
@@ -82,5 +90,14 @@ class PropostaCreditoAplicacaoServicoTest {
     verify(propostas).bloquearCliente("1");
     verify(dados).consultar("1");
     verify(propostas).alterar(p);
+    verify(contratos)
+        .alterar(
+            argThat(
+                c ->
+                    c.getSituacao() == SituacaoContrato.RECUSADO
+                        && c.getHistorico()
+                            .getLast()
+                            .motivo()
+                            .equals(p.getDecisao().orElseThrow().motivo())));
   }
 }

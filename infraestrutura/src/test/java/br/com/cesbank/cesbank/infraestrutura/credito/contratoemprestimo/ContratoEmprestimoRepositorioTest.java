@@ -56,6 +56,36 @@ class ContratoEmprestimoRepositorioTest {
             p.getCondicoes(),
             p.getPolitica(),
             instante);
+    var emAnalise =
+        ContratoEmprestimo.emAnalise(
+            "1",
+            p.getIdentificador().orElseThrow().toString(),
+            p.getCondicoes(),
+            p.getPolitica(),
+            instante);
+    var repositorioAnalise = new ContratoEmprestimoRepositorio(jpa, propostas);
+    var salvoEmAnalise = repositorioAnalise.incluir(emAnalise);
+    em.flush();
+    em.clear();
+    var lidoEmAnalise =
+        repositorioAnalise.buscarPorIdentificador(salvoEmAnalise.getIdentificador().orElseThrow());
+    assertTrue(lidoEmAnalise.getContaVinculada().isEmpty());
+    assertEquals(SituacaoContrato.EM_ANALISE, lidoEmAnalise.getSituacao());
+    lidoEmAnalise.decidirAnalise(
+        p.getCondicoes(),
+        new br.com.cesbank.cesbank.dominio.credito.propostacredito.DecisaoCredito(
+            "RECUSADO", "Restrição", instante));
+    repositorioAnalise.alterar(lidoEmAnalise);
+    em.flush();
+    em.clear();
+    assertEquals(
+        SituacaoContrato.RECUSADO,
+        repositorioAnalise
+            .buscarPorIdentificador(salvoEmAnalise.getIdentificador().orElseThrow())
+            .getSituacao());
+    jpa.deleteById(Long.valueOf(salvoEmAnalise.getIdentificador().orElseThrow().toString()));
+    em.flush();
+    em.clear();
     contrato.ativar("credito", instante);
     var q =
         contrato.simularQuitacao(

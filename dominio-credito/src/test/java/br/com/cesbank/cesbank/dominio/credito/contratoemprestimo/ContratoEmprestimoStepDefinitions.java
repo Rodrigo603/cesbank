@@ -9,6 +9,45 @@ import java.time.*;
 import java.util.*;
 
 public class ContratoEmprestimoStepDefinitions {
+  @Dado("um contrato em análise sem conta vinculada")
+  public void contratoEmAnalise() {
+    var p = PropostaCreditoTest.proposta(new BigDecimal("1000.00"), 12);
+    contrato =
+        ContratoEmprestimo.emAnalise(
+            "1", "1", p.getCondicoes(), p.getPolitica(), PropostaCreditoTest.AGORA);
+    assertTrue(contrato.getContaVinculada().isEmpty());
+  }
+
+  @Quando("o crédito é aprovado e eu cancelo antes da liberação")
+  public void aprovarECancelar() {
+    contrato.decidirAnalise(
+        contrato.getCondicoes(),
+        new DecisaoCredito("APROVADO", "Renda suficiente", PropostaCreditoTest.AGORA));
+    contrato.cancelar("Desisti", PropostaCreditoTest.AGORA);
+  }
+
+  @Entao("o contrato está cancelado sem conta e não pode ser ativado")
+  public void canceladoSemCredito() {
+    assertEquals(SituacaoContrato.CANCELADO, contrato.getSituacao());
+    assertThrows(
+        IllegalStateException.class, () -> contrato.ativar("credito", PropostaCreditoTest.AGORA));
+  }
+
+  @Quando("a análise recusa por restrição cadastral")
+  public void recusar() {
+    contrato.decidirAnalise(
+        contrato.getCondicoes(),
+        new DecisaoCredito("RECUSADO", "Restrição cadastral", PropostaCreditoTest.AGORA));
+  }
+
+  @Entao("o histórico registra análise e recusa com motivo e sem liberação")
+  public void recusaAuditavel() {
+    assertEquals(SituacaoContrato.RECUSADO, contrato.getSituacao());
+    assertEquals(SituacaoContrato.EM_ANALISE, contrato.getHistorico().getFirst().situacao());
+    assertEquals("Restrição cadastral", contrato.getHistorico().getLast().motivo());
+    assertTrue(contrato.getContaVinculada().isEmpty());
+  }
+
   private ContratoEmprestimo contrato;
   private RuntimeException erro;
   private QuitacaoAntecipada quitacao;
