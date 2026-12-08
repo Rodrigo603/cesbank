@@ -53,21 +53,15 @@ public final class ContratoEmprestimoRecurso {
   }
 
   public static Map<String, Object> de(ContratoEmprestimoProjecao c) {
-    return Map.of(
-        "identificador",
-        c.identificador(),
-        "situacao",
-        c.situacao(),
-        "conta",
-        c.conta(),
-        "valor",
-        c.valor(),
-        "saldoPrincipal",
-        c.saldoPrincipal(),
-        "parcelas",
-        c.parcelas().stream().map(Parcela::de).toList(),
-        "historico",
-        c.historico());
+    var resposta = new LinkedHashMap<String, Object>();
+    resposta.put("identificador", c.identificador());
+    resposta.put("situacao", c.situacao());
+    c.conta().ifPresent(conta -> resposta.put("conta", conta));
+    resposta.put("valor", c.valor());
+    resposta.put("saldoPrincipal", c.saldoPrincipal());
+    resposta.put("parcelas", c.parcelas().stream().map(Parcela::de).toList());
+    resposta.put("historico", c.historico());
+    return resposta;
   }
 
   public static Map<String, Object> de(QuitacaoAntecipada q) {

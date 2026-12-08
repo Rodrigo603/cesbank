@@ -1,0 +1,9 @@
+{
+  "versao":"academica-2026.12.1",
+  "valorMinimo":"100.00", "valorMaximo":"50000.00",
+  "mesesMinimos":3, "mesesMaximos":48,
+  "jurosMensais":"0.01", "comprometimentoMaximo":"0.30",
+  "validadeMinutos":30, "carenciaDias":30,
+  "tarifa":"0.00", "aliquotaFixa":"0.0038", "aliquotaDiaria":"0.000082",
+  "tetoDiasTributo":365, "multa":"0.02", "moraMensal":"0.01", "mesesHistorico":3
+}

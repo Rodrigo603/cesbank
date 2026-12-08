@@ -9,6 +9,18 @@ import java.util.*;
 public final class PropostaCreditoRecurso {
   private PropostaCreditoRecurso() {}
 
+  public static Map<String, Object> de(
+      PropostaCreditoProjecao proposta, Optional<ContratoEmprestimo> contrato) {
+    var recurso = new LinkedHashMap<String, Object>(de(proposta));
+    Objects.requireNonNull(contrato)
+        .ifPresent(
+            c -> {
+              recurso.put("contratoAssociado", c.getIdentificador().orElseThrow().toString());
+              recurso.put("situacaoContrato", c.getSituacao().name());
+            });
+    return recurso;
+  }
+
   public static Map<String, Object> politica(
       br.com.cesbank.cesbank.dominio.credito.propostacredito.PoliticaCredito p) {
     return Map.ofEntries(

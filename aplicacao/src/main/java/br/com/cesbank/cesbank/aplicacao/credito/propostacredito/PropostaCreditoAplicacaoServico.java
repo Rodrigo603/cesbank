@@ -35,6 +35,20 @@ public final class PropostaCreditoAplicacaoServico {
 
   public PropostaCredito simular(
       BigDecimal valor, int meses, LocalDate primeiro, Instant instante) {
+    return simular(propostas, parametros, identidade, valor, meses, primeiro, instante);
+  }
+
+  public static PropostaCredito simular(
+      IPropostaCreditoRepositorio propostas,
+      IParametrosCredito parametros,
+      IClienteCreditoConsulta identidade,
+      BigDecimal valor,
+      int meses,
+      LocalDate primeiro,
+      Instant instante) {
+    Objects.requireNonNull(propostas);
+    Objects.requireNonNull(parametros);
+    Objects.requireNonNull(identidade);
     Objects.requireNonNull(instante);
     var cliente = identidade.clienteAutenticado();
     var politica = parametros.vigente(cliente);
@@ -54,6 +68,13 @@ public final class PropostaCreditoAplicacaoServico {
   }
 
   public PropostaCredito buscar(PropostaCreditoIdentificador id) {
+    return buscarPropria(propostas, identidade, id);
+  }
+
+  public static PropostaCredito buscarPropria(
+      IPropostaCreditoRepositorio propostas,
+      IClienteCreditoConsulta identidade,
+      PropostaCreditoIdentificador id) {
     var p = propostas.buscarPorIdentificador(Objects.requireNonNull(id));
     if (!p.getCliente().equals(identidade.clienteAutenticado()))
       throw new SecurityException("Proposta de outro cliente");
@@ -65,12 +86,18 @@ public final class PropostaCreditoAplicacaoServico {
     propostas.bloquearCliente(p.getCliente());
     p = buscar(id);
     var d = dados.consultar(p.getCliente());
+    var contrato =
+        contratos.incluir(
+            ContratoEmprestimo.emAnalise(
+                p.getCliente(), id.toString(), p.getCondicoes(), p.getPolitica(), instante));
     p.analisar(
         d.rendaMensal(),
         ContratoEmprestimo.comprometimentoMensal(contratos.ativosDoCliente(p.getCliente())),
         d.mediaMovimentacao(),
         !d.restricoes().isEmpty(),
         instante);
+    contrato.decidirAnalise(p.getCondicoes(), p.getDecisao().orElseThrow());
+    contratos.alterar(contrato);
     propostas.alterar(p);
     return p;
   }

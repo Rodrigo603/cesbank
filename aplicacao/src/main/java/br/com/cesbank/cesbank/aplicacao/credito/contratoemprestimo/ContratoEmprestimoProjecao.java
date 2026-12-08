@@ -7,7 +7,7 @@ import java.util.*;
 public record ContratoEmprestimoProjecao(
     String identificador,
     String situacao,
-    String conta,
+    Optional<String> conta,
     String valor,
     String saldoPrincipal,
     List<ParcelaEmprestimo> parcelas,
@@ -16,13 +16,13 @@ public record ContratoEmprestimoProjecao(
   public ContratoEmprestimoProjecao(
       Long identificador,
       String situacao,
-      String conta,
+      @org.jspecify.annotations.Nullable String conta,
       java.math.BigDecimal valor,
       java.math.BigDecimal saldoPrincipal) {
     this(
         identificador.toString(),
         situacao,
-        conta,
+        Optional.ofNullable(conta),
         valor.toPlainString(),
         saldoPrincipal.toPlainString(),
         List.of(),
@@ -33,7 +33,7 @@ public record ContratoEmprestimoProjecao(
     return new ContratoEmprestimoProjecao(
         c.getIdentificador().orElseThrow().toString(),
         c.getSituacao().name(),
-        c.getConta(),
+        c.getContaVinculada(),
         c.getCondicoes().valor().toPlainString(),
         c.saldoPrincipal().toPlainString(),
         c.getParcelas(),

@@ -69,12 +69,23 @@ public final class ContratoEmprestimoAplicacaoServico {
     if (!p.getCliente().equals(cliente)) throw new SecurityException("Proposta de outro cliente");
     propostas.bloquearCliente(cliente);
     p = propostas.buscarPorIdentificador(id);
+    Optional<ContratoEmprestimo> contratoAprovado = Optional.empty();
     if (contratos.existePorProposta(id.toString())) {
       var c = contratos.buscarPorProposta(id.toString());
-      Validate.isTrue(
-          c.getConta().equals(conta) && c.getCondicoes().valor().compareTo(valorAceito) == 0,
-          "Contratação repetida com dados diferentes");
-      return c;
+      Validate.validState(
+          c.getSituacao() != SituacaoContrato.CANCELADO
+              && c.getSituacao() != SituacaoContrato.RECUSADO,
+          "Contrato cancelado ou recusado não permite liberação");
+      if (Set.of(SituacaoContrato.ATIVO, SituacaoContrato.EM_ATRASO, SituacaoContrato.LIQUIDADO)
+          .contains(c.getSituacao())) {
+        Validate.isTrue(
+            c.getConta().equals(conta) && c.getCondicoes().valor().compareTo(valorAceito) == 0,
+            "Contratação repetida com dados diferentes");
+        return c;
+      }
+      Validate.validState(
+          c.getSituacao() == SituacaoContrato.APROVADO, "Contrato ainda não aprovado");
+      contratoAprovado = Optional.of(c);
     }
     p.validarContratacao(instante);
     var analise = dados.consultar(cliente);
@@ -97,9 +108,12 @@ public final class ContratoEmprestimoAplicacaoServico {
     Validate.isTrue(
         destino.identificador().equals(conta), "Conta retornada é diferente da solicitada");
     var c =
-        contratos.incluir(
-            ContratoEmprestimo.novo(
-                cliente, id.toString(), conta, p.getCondicoes(), p.getPolitica(), instante));
+        contratoAprovado.isPresent()
+            ? contratoAprovado.orElseThrow()
+            : contratos.incluir(
+                ContratoEmprestimo.novo(
+                    cliente, id.toString(), conta, p.getCondicoes(), p.getPolitica(), instante));
+    c.vincularConta(conta);
     var liquido = p.getCondicoes().valorLiquido();
     var resultado = operacoes.creditar(conta, liquido, "emprestimo:" + id);
     Validate.validState(

@@ -6,7 +6,6 @@ import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.spi.*;
 import br.com.cesbank.cesbank.dominio.credito.propostacredito.*;
 import br.com.cesbank.cesbank.dominio.credito.propostacredito.spi.*;
 import dev.sauloaraujo.d5.framework.ui.Backend;
-import java.math.*;
 import java.time.*;
 import java.util.*;
 import org.springframework.beans.factory.ObjectProvider;
@@ -40,13 +39,13 @@ public class PropostaCreditoControlador {
     return valor;
   }
 
-  private PropostaCreditoAplicacaoServico servico() {
-    return new PropostaCreditoAplicacaoServico(
-        propostas,
-        contratos,
-        exigir(parametros, "política de crédito"),
-        exigir(dados, "dados da análise de crédito"),
-        exigir(identidade, "associação usuário/cliente"));
+  private Map<String, Object> recurso(PropostaCredito proposta) {
+    var id = proposta.getIdentificador().orElseThrow().toString();
+    return PropostaCreditoRecurso.de(
+        PropostaCreditoProjecao.de(proposta),
+        contratos.existePorProposta(id)
+            ? Optional.of(contratos.buscarPorProposta(id))
+            : Optional.empty());
   }
 
   @GetMapping("inclusao")
@@ -58,20 +57,33 @@ public class PropostaCreditoControlador {
 
   @PostMapping("simular")
   public Map<String, Object> simular(@RequestBody PropostaCreditoRecurso.Simulacao envio) {
-    return PropostaCreditoRecurso.de(
-        PropostaCreditoProjecao.de(
-            servico()
-                .simular(envio.valor(), envio.meses(), envio.primeiroVencimento(), Instant.now())));
+    return recurso(
+        PropostaCreditoAplicacaoServico.simular(
+            propostas,
+            exigir(parametros, "política de crédito"),
+            exigir(identidade, "associação usuário/cliente"),
+            envio.valor(),
+            envio.meses(),
+            envio.primeiroVencimento(),
+            Instant.now()));
   }
 
   @PostMapping("{identificador}/analisar")
   public Map<String, Object> analisar(@PathVariable PropostaCreditoIdentificador identificador) {
-    return PropostaCreditoRecurso.de(
-        PropostaCreditoProjecao.de(servico().analisar(identificador, Instant.now())));
+    return recurso(
+        new PropostaCreditoAplicacaoServico(
+                propostas,
+                contratos,
+                exigir(parametros, "política de crédito"),
+                exigir(dados, "dados da análise de crédito"),
+                exigir(identidade, "associação usuário/cliente"))
+            .analisar(identificador, Instant.now()));
   }
 
   @GetMapping("{identificador}/visualizacao")
   public Map<String, Object> visualizar(@PathVariable PropostaCreditoIdentificador identificador) {
-    return PropostaCreditoRecurso.de(PropostaCreditoProjecao.de(servico().buscar(identificador)));
+    return recurso(
+        PropostaCreditoAplicacaoServico.buscarPropria(
+            propostas, exigir(identidade, "associação usuário/cliente"), identificador));
   }
 }
