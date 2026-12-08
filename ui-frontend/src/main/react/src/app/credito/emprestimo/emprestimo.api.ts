@@ -49,6 +49,8 @@ export interface Parcela {
   situacao: string;
 }
 export interface Proposta {
+  contratoAssociado?: string;
+  situacaoContrato?: string;
   identificador: string;
   situacao: string;
   valor: string;
@@ -68,7 +70,7 @@ export interface Proposta {
 export interface Contrato {
   identificador: string;
   situacao: string;
-  conta: string;
+  conta?: string;
   valor: string;
   saldoPrincipal: string;
   parcelas: Parcela[];

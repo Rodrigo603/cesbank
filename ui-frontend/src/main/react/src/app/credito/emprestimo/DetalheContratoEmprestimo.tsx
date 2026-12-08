@@ -45,7 +45,7 @@ export function DetalheContratoEmprestimo() {
             <dt>Valor contratado</dt>
             <dd>{reais(c.valor)}</dd>
             <dt>Conta vinculada</dt>
-            <dd>{c.conta}</dd>
+            <dd>{c.conta ?? 'Ainda não vinculada'}</dd>
             <dt>Situação</dt>
             <dd>
               <span className={estilos['estado']}>{situacaoLegivel(c.situacao)}</span>
@@ -54,6 +54,9 @@ export function DetalheContratoEmprestimo() {
         </section>
         <section className={estilos['cartao']}>
           <h2>Saldo do empréstimo</h2>
+          {['EM_ANALISE', 'APROVADO', 'RECUSADO', 'CANCELADO'].includes(c.situacao) && (
+            <p>O crédito ainda não foi liberado.</p>
+          )}
           <p className={estilos['destaque']}>{reais(c.saldoPrincipal)}</p>
           <p>
             Principal restante. A simulação de quitação detalha os encargos já incorridos e o

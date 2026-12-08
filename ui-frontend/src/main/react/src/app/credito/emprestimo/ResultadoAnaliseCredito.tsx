@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { clienteConsultas, mensagemErro } from '../../../d5';
 import {
   consultaContasLiberacao,
@@ -25,9 +25,13 @@ export function ResultadoAnaliseCredito({
   const [erro, setErro] = useState('');
   const [mostrarParcelas, setMostrarParcelas] = useState(false);
   const [agora, setAgora] = useState(Date.now());
+  const contratoTerminal = ['CANCELADO', 'RECUSADO'].includes(proposta.situacaoContrato ?? '');
   const contas = useQuery({
     ...consultaContasLiberacao,
-    enabled: proposta.situacao === 'APROVADA' && agora < new Date(proposta.expiraEm).getTime(),
+    enabled:
+      proposta.situacao === 'APROVADA' &&
+      !contratoTerminal &&
+      agora < new Date(proposta.expiraEm).getTime(),
   });
   const {
     register,
@@ -105,6 +109,23 @@ export function ResultadoAnaliseCredito({
           O valor foi reduzido. Confira o novo valor, o líquido e o CET antes de aceitar.
         </p>
       )}
+      {proposta.contratoAssociado && (
+        <p>
+          <Link
+            to={`/credito/contrato-emprestimo/${encodeURIComponent(proposta.contratoAssociado)}/visualizacao`}
+          >
+            Ver contrato e opções de cancelamento
+          </Link>
+        </p>
+      )}
+      {proposta.situacaoContrato === 'CANCELADO' && (
+        <p role="status">
+          Este contrato foi cancelado. Faça uma nova simulação para solicitar crédito.
+        </p>
+      )}
+      {proposta.situacaoContrato === 'RECUSADO' && !recusada && (
+        <p role="status">Este contrato foi recusado e não permite liberação.</p>
+      )}
       {expirada && (
         <p role="alert" className={estilos['erro']}>
           A simulação expirou. Faça uma nova simulação.
@@ -168,7 +189,7 @@ export function ResultadoAnaliseCredito({
           </table>
         </div>
       )}
-      {proposta.situacao === 'APROVADA' && !expirada && (
+      {proposta.situacao === 'APROVADA' && !expirada && !contratoTerminal && (
         <form noValidate onSubmit={handleSubmit((d) => contratar.mutate(d))}>
           <h3>Confirme a contratação</h3>
           <label>
