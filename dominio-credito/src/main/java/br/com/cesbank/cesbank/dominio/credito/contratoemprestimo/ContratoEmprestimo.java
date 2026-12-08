@@ -12,8 +12,8 @@ public final class ContratoEmprestimo implements IAgregado<ContratoEmprestimoIde
   private final Optional<ContratoEmprestimoIdentificador> identificador;
   private final String cliente;
   private final String proposta;
-  private final String conta;
-  private final CondicoesEmprestimo condicoes;
+  private Optional<String> conta;
+  private CondicoesEmprestimo condicoes;
   private List<ParcelaEmprestimo> parcelas;
   private final List<HistoricoContrato> historico;
   private SituacaoContrato situacao;
@@ -37,10 +37,46 @@ public final class ContratoEmprestimo implements IAgregado<ContratoEmprestimoIde
       Set<String> comandosProcessados,
       BigDecimal amortizadoAntecipadamente,
       LocalDate dataUltimaAmortizacao) {
+    this(
+        identificador,
+        cliente,
+        proposta,
+        condicoes,
+        parcelas,
+        historico,
+        situacao,
+        multa,
+        moraMensal,
+        comandosProcessados,
+        amortizadoAntecipadamente,
+        dataUltimaAmortizacao,
+        Optional.of(Validate.notBlank(conta, "Conta obrigatória")));
+  }
+
+  private ContratoEmprestimo(
+      Optional<ContratoEmprestimoIdentificador> identificador,
+      String cliente,
+      String proposta,
+      CondicoesEmprestimo condicoes,
+      List<ParcelaEmprestimo> parcelas,
+      List<HistoricoContrato> historico,
+      SituacaoContrato situacao,
+      BigDecimal multa,
+      BigDecimal moraMensal,
+      Set<String> comandosProcessados,
+      BigDecimal amortizadoAntecipadamente,
+      LocalDate dataUltimaAmortizacao,
+      Optional<String> conta) {
     this.identificador = Objects.requireNonNull(identificador);
     this.cliente = Validate.notBlank(cliente, "Cliente obrigatório");
     this.proposta = Validate.notBlank(proposta, "Proposta obrigatória");
-    this.conta = Validate.notBlank(conta, "Conta obrigatória");
+    this.conta = Objects.requireNonNull(conta);
+    conta.ifPresent(valor -> Validate.notBlank(valor, "Conta obrigatória"));
+    Validate.isTrue(
+        !Set.of(SituacaoContrato.ATIVO, SituacaoContrato.EM_ATRASO, SituacaoContrato.LIQUIDADO)
+                .contains(situacao)
+            || conta.isPresent(),
+        "Contrato financeiro exige conta vinculada");
     this.condicoes = Objects.requireNonNull(condicoes);
     this.parcelas = List.copyOf(parcelas);
     this.historico = new ArrayList<>(historico);
@@ -85,6 +121,87 @@ public final class ContratoEmprestimo implements IAgregado<ContratoEmprestimoIde
         situacao != SituacaoContrato.EM_ATRASO
             || parcelas.stream().anyMatch(p -> p.situacao() == SituacaoParcela.EM_ATRASO),
         "Atraso sem parcela atrasada");
+  }
+
+  public static ContratoEmprestimo reconstituir(
+      Optional<ContratoEmprestimoIdentificador> identificador,
+      String cliente,
+      String proposta,
+      Optional<String> conta,
+      CondicoesEmprestimo condicoes,
+      List<ParcelaEmprestimo> parcelas,
+      List<HistoricoContrato> historico,
+      SituacaoContrato situacao,
+      BigDecimal multa,
+      BigDecimal moraMensal,
+      Set<String> comandosProcessados,
+      BigDecimal amortizadoAntecipadamente,
+      LocalDate dataUltimaAmortizacao) {
+    return new ContratoEmprestimo(
+        identificador,
+        cliente,
+        proposta,
+        condicoes,
+        parcelas,
+        historico,
+        situacao,
+        multa,
+        moraMensal,
+        comandosProcessados,
+        amortizadoAntecipadamente,
+        dataUltimaAmortizacao,
+        conta);
+  }
+
+  public static ContratoEmprestimo emAnalise(
+      String cliente,
+      String proposta,
+      CondicoesEmprestimo condicoes,
+      PoliticaCredito politica,
+      Instant instante) {
+    Objects.requireNonNull(politica);
+    Objects.requireNonNull(instante);
+    return reconstituir(
+        Optional.empty(),
+        cliente,
+        proposta,
+        Optional.empty(),
+        condicoes,
+        CalculoPrice.cronograma(condicoes),
+        List.of(
+            new HistoricoContrato(
+                SituacaoContrato.EM_ANALISE, "Análise de crédito iniciada", instante)),
+        SituacaoContrato.EM_ANALISE,
+        politica.multa(),
+        politica.moraMensal(),
+        Set.of(),
+        BigDecimal.ZERO,
+        condicoes.contratacao());
+  }
+
+  public void decidirAnalise(CondicoesEmprestimo novasCondicoes, DecisaoCredito decisao) {
+    Objects.requireNonNull(novasCondicoes);
+    Objects.requireNonNull(decisao);
+    Validate.validState(situacao == SituacaoContrato.EM_ANALISE, "Análise do contrato encerrada");
+    var cronograma = CalculoPrice.cronograma(novasCondicoes);
+    var nova =
+        decisao.resultado().equals("RECUSADO")
+            ? SituacaoContrato.RECUSADO
+            : SituacaoContrato.APROVADO;
+    registrar(nova, decisao.motivo(), decisao.instante());
+    condicoes = novasCondicoes;
+    parcelas = cronograma;
+    dataUltimaAmortizacao = novasCondicoes.contratacao();
+  }
+
+  public void vincularConta(String identificadorConta) {
+    Validate.notBlank(identificadorConta, "Conta obrigatória");
+    Validate.validState(
+        situacao == SituacaoContrato.APROVADO, "Vincular conta somente ao contrato aprovado");
+    Validate.validState(
+        conta.isEmpty() || conta.orElseThrow().equals(identificadorConta),
+        "Conta já vinculada a outro destino");
+    conta = Optional.of(identificadorConta);
   }
 
   public static ContratoEmprestimo novo(
@@ -139,6 +256,7 @@ public final class ContratoEmprestimo implements IAgregado<ContratoEmprestimoIde
   public void ativar(String operacao, Instant instante) {
     Validate.notBlank(operacao, "Liberação não confirmada");
     Validate.validState(situacao == SituacaoContrato.APROVADO, "Contrato não aprovado");
+    Validate.validState(conta.isPresent(), "Conta ainda não vinculada");
     registrar(SituacaoContrato.ATIVO, "Liberação confirmada: " + operacao, instante);
   }
 
@@ -156,7 +274,15 @@ public final class ContratoEmprestimo implements IAgregado<ContratoEmprestimoIde
         "Contrato não está ativo");
   }
 
+  public Optional<String> getContaVinculada() {
+    return conta;
+  }
+
   public BigDecimal saldoPrincipal() {
+    if (situacao == SituacaoContrato.EM_ANALISE
+        || situacao == SituacaoContrato.APROVADO
+        || situacao == SituacaoContrato.RECUSADO
+        || situacao == SituacaoContrato.CANCELADO) return BigDecimal.ZERO.setScale(2);
     return parcelas.stream()
         .filter(ParcelaEmprestimo::pendente)
         .map(ParcelaEmprestimo::amortizacao)
@@ -377,7 +503,7 @@ public final class ContratoEmprestimo implements IAgregado<ContratoEmprestimoIde
   }
 
   public String getConta() {
-    return conta;
+    return conta.orElseThrow(() -> new IllegalStateException("Conta ainda não vinculada"));
   }
 
   public CondicoesEmprestimo getCondicoes() {
