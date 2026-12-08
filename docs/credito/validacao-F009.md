@@ -71,8 +71,8 @@ Verificação final da refatoração: compilação Java e 519 testes Java passar
 |---|---|
 | `IOperacoesContaIntegracao` | Provedor `OperacoesContaAdaptador` já entregue por F2 e reutilizado. Deve participar da transação do chamador, verificar saldo atomicamente e deduplicar o efeito confirmado pela referência. Insuficiência não reserva permanentemente a referência; nova tentativa admite encargos atualizados. |
 | `IClienteCreditoConsulta` | Ligada por `ClienteCreditoSessaoConsulta` ao contrato operacional existente `IClienteOperacoesConsulta`. O ID do cliente não é aceito como fonte de identidade no corpo HTTP. A identidade canônica entre login e cadastro continua pendente para contas abertas por F5. |
-| `IDadosAnaliseCredito` | Consultar qualificação/renda mensal normalizada, histórico de movimentação e restrições, usando as fontes responsáveis. Crédito consulta seus próprios contratos ativos. |
-| `IParametrosCredito` | Conectar a política vigente adotada: faixas, taxa, validade, carência, encargos, alíquotas e teto. Os valores não foram definidos no PDF e não foram presumidos. |
+| `IDadosAnaliseCredito` | DadosAnaliseCreditoAdaptador liga F6 login→CPF→Cliente F5 e consulta lançamentos por interface JPA própria somente leitura. Renda e janela histórica seguem a política aprovada. A fonte de restrições continua ausente e bloqueia análise/liberação, sem retorno fictício. |
+| `IParametrosCredito` | ParametrosCreditoAdaptador publica a política acadêmica aprovada explicitamente em 08/12/2026, versionada em recurso próprio. Os parâmetros tributários têm fonte indicada; não foram usados defaults fictícios para substituir integrações. |
 
 Conta/saldo/lançamentos são entregas de operações bancárias; identidade é entrega do integrante 6. F9 acrescenta somente a ponte para o contrato de identidade existente, sem implementar autenticação. Fontes externas de restrições e parâmetros precisam ser definidas pelo grupo; não foram indevidamente atribuídas a outro integrante. Nenhum mecanismo bancário dessas dependências foi acrescentado a F9.
 
@@ -127,3 +127,17 @@ Commits separados por F5/F9 e por artefato; roteamento compartilhado da entrega 
 F9: adaptador de identidade operacional e seleção paginada de conta pelo número, enviando ID de F2. Quatro testes unitários de identidade, um de composição, quatro cenários HTTP adicionais de conta inválida e sete cenários React. Preservados domínio, regras de contratação e Template Method. Política e dados completos da análise continuam sem provedor de produção.
 
 Validação desta entrega: 574 testes Java em 84 suítes; 86 testes React em 21 arquivos; TypeScript e build aprovados. Testes não comprovam operação ponta a ponta com fontes reais ausentes. Relatório próprio: `../cadastro/integracao-integrante2.md`. Registro/PDF discriminam as pendências e paliativos não implementados. A declaração histórica de TDD parcial acima permanece válida.
+
+## Entrega aprovada de 08/12/2026 — base b673423
+
+Política e critérios reais do exercício foram publicados. A simulação e a leitura de proposta não exigem o verificador documental; a análise/liberação continuam dependendo da fonte real de restrições. Histórico usa três meses civis completos e créditos BRL do titular, excluindo empréstimos e transferências entre contas próprias. Consulta é somente leitura sobre entidades existentes de F2.
+
+Contrato passa a registrar análise e decisão antes da liberação, incluindo recusa. Conta é Optional antes da ativação e obrigatória nos estados financeiros; o construtor anterior e getConta permanecem para os contratos existentes. Persistência, projeção e JSON foram adaptados, sem criar ID fictício. Proposta responde contratoAssociado/situacaoContrato; a tela permite acessar o cancelamento antes da liberação, e o servidor impede crédito de contrato cancelado/recusado. O crédito permanece atômico e idempotente. Template Method de débito não foi alterado.
+
+Executor exclusivo F9 autorizado e implementado com SmartLifecycle/TaskScheduler privado e TransactionTemplate; não habilita scheduling global e não implementa F4. O teste usa relógio/scheduler controlados, verifica recuperação após falha, commit/rollback, fonte ausente e encerramento. As regras financeiras continuam no domínio/serviços existentes.
+
+Validação conjunta: 632 testes Java em 97 suítes, zero falhas/erros/ignorados; 93 testes React em 23 arquivos; TypeScript e build aprovados. Ambos os CML alterados têm mensagem has been validated without errors. Sem validação desta nova entrega em PostgreSQL ou navegador real. Dados documentais/restrições ausentes impedem afirmar fluxo ponta a ponta.
+
+Método: houve falhas esperadas antes do código novo para domínio, adaptadores, executor, HTTP e interface, registradas nos logs externos descritos no relatório. A cobertura complementar dos ramos de reutilização/cancelamento no serviço de contratação foi ampliada depois dessa refatoração; não se declara TDD integral de cada linha nova. O desvio original de TDD parcial também não foi apagado. A separação de commits não será usada como evidência de TDD.
+
+Verificação HTTP real complementar: consulta da política e simulação com sessão/CSRF responderam 200, com persistência no H2 isolado; análise sem fonte respondeu 503. Não houve liberação financeira ou navegador real. Compilação da versão formatada aprovada; detalhes/log no relatório próprio.
