@@ -50,6 +50,7 @@ BigDecimal valor
 String periodicidade
 Date referencia
 nullable String descricao
+def BigDecimal mensalizada();
    }
    ValueObject QualificacaoCliente {
 String ocupacao
