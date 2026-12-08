@@ -8,7 +8,7 @@ export function Notificacoes() {
     return null;
   }
   return (
-    <div className="container mt-5">
+    <div className="cb-notificacoes" role="region" aria-label="Avisos">
       {notificacoes.map((notificacao) => (
         <NotificacaoItem key={notificacao.id} notificacao={notificacao} remover={remover} />
       ))}

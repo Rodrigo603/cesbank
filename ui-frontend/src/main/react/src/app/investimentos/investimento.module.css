@@ -2,12 +2,12 @@
   max-width: 1100px;
   margin: 1.5rem auto;
   padding: 1rem;
-  color: #182332;
+  color: var(--cb-tinta);
 }
 .cartao {
   background: white;
-  border: 1px solid #d9dde3;
-  border-radius: 0.6rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-cartao);
   margin: 1rem 0;
   padding: 1.25rem;
 }
@@ -26,8 +26,8 @@
 .campos select {
   width: 100%;
   padding: 0.6rem;
-  border: 1px solid #b7bfca;
-  border-radius: 0.35rem;
+  border: 1px solid var(--cb-linha-forte);
+  border-radius: var(--cb-raio-campo);
 }
 .marcacao {
   display: flex !important;
@@ -38,7 +38,7 @@
   width: auto;
 }
 .erroCampo {
-  color: #b42318;
+  color: var(--cb-vermelho);
   font-size: 0.9rem;
 }
 .acoes {
@@ -49,15 +49,16 @@
 }
 .acoes button {
   padding: 0.6rem 1.1rem;
-  border-radius: 0.35rem;
-  border: 1px solid #1f4f8f;
-  background: #1f4f8f;
+  border-radius: var(--cb-raio-pilula);
+  border: 1px solid var(--cb-laranja-tinta);
+  font-weight: 700;
+  background: var(--cb-laranja-tinta);
   color: white;
   cursor: pointer;
 }
 .acoes button.secundario {
   background: white;
-  color: #1f4f8f;
+  color: var(--cb-laranja-tinta);
 }
 .acoes button:disabled {
   opacity: 0.6;
@@ -71,7 +72,7 @@
 .tabela td {
   text-align: left;
   padding: 0.55rem;
-  border-bottom: 1px solid #e4e7eb;
+  border-bottom: 1px solid var(--cb-linha);
 }
 .tabela tfoot td {
   font-weight: 600;
@@ -81,15 +82,15 @@
   font-variant-numeric: tabular-nums;
 }
 .positivo {
-  color: #146c2e;
+  color: var(--cb-verde);
 }
 .negativo {
-  color: #b42318;
+  color: var(--cb-vermelho);
 }
 .mercado {
   background: white;
-  border: 1px solid #d9dde3;
-  border-radius: 0.6rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-cartao);
   margin: 1rem 0;
   padding: 1.1rem 1.25rem;
   display: grid;
@@ -115,14 +116,14 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #5b6673;
+  color: var(--cb-suave);
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
 .botaoLink {
   background: none;
   border: 0;
-  color: #1f4f8f;
+  color: var(--cb-laranja-tinta);
   text-decoration: underline;
   cursor: pointer;
   font: inherit;
@@ -138,10 +139,8 @@
   gap: 0.4rem;
   font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #146c2e;
-  background: #e3f4e8;
+  color: var(--cb-verde);
+  background: var(--cb-verde-nevoa);
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
 }
@@ -150,7 +149,7 @@
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: #1d9a4a;
+  background: var(--cb-verde-vivo);
   box-shadow: 0 0 0 0 rgba(29, 154, 74, 0.6);
   animation: pulsar 1.6s infinite;
   vertical-align: middle;
@@ -169,20 +168,20 @@
 .seloReserva {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #8a5300;
-  background: #fff4e0;
+  color: var(--cb-ambar);
+  background: var(--cb-ambar-nevoa);
   border-radius: 999px;
   padding: 0.12rem 0.55rem;
 }
 .progressoMercado {
   height: 3px;
-  background: #eef1f5;
+  background: var(--cb-superficie);
   border-radius: 3px;
   overflow: hidden;
 }
 .progressoMercado div {
   height: 100%;
-  background: #1d9a4a;
+  background: var(--cb-verde-vivo);
   transition: width 1s linear;
 }
 .indicadores {
@@ -193,8 +192,8 @@
 .indicador {
   display: grid;
   gap: 0.15rem;
-  background: #f5f8fb;
-  border-radius: 0.5rem;
+  background: var(--cb-superficie);
+  border-radius: var(--cb-raio-campo);
   padding: 0.7rem 0.85rem;
 }
 .indicador b {
@@ -203,15 +202,13 @@
 }
 .indicador small,
 .ticker small {
-  color: #5b6673;
+  color: var(--cb-suave);
   font-size: 0.78rem;
 }
 .rotuloMercado {
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #5b6673;
+  color: var(--cb-suave);
 }
 .cotacoes {
   display: grid;
@@ -221,8 +218,8 @@
 .ticker {
   display: grid;
   gap: 0.2rem;
-  border: 1px solid #d9dde3;
-  border-radius: 0.5rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-campo);
   padding: 0.7rem 0.85rem;
   transition: background-color 0.4s;
 }
@@ -238,7 +235,7 @@
   font-variant-numeric: tabular-nums;
 }
 .variacaoNeutra {
-  color: #5b6673;
+  color: var(--cb-suave);
 }
 .piscaSobe {
   animation: piscaVerde 1.6s ease-out;
@@ -248,7 +245,7 @@
 }
 @keyframes piscaVerde {
   0% {
-    background: #c9efd5;
+    background: var(--cb-verde-nevoa);
   }
   100% {
     background: transparent;
@@ -256,7 +253,7 @@
 }
 @keyframes piscaVermelho {
   0% {
-    background: #f9d2cf;
+    background: var(--cb-vermelho-nevoa);
   }
   100% {
     background: transparent;
@@ -264,19 +261,19 @@
 }
 .notaMercado {
   margin: 0;
-  color: #5b6673;
+  color: var(--cb-suave);
   font-size: 0.82rem;
 }
 .cotacaoCompra {
   display: grid;
   gap: 0.25rem;
-  background: #f5f8fb;
-  border-radius: 0.5rem;
+  background: var(--cb-superficie);
+  border-radius: var(--cb-raio-campo);
   padding: 0.7rem 0.85rem;
   font-variant-numeric: tabular-nums;
 }
 .cotacaoCompra small {
-  color: #5b6673;
+  color: var(--cb-suave);
 }
 @media (prefers-reduced-motion: reduce) {
   .pulso,

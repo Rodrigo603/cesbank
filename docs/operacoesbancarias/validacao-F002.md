@@ -33,7 +33,7 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | RN003 Origem ≠ destino | `Transferencia` (construtor), `TransferenciaServico` | origem e destino iguais |
 | RN004 Prévia mascarada e confirmação | `PreviaTransferencia`, `Titular.nomeAbreviado/documentoMascarado`, `PedidoTransferencia.confirmado` | prévia, sem confirmação |
 | RN005 Saldo disponível | `ContaBancaria.getSaldoDisponivel/avaliarDebito` | saldo com bloqueio |
-| RN006 Limite diário | `LimitesTransferencia.avaliar`, `ITransferenciaRepositorio.somarTransferidoPorContaOrigem` | soma do dia |
+| RN006 Limite diário | `LimitesTransferencia.avaliar/avaliarDiario`, `TransferenciaServico.debitadoNoDia/limitesVigentes`, SPI `ILimitesVigentesConsulta` (`LimitesVigentesF7Adaptador`) | soma do dia, boletos do dia, limites vigentes da F007; `LimitesVigentesF7AdaptadorTest` |
 | RN007 Limite noturno | `LimitesTransferencia.isHorarioNoturno/avaliar` | 22h30 e 06h00 |
 | RN008 Valor mínimo e por transação | `PedidoTransferencia`, `LimitesTransferencia` | valor zero, acima do limite |
 | RN009 Débito e crédito atômicos | `TransferenciaServico` + transação do D5 por POST, bloqueio em ordem | débito e crédito com lançamentos |
@@ -43,9 +43,83 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | RN013 Valores exatos | `Dinheiro` | duas casas decimais |
 | RN014 Comprovante | `Comprovante`, `ParteComprovante` | comprovante por chave e por conta |
 | RN015 Configuração de limites | `LimitesTransferencia`, `ContaBancariaServico.configurarLimites` | até o teto, acima do teto |
-| RN016 Abertura pelo cadastro | `ContaBancariaServico.abrir`, `AberturaContaAdaptador` | abertura, abertura repetida |
+| RN016 Abertura pelo cadastro | `ContaBancariaServico.abrir`, `AberturaContaAdaptador`, `LimitesContaIniciais` | abertura, abertura repetida |
 | RN017 Movimentação por integração | `LancamentoContaServico.movimentar`, `OperacoesContaAdaptador` | sem saldo, mesma referência, crédito |
 | RN018 Consulta de conta para chaves | `ContaChavesPixAdaptador` | coberto pelo F001 |
+| RN019 Débito do boleto | `OperacoesContaBoletoAdaptador`, `TransferenciaServico.avaliarDebitoDiario`, `LancamentoConta.PREFIXO_REFERENCIA_BOLETO` | débito de boleto acima do limite diário; `OperacoesContaBoletoAdaptadorTest` |
+
+## Integração com os outros integrantes (07/12)
+
+| Arquivo | Alteração | Motivo |
+|---|---|---|
+| `dominio-operacoesbancarias/.../contabancaria/spi/ILimitesVigentesConsulta.java` | criado | Porta para ler os limites vigentes sem o domínio da F002 importar o pacote da F007, que já importa `contabancaria` |
+| `.../contabancaria/LimitesTransferencia.java` | `avaliarDiario` | Mesma regra de limite diário para transferência e boleto |
+| `.../contabancaria/ContaBancaria.java` | sobrecarga de `avaliarDebito` com os limites vigentes | A assinatura anterior continua e usa os limites da conta |
+| `.../lancamentoconta/LancamentoConta.java` | `PREFIXO_REFERENCIA_BOLETO` | Identificar os débitos de boleto (tipo `OUTROS`, referência `BOLETO:<pagamento>`); o catálogo de tipos não muda porque a F014 o verifica |
+| `.../lancamentoconta/spi/ILancamentoContaRepositorio.java` | `somarDebitosPorReferencia` | Somar os boletos do dia no limite diário |
+| `.../transferencia/TransferenciaServico.java` | parâmetro `Optional<ILimitesVigentesConsulta>`; `limitesVigentes`, `debitadoNoDia`, `avaliarDebitoDiario` | Usar os limites da F007 e somar boletos no limite diário |
+| `infraestrutura/.../lancamentoconta/ILancamentoContaRepositorioJpa.java` e `LancamentoContaRepositorio.java` | consulta `somar` | Implementar `somarDebitosPorReferencia` |
+| `infraestrutura/.../contabancaria/LimitesVigentesF7Adaptador.java` | criado | Ler `LimitesConta` da F007 pela conta e limitar aos tetos |
+| `infraestrutura/.../contabancaria/LimitesContaIniciais.java` | criado | Criar a configuração inicial da F007 quando ainda não existe |
+| `infraestrutura/.../contabancaria/AberturaContaAdaptador.java` | cria `LimitesConta` com o limite de saque da F005 | Pendência P03 do Integrante 2 |
+| `infraestrutura/.../contabancaria/ContasDemonstracao.java` | cria `LimitesConta` (saque R$ 1.000,00) | Tela da F007 funcionar com as contas de demonstração |
+| `infraestrutura/.../lancamentoconta/OperacoesContaBoletoAdaptador.java` | criado | Implementar `IOperacoesContaBoleto` da F003 |
+| `ui-frontend/.../contabancaria/ContasBancarias.tsx` e `conta-bancaria.api.ts` | formulário trocado por link para a F007 | Uma única tela de limites |
+| `ui-frontend/.../contabancaria/FormularioLimites.tsx` | removido | Sem uso após a troca |
+| `TransferenciaStepDefinitions.java`, `transferencia.feature` | construtor com o novo parâmetro; 3 cenários | Limites da F007 e boletos no limite diário |
+| `LimitesVigentesF7AdaptadorTest.java`, `OperacoesContaBoletoAdaptadorTest.java` | criados | Cobrir os adaptadores |
+
+### Pendências dos outros integrantes
+
+A F002 já está pronta do lado dela para cada item abaixo. O que falta está nos arquivos de outros integrantes, que não foram alterados. P1, P2 e P3 formam uma corrente: enquanto P1 e P2 não forem resolvidos, os limites de todas as contas ficam congelados nos valores iniciais.
+
+| Integrante | Funcionalidades | Pendências |
+|---|---|---|
+| 1, rafa | F2, F13 | P7 (Pix/TED agendado) e conta conjunta |
+| 2, André (avelinoandre) | F5, F9 | P1 (qualificação) e P4 |
+| 3, Rodrigo Dantas | F3, F10 | P5 e P7 (boleto agendado) |
+| 4, Vinícius Spósito | F11, F12 | nenhuma |
+| 5, Caio (CaioMathews) | F4, F8, F14 | P6 e P7 |
+| 6, majufponte | F1, F6, F7 | P1, P2, P3 e P4 (identidade) |
+
+| # | Problema | Responsável | Também envolvido | Onde está | O que o usuário vê hoje | Gravidade |
+|---|---|---|---|---|---|---|
+| P1 | Tetos e carência dos limites sem implementação | Integrante 6 (F7) | Integrante 2 (F5), que fornece a qualificação | `limitesconta/spi/ITetosLimitesConsulta.java`, `LimitesContaServico.java` | Erro ao solicitar alteração de limite | Alta |
+| P2 | Segundo fator dos limites sem implementação | Integrante 6 (F7/F6) | nenhum | `limitesconta/spi/ISegundoFatorLimites.java`, `SegundoFatorLimitesProxy.java` | Erro ao confirmar alteração de limite | Alta |
+| P3 | Aumento aprovado nunca passa a valer | Integrante 6 (F7) | nenhum | `LimitesConta.efetivar`, `LimitesContaServico.java` | O limite continua o antigo para sempre | Média, aparece depois de P1 e P2 |
+| P4 | Conta aberta pela F5 não pertence ao login do cliente | Integrante 2 (F5) | Integrante 6 (F6, identidade) | `aplicacao/cadastro/solicitacaoaberturaconta/spi/IAberturaContaIntegracao.java` | O cliente novo não vê a própria conta | Alta |
+| P5 | Registro de cobrança do boleto sem implementação | Integrante 3 (F3) | nenhum | `boleto/spi/IRegistroCobrancaBoleto.java`, `PagamentoBoletoServico.java` | Erro na prévia e no pagamento do boleto | Alta |
+| P6 | Catálogo de tipos de lançamento fixado no teste da F14 | Integrante 5 (F14) | Integrante 1 (F2) | `documentacaobancaria/solicitacaoemissao/DocumentoIntegracaoTest.java` | O boleto aparece como "Outros" no extrato | Baixa |
+| P7 | Nenhum pagamento agendado é executado | Integrante 5 (F4) | Integrantes 3 (F3) e 1 (F2) | `agendamentos/agendamento/spi/IExecucaoPagamento.java`, `ProcessamentoAgendamentoServico.java`, `aplicacao/operacoesbancarias/boleto/ExecucaoBoletoAgendado.java` | Agendamentos nunca são pagos | Alta para a F4 |
+
+| # | O que acontece no código | Como afeta o resultado final | O que precisa ser feito |
+|---|---|---|---|
+| P1 | Nenhuma classe implementa a interface. O serviço lança "Integração de tetos e carência indisponível" | A F7 só consulta e nenhum limite pode ser alterado; as RN002 a RN005 da F7 não podem ser demonstradas. Transferência e boleto ficam presos nos valores iniciais (diário R$ 20.000,00, por transação R$ 10.000,00, noturno R$ 1.000,00, saque R$ 1.000,00) | Criar um adaptador que devolva os tetos por qualificação (dados da F5) e as horas de carência. Os tetos da F2 estão em `LimitesTransferencia.TETO_*`; se a F7 aceitar valores maiores, a transferência continua limitada aos tetos da F2 |
+| P2 | Ninguém verifica o código. Ao confirmar, o serviço lança "Integração de segundo fator indisponível" | Pela RN006 da F7, nenhuma alteração vale sem segundo fator, nem uma redução. Mesmo com P1 resolvido, tudo fica `PENDENTE` | Implementar `verificar(cliente, codigo, instante)` ligado ao segundo fator da sessão. O código pode ir pelo canal interno de notificações, como a F12 já faz |
+| P3 | A redução vale na confirmação. O aumento espera a carência e só vale depois de `efetivar`, que nenhum código do projeto chama | Depois de P1 e P2, o aumento aprovado nunca vale, nem na tela da F7 nem na transferência; a RN004 da F7 não é cumprida | Chamar `efetivar(agora)` em `LimitesContaServico.consultar` e gravar se algo mudar, ou criar uma rotina periódica. A F2 só lê os valores vigentes |
+| P4 | A F5 envia no `Pedido` o ID do cliente do cadastro (ex.: `"1"`). F2, F13, F9, F4, F14 e F1 procuram as contas pelo login da sessão (ex.: `"u"`) | O cliente novo vê "Nenhuma conta encontrada" e, ao transferir, recebe "Conta de origem inexistente". O fluxo abrir conta → usar conta não funciona, por isso as demonstrações usam contas pré-criadas | Opção 1: a F5 envia o login do cliente no `Pedido`, sem nenhuma mudança na F2. Opção 2: a F6 publica uma busca de login por CPF e a F2 traduz na abertura |
+| P5 | Não há implementação. A prévia e o pagamento lançam "Integração de registro de cobrança indisponível para boletos." | Nenhum boleto é pago; a F3 só demonstra cadastro e consulta. O débito na conta (F2) já está pronto e testado, mas não é alcançado | Implementar `listarVinculados`, `consultarCondicoes`, `validarPagador` e `validarBeneficiario`, nem que seja um registro local de demonstração. No débito, a F2 lança `IllegalStateException` (saldo insuficiente, limite diário excedido, conta inativa) ou `NoSuchElementException` ("Conta pagadora não encontrada.") |
+| P6 | O teste confere que os tipos são exatamente PIX, TRANSFERENCIA_MESMA_INSTITUICAO, EMPRESTIMO e OUTROS. Para não quebrá-lo, o boleto usa `OUTROS` com a referência `BOLETO:<id do pagamento>` | No extrato e no filtro por tipo, o boleto aparece como "Outros". O débito e o limite estão corretos | Se o grupo quiser "Boleto" no extrato, o teste da F14 passa a aceitar o tipo novo, e a F2 troca o enum e uma linha de `OperacoesContaBoletoAdaptador` |
+| P7 | Nenhum provedor de `IExecucaoPagamento` está registrado. `ExecucaoBoletoAgendado` (F3) existe mas não é bean, e o Pix/TED agendado da F2 ficou para depois | A F4 cadastra, edita e cancela, mas na data nada é pago e as ocorrências ficam pendentes | F4: criar um despachante por tipo (BOLETO para a F3; PIX e TRANSFERENCIA para a F2) e definir o formato do destino (chave Pix, ou `instituição:agência:número` para TED). F3: registrar o provedor de boleto. F2: criar uma entrada de transferência sem sessão, com cliente e conta explícitos, idempotente pela referência da ocorrência e com recusa temporária que permita nova tentativa |
+
+| Integrante | O que fazer | Resolve | O que passa a funcionar |
+|---|---|---|---|
+| 6, majufponte | Implementar `ITetosLimitesConsulta` e `ISegundoFatorLimites`, e chamar `LimitesConta.efetivar` | P1, P2, P3 | Alterar limites pela tela da F7, com os novos valores valendo na transferência e no boleto |
+| 2, André | Enviar o login do cliente no `Pedido` da abertura, ou combinar com o Integrante 6 a busca por CPF | P4 | O cliente abre a conta, entra com o próprio login e usa a conta |
+| 3, Rodrigo | Implementar `IRegistroCobrancaBoleto` e registrar `ExecucaoBoletoAgendado` como provedor | P5 e P7 (boleto) | Pagar boleto na hora e boleto agendado |
+| 5, Caio | Criar o despachante de `IExecucaoPagamento` e, se o grupo quiser, aceitar `BOLETO` no teste da F14 | P7 e P6 | Agendamentos executados na data e "Boleto" no extrato |
+| 1, rafa | Entrada de Pix/TED agendado, depois que o despachante e o formato do destino forem definidos | P7 (Pix/TED) | Pix e TED agendados debitando na data |
+
+| # | Como conferir depois de corrigir (usuário `u` / `u`) |
+|---|---|
+| P1 e P2 | Contas → "Ver e alterar limites" → reduzir o limite por transação para R$ 500,00 e confirmar. Uma transferência de R$ 600,00 deve ser recusada com `LimitePorTransacaoExcedido` |
+| P3 | Com carência de 0 hora, aumentar um limite e confirmar. Na consulta seguinte o novo valor aparece na tela e vale na transferência |
+| P4 | Aprovar uma abertura de conta para um cliente com login, entrar com esse login e ver a conta em Contas |
+| P5 | Pagar um boleto com a conta 1000000001. O saldo cai e "Pagamento de boleto" aparece no extrato |
+| P6 | Filtrar o extrato por "Boleto" |
+| P7 | Agendar um Pix para hoje, avançar o relógio da rotina e ver a ocorrência como `EXECUTADA`, com o débito na conta |
+
+Pendência do Integrante 1: a `ContaBancaria` tem um único titular, então o subtipo de conta conjunta enviado pela F5 é ignorado. Resolver exige um modelo com vários titulares, o que afeta a titularidade usada pela F9, pela F1 e pelas transferências.
 
 ## Mapa de histórias
 

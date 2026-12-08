@@ -8,6 +8,7 @@ import org.apache.commons.lang3.Validate;
 
 public final class LancamentoConta implements IAgregado<LancamentoContaIdentificador> {
   public static final int TAMANHO_REFERENCIA = 64;
+  public static final String PREFIXO_REFERENCIA_BOLETO = "BOLETO:";
   public static final int TAMANHO_DESCRICAO = 140;
   private final Optional<LancamentoContaIdentificador> identificador;
   private final ContaBancariaIdentificador conta;

@@ -1,5 +1,17 @@
 package br.com.cesbank.cesbank.dominio.cartoes.compracartao;
 
+import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.spi.IAutorizacaoCompraRepositorio;
+
+import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompraIdentificador;
+
+import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra;
+
+import java.util.UUID;
+
+import java.util.Optional;
+
+import java.time.Instant;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -48,9 +60,16 @@ public final class CompraCartaoStepDefinitions {
 	private final ICartaoCreditoRepositorio cartaoCreditoRepositorio = mock(ICartaoCreditoRepositorio.class);
 	private final IFaturaRepositorio faturaRepositorio = mock(IFaturaRepositorio.class);
 	private final IRelogio relogio = mock(IRelogio.class);
+
+	/** Autorizações gravadas pela F010 no cartão: reservas e compras confirmadas lá. */
+	private final List<AutorizacaoCompra> autorizacoesF010 = new ArrayList<>();
+	private final IAutorizacaoCompraRepositorio autorizacaoCompraRepositorio = mock(IAutorizacaoCompraRepositorio.class);
+	private LocalDate dataAtual = LocalDate.of(2026, 11, 20);
+
 	private final CompraCartaoServico servico = new CompraCartaoServico(segurancaServico, repositorio,
 			cartaoCreditoRepositorio, faturaRepositorio, relogio,
-			(cliente, valor, referencia, descricao) -> IContaCorrenteCliente.ResultadoDebito.DEBITADO);
+			(cliente, valor, referencia, descricao) -> IContaCorrenteCliente.ResultadoDebito.DEBITADO,
+			autorizacaoCompraRepositorio);
 
 	private List<OpcaoParcelamento> opcoes = List.of();
 	private CompraCartao compra;
@@ -71,6 +90,11 @@ public final class CompraCartaoStepDefinitions {
 				.filter(c -> c.getCartaoCredito().equals(chamada.getArgument(0)))
 				.map(c -> c.calcularPrincipalAPartirDo(chamada.getArgument(1))).reduce(BigDecimal.ZERO,
 						BigDecimal::add));
+		when(autorizacaoCompraRepositorio.listarDoCartao(any())).thenAnswer(chamada -> autorizacoesF010.stream()
+				.filter(a -> a.getCartaoCredito().equals(chamada.getArgument(0))).toList());
+		when(repositorio.listarAutorizacoesDoCartao(any())).thenAnswer(chamada -> compras.stream()
+				.filter(c -> c.getCartaoCredito().equals(chamada.getArgument(0)))
+				.map(CompraCartao::getAutorizacaoCompra).collect(java.util.stream.Collectors.toSet()));
 		when(repositorio.incluir(any())).thenAnswer(chamada -> {
 			CompraCartao nova = chamada.getArgument(0);
 			var incluida = new CompraCartao(java.util.Optional.of(new CompraCartaoIdentificador(
@@ -98,7 +122,41 @@ public final class CompraCartaoStepDefinitions {
 
 	@Dado("que hoje é {string}")
 	public void que_hoje_e(String data) {
-		when(relogio.agora()).thenReturn(LocalDate.parse(data, DATA).atTime(LocalTime.of(10, 0)));
+		dataAtual = LocalDate.parse(data, DATA);
+		when(relogio.agora()).thenReturn(dataAtual.atTime(LocalTime.of(10, 0)));
+	}
+
+	@Dado("que agora são {string}")
+	public void que_agora_sao(String hora) {
+		when(relogio.agora()).thenReturn(dataAtual.atTime(LocalTime.parse(hora)));
+	}
+
+	private Instant instante(String hora) {
+		return dataAtual.atTime(LocalTime.parse(hora)).atZone(IRelogio.FUSO_HORARIO).toInstant();
+	}
+
+	@Dado("que a F010 reservou {string} no cartão às {string} com validade até {string}")
+	public void que_a_f010_reservou(String valor, String criadaEm, String expiraEm) {
+		autorizacoesF010.add(new AutorizacaoCompra(new AutorizacaoCompraIdentificador(UUID.randomUUID().toString()),
+				CARTAO, new BigDecimal(valor), Canal.PRESENCIAL, Optional.empty(), instante(criadaEm),
+				instante(expiraEm)));
+	}
+
+	@Dado("que a F010 confirmou uma compra de {string} no cartão")
+	public void que_a_f010_confirmou(String valor) {
+		confirmarNaF010(new AutorizacaoCompraIdentificador(UUID.randomUUID().toString()), new BigDecimal(valor));
+	}
+
+	@Dado("que a autorização da compra em {string} também está confirmada na F010")
+	public void que_a_autorizacao_da_compra_esta_confirmada(String estabelecimento) {
+		var comprada = compras.stream().filter(c -> c.getEstabelecimento().equals(estabelecimento)).findFirst()
+				.orElseThrow();
+		confirmarNaF010(comprada.getAutorizacaoCompra(), comprada.getValor());
+	}
+
+	private void confirmarNaF010(AutorizacaoCompraIdentificador id, BigDecimal valor) {
+		autorizacoesF010.add(new AutorizacaoCompra(id, CARTAO, valor, Canal.PRESENCIAL, Optional.empty(),
+				instante("09:00"), instante("09:15"), AutorizacaoCompra.Situacao.CONFIRMADA));
 	}
 
 	@Dado("que o meu cartão está bloqueado")

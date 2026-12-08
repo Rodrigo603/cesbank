@@ -110,6 +110,7 @@ BoundedContext cartoes implements cartoes {
 					void excluir(@CompraCartaoIdentificador identificador);
 					BigDecimal somarPrincipalAPartirDoCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
 					List<@CompraCartao> pesquisarPorCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
+					Set<@AutorizacaoCompraIdentificador> listarAutorizacoesDoCartao(@CartaoCreditoIdentificador cartaoCredito);
 				}
 			}
 

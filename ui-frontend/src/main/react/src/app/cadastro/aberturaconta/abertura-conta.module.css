@@ -2,14 +2,14 @@
   max-width: 940px;
   margin: 36px auto;
   padding: 24px;
-  color: #26313c;
-  background: #f5f6f8;
-  border-radius: 12px;
-  font-size: 14px;
+  color: var(--cb-tinta);
+  font-size: 15px;
 }
 .tela h1 {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: var(--cb-titulo);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
   margin-bottom: 24px;
 }
 .tela h2 {
@@ -18,8 +18,8 @@
 }
 .cartao {
   background: #fff;
-  border: 1px solid #e4e7eb;
-  border-radius: 8px;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-campo);
   padding: 28px;
 }
 .etapas {
@@ -31,14 +31,14 @@
   margin-bottom: 24px;
 }
 .etapas li {
-  border-radius: 20px;
+  border-radius: var(--cb-raio-cartao);
   padding: 8px 12px;
-  background: #e9edf1;
-  color: #56616b;
+  background: var(--cb-linha);
+  color: var(--cb-suave);
 }
 .etapas [aria-current='step'] {
-  background: #ffeadc;
-  color: #ad4606;
+  background: var(--cb-laranja-nevoa);
+  color: var(--cb-laranja-tinta);
   font-weight: 700;
 }
 .grade {
@@ -56,11 +56,11 @@
 .tela input,
 .tela select {
   width: 100%;
-  border: 1px solid #ccd1d8;
-  border-radius: 5px;
+  border: 1px solid var(--cb-linha-forte);
+  border-radius: var(--cb-raio-campo);
   padding: 9px 10px;
   background: #fff;
-  color: #26313c;
+  color: var(--cb-tinta);
   font-weight: 400;
 }
 .tela input[type='checkbox'],
@@ -68,14 +68,14 @@
   width: auto;
 }
 .tela :focus-visible {
-  outline: 3px solid #e98e4d;
+  outline: 3px solid var(--cb-laranja);
   outline-offset: 3px;
 }
 .tela button {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--cb-raio-pilula);
   padding: 10px 16px;
-  background: #b94b08;
+  background: var(--cb-laranja-tinta);
   color: #fff;
   font-weight: 600;
 }
@@ -91,25 +91,25 @@
   margin-top: 24px;
 }
 .tela button.secundario {
-  color: #394552;
-  background: #edf0f3;
+  color: var(--cb-tinta);
+  background: var(--cb-superficie);
 }
 .erro {
   padding: 12px;
-  color: #a92727;
-  background: #fff0ef;
-  border: 1px solid #f3cccc;
-  border-radius: 5px;
+  color: var(--cb-vermelho);
+  background: var(--cb-vermelho-nevoa);
+  border: 1px solid var(--cb-vermelho-borda);
+  border-radius: var(--cb-raio-campo);
 }
 .sucesso {
   padding: 12px;
-  color: #246b4a;
-  background: #edf8f1;
-  border-radius: 5px;
+  color: var(--cb-verde);
+  background: var(--cb-verde-nevoa);
+  border-radius: var(--cb-raio-campo);
 }
 .contato {
-  border: 1px solid #e4e7eb;
-  border-radius: 6px;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-campo);
   padding: 16px;
   margin-bottom: 14px;
 }
