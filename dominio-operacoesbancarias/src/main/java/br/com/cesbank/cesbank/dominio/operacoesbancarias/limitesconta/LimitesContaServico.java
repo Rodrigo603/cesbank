@@ -38,6 +38,8 @@ public final class LimitesContaServico extends AgregadoServicoAbstrato<
     validarAutorizacao(Optional.empty(), LimitesContaAutorizacoes::getConsultar);
     var agregado = limites.buscarPorConta(Objects.requireNonNull(conta));
     exigirCliente(agregado, Objects.requireNonNull(cliente));
+    agregado.efetivar(LocalDateTime.now());
+    limites.alterar(agregado);
     return agregado;
   }
 

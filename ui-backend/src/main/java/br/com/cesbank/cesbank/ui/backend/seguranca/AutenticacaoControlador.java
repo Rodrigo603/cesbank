@@ -8,8 +8,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoServico;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.FaturaServico;
+import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.SolicitacaoAberturaContaServico;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.VinculoChavePixServico;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ContestacaoServico;
+import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.ContratoEmprestimoServico;
+import br.com.cesbank.cesbank.dominio.credito.propostacredito.PropostaCreditoServico;
 import br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente.DadosClienteServico;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.LimitesContaServico;
 
@@ -26,11 +29,17 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 	private final VinculoChavePixServico vinculoChavePixServico;
 	private final DadosClienteServico dadosClienteServico;
 	private final LimitesContaServico limitesContaServico;
+	private final SolicitacaoAberturaContaServico solicitacaoAberturaContaServico;
+	private final PropostaCreditoServico propostaCreditoServico;
+	private final ContratoEmprestimoServico contratoEmprestimoServico;
 
 	public AutenticacaoControlador(ISegurancaServico segurancaServico, CompraCartaoServico compraCartaoServico,
 			FaturaServico faturaServico, ContestacaoServico contestacaoServico,
 			VinculoChavePixServico vinculoChavePixServico, DadosClienteServico dadosClienteServico,
-			LimitesContaServico limitesContaServico) {
+			LimitesContaServico limitesContaServico,
+			SolicitacaoAberturaContaServico solicitacaoAberturaContaServico,
+			PropostaCreditoServico propostaCreditoServico,
+			ContratoEmprestimoServico contratoEmprestimoServico) {
 		super(segurancaServico);
 		this.compraCartaoServico = Objects.requireNonNull(compraCartaoServico);
 		this.faturaServico = Objects.requireNonNull(faturaServico);
@@ -38,6 +47,9 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 		this.vinculoChavePixServico = Objects.requireNonNull(vinculoChavePixServico);
 		this.dadosClienteServico = Objects.requireNonNull(dadosClienteServico);
 		this.limitesContaServico = Objects.requireNonNull(limitesContaServico);
+		this.solicitacaoAberturaContaServico = Objects.requireNonNull(solicitacaoAberturaContaServico);
+		this.propostaCreditoServico = Objects.requireNonNull(propostaCreditoServico);
+		this.contratoEmprestimoServico = Objects.requireNonNull(contratoEmprestimoServico);
 	}
 
 	@Override
@@ -48,7 +60,11 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 		var vinculoChavePix = vinculoChavePixServico.criarAutorizacoes(Optional.empty());
 		var dadosCliente = dadosClienteServico.criarAutorizacoes(Optional.empty());
 		var limitesConta = limitesContaServico.criarAutorizacoes(Optional.empty());
+		var solicitacaoAberturaConta = solicitacaoAberturaContaServico.criarAutorizacoes(Optional.empty());
+		var propostaCredito = propostaCreditoServico.criarAutorizacoes(Optional.empty());
+		var contratoEmprestimo = contratoEmprestimoServico.criarAutorizacoes(Optional.empty());
 		return new AutenticacaoRecurso(segurancaServico.getUsuario(), compraCartao, fatura, contestacao,
-				vinculoChavePix, dadosCliente, limitesConta);
+				vinculoChavePix, dadosCliente, limitesConta, solicitacaoAberturaConta, propostaCredito,
+				contratoEmprestimo);
 	}
 }

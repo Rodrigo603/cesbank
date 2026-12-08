@@ -4,11 +4,15 @@ import java.util.Objects;
 
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoAutorizacoes;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.FaturaAutorizacoes;
+import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.SolicitacaoAberturaConta;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.VinculoChavePixAutorizacoes;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ContestacaoAutorizacoes;
+import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.ContratoEmprestimo;
+import br.com.cesbank.cesbank.dominio.credito.propostacredito.PropostaCredito;
 import br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente.DadosClienteAutorizacoes;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.LimitesContaAutorizacoes;
 
+import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoAutorizacoes;
 import dev.sauloaraujo.d5.framework.ui.seguranca.AutenticacaoRecursoAbstrato;
 
 public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
@@ -18,10 +22,16 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 	private final VinculoChavePixAutorizacoes vinculoChavePix;
 	private final DadosClienteAutorizacoes dadosCliente;
 	private final LimitesContaAutorizacoes limitesConta;
+	private final AgregadoAutorizacoes<SolicitacaoAberturaConta> solicitacaoAberturaConta;
+	private final AgregadoAutorizacoes<PropostaCredito> propostaCredito;
+	private final AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo;
 
 	public AutenticacaoRecurso(String usuario, CompraCartaoAutorizacoes compraCartao, FaturaAutorizacoes fatura,
 			ContestacaoAutorizacoes contestacao, VinculoChavePixAutorizacoes vinculoChavePix,
-			DadosClienteAutorizacoes dadosCliente, LimitesContaAutorizacoes limitesConta) {
+			DadosClienteAutorizacoes dadosCliente, LimitesContaAutorizacoes limitesConta,
+			AgregadoAutorizacoes<SolicitacaoAberturaConta> solicitacaoAberturaConta,
+			AgregadoAutorizacoes<PropostaCredito> propostaCredito,
+			AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo) {
 		super(usuario);
 		this.compraCartao = Objects.requireNonNull(compraCartao);
 		this.fatura = Objects.requireNonNull(fatura);
@@ -29,6 +39,9 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 		this.vinculoChavePix = Objects.requireNonNull(vinculoChavePix);
 		this.dadosCliente = Objects.requireNonNull(dadosCliente);
 		this.limitesConta = Objects.requireNonNull(limitesConta);
+		this.solicitacaoAberturaConta = Objects.requireNonNull(solicitacaoAberturaConta);
+		this.propostaCredito = Objects.requireNonNull(propostaCredito);
+		this.contratoEmprestimo = Objects.requireNonNull(contratoEmprestimo);
 	}
 
 	public ContestacaoAutorizacoes getContestacao() {
@@ -53,5 +66,17 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 
 	public LimitesContaAutorizacoes getLimitesConta() {
 		return limitesConta;
+	}
+
+	public AgregadoAutorizacoes<SolicitacaoAberturaConta> getSolicitacaoAberturaConta() {
+		return solicitacaoAberturaConta;
+	}
+
+	public AgregadoAutorizacoes<PropostaCredito> getPropostaCredito() {
+		return propostaCredito;
+	}
+
+	public AgregadoAutorizacoes<ContratoEmprestimo> getContratoEmprestimo() {
+		return contratoEmprestimo;
 	}
 }
