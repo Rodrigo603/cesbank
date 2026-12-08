@@ -65,3 +65,34 @@ Esses pontos pertencem à definição das integrações de F5/F9; não foram atr
 - O relatório confirmado, `docs/agendamentos/integracao-integrante5.md`, contém conteúdo de outro integrante. O usuário autorizou especificamente acrescentar somente uma seção de F5/F9. O conteúdo anterior deve permanecer integralmente preservado. Nenhuma exceção foi concedida para código, configuração, menu ou rotas de outros integrantes.
 - O disparo automático de parcelas de F9 continua pendente por decisão anterior do usuário. Esta integração não autoriza registrar um executor nem implementar agendamento de F4.
 - Os resultados e limites dos testes desta entrega constam de `integracao-integrante2.md`. Adaptadores de ligação e testes com colaboradores simulados não comprovam execução ponta a ponta com fontes reais ausentes.
+
+## Reavaliação de 08/12/2026 — base b673423
+
+Este adendo atualiza os registros de 06/12; os itens anteriores são históricos. O usuário solicitou novo pull e a conclusão do que for possível exclusivamente em seus arquivos de F5/F9. A nova lista de implementação ainda será apresentada para aprovação.
+
+- **P02:** a entrega `b673423` do integrante 1 adicionou `AberturaContaAdaptador.exigirSubtipoSuportado` e `CONTA_CONJUNTA_INDISPONIVEL`. O subtipo não é mais ignorado: contas conjuntas agora são recusadas explicitamente antes da criação. Isso corrige o sucesso indevido, mas não entrega conta conjunta simples/solidária exigida na RN11. O responsável continua sendo o integrante 1; F5 deve consumir o limite do contrato e comunicar a indisponibilidade sem criar cotitularidade.
+- **P03:** o adaptador já chama `LimitesContaIniciais.garantir`, incluindo `pedido.limites().saque()` no agregado de F7. A afirmação anterior de perda desse valor foi superada. Ainda falta definir a faixa de qualificação em F5; o relatório do integrante 6 registra que a abertura não utiliza `ILimitesContaInicializacao`.
+- **P05:** o adaptador continua usando `pedido.cliente()` como proprietário, enquanto `ClienteOperacoesSessaoConsulta` usa o login. O pull não resolve o vínculo canônico. Traduzir dados por CPF não modifica a titularidade nem os filtros operacionais dos colegas.
+- **P01/P04/P06:** não foram alterados no novo pull os arquivos compartilhados de segurança, menu e permissões. Essas dependências não podem ser corrigidas alterando apenas F5/F9.
+- **Executor F9:** o usuário reviu expressamente a decisão anterior e autorizou incluir um executor automático exclusivo das parcelas de F9, sem configuração global ou implementação de F4. A autorização substitui a decisão antiga de deixar somente o serviço; o executor ainda não foi implementado.
+- **Parâmetros e fontes:** o usuário solicitou uma proposta de política acadêmica para aprovar e confirmou que o grupo não definiu serviço de validação documental. Não há autorização para tratar anexos como comprovados sem uma fonte/evidência válida. A ausência documental/restrições continua explícita e não deve ser eliminada com aprovação fictícia.
+
+## Resultado da implementação aprovada de 08/12/2026
+
+Este estado substitui as pendências antigas quando indicado, sem apagar o histórico:
+
+- **P01 — pendente, integrante 6/mantenedor da segurança:** `/backend/**` continua autenticado e o serviço de cadastro exige usuário autorizado. Arquivos: SegurancaConfiguracao.autorizar e política de inclusão dos serviços de cadastro. Sem alteração compartilhada, novo cliente não conclui abertura anônima. Não liberar globalmente o backend; definir fluxo seguro com o responsável.
+- **P02 — pendente, integrante 1:** AberturaContaAdaptador.exigirSubtipoSuportado rejeita contas conjuntas. F5 agora comunica a capacidade real e desabilita as opções indisponíveis, sem substituir conjunta por individual. Para cumprir RN11 integralmente, F2 precisa suportar subtipo e cotitulares.
+- **P03 — resolvida quanto aos quatro limites:** ReferenciasCadastraisAdaptador calcula as faixas aprovadas e encaminha diário/noturno/por transação/saque; F2 chama LimitesContaIniciais.garantir. Não consta mais como perda pendente do valor de saque. A identidade de acesso a esses dados ainda depende de P05.
+- **P04 — pendente, frontend compartilhado:** F5 tem link no login, mas F9 não está no menu App.tsx. Rotas diretas próprias permanecem disponíveis; inclusão no menu depende de quem mantém esse arquivo.
+- **P05 — pendente, integrantes 1/6:** ClienteOperacoesSessaoConsulta retorna login e AberturaContaAdaptador grava Cliente ID. DadosAnaliseCreditoAdaptador consegue consultar renda pela tradução F6 CPF→F5, mas não modifica a identidade proprietária nem os filtros de F2. Resolver o vínculo canônico nos contratos desses responsáveis.
+- **P06 — pendente, identidade/acesso/mantenedor central:** AutenticacaoRecurso/AutenticacaoControlador ainda não publicam permissões de F5/F9. O novo GET informacoes não é um atalho de autenticação ou concessão de permissão.
+- **P07 — pendente, fonte a definir pelo grupo:** o contrato `dominio-cadastro/.../solicitacaoaberturaconta/spi/IValidacaoCadastral.java`, métodos documentoCompativel e restricoes, não tem implementação real. Falta escolher/contratar uma fonte e definir o contrato de evidências. Impacto: F5 não confirma documentos/compliance; F9 não conclui análise/liberação com restrições reais. Não há paliativo legítimo de produção com lista vazia/sempre aprovado; mocks ficam nos testes.
+
+**Resolvidos nos arquivos próprios:** referências CEP/IBGE/catálogo/consentimentos/faixas; política acadêmica F9 aprovada; renda e histórico de movimentação ligados às fontes disponíveis; ciclo auditável e cancelamento pré-liberação; executor automático exclusivo F9. Fontes ausentes continuam explícitas. O executor substitui a antiga decisão de disparo pendente.
+
+## Atualização remota incorporada antes da publicação
+
+O commit `b69e319` do responsável foi recebido por fast-forward após a implementação própria. Alterou somente LimitesContaServico, AutenticacaoControlador e AutenticacaoRecurso; nenhum deles foi editado ou formatado pelo integrante 2. A auditoria final usa esta base atualizada, com os três arquivos comparados aos bytes do commit remoto.
+
+**P06 resolvida pelo responsável:** o recurso central agora publica solicitacaoAberturaConta, propostaCredito e contratoEmprestimo. Esta pendência não deve mais ser solicitada ao colega. P01/P02/P04/P05/P07 continuam pendentes. O menu central ainda não inclui F9; publicação de permissões não equivale à inclusão do menu.
