@@ -4,8 +4,18 @@ import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { clienteConsultas } from '../../../d5';
 import { AberturaConta } from './AberturaConta';
-import { consultaReferencias } from './abertura-conta.api';
+import { consultaReferencias, consultaInformacoes } from './abertura-conta.api';
 describe('F5 — abertura', () => {
+  beforeEach(() => {
+    clienteConsultas.setQueryData(consultaInformacoes.queryKey, {
+      versaoTermos: '2026.1',
+      termosUso: 'Texto dos termos para leitura.',
+      versaoPrivacidade: '2026.1',
+      privacidade: 'Texto de privacidade para leitura.',
+      subtiposDisponiveis: ['INDIVIDUAL'],
+      avisoSubtipos: 'Contas conjuntas ainda não estão disponíveis.',
+    });
+  });
   afterEach(() => {
     clienteConsultas.clear();
     vi.restoreAllMocks();
@@ -136,6 +146,9 @@ describe('F5 — abertura', () => {
     preencher('Endereço de e-mail', 'maria@example.com');
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByRole('heading', { name: 'Qualificação e conta' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Conjunta simples' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Conjunta solidária' })).toBeDisabled();
+    expect(screen.getByText('Contas conjuntas ainda não estão disponíveis.')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
   it.each(['52998224725', '11144477735'])(
@@ -192,6 +205,8 @@ describe('F5 — abertura', () => {
       }
       await continuar();
       expect(await screen.findByRole('heading', { name: 'Termos e revisão' })).toBeInTheDocument();
+      expect(screen.getByText('Texto dos termos para leitura.')).toBeInTheDocument();
+      expect(screen.getByText('Texto de privacidade para leitura.')).toBeInTheDocument();
       expect(
         screen.queryByText('Revise os campos obrigatórios e os dois consentimentos.'),
       ).not.toBeInTheDocument();

@@ -11,6 +11,54 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class SolicitacaoAberturaContaControladorTest {
+  @Test
+  void respondeTextosEReaisCapacidadesSemAlterarAsReferencias() throws Exception {
+    var refs =
+        mock(
+            br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.spi
+                .IReferenciasCadastrais.class,
+            withSettings()
+                .extraInterfaces(
+                    br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi
+                        .IInformacoesAberturaContaConsulta.class));
+    when(((br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi
+                    .IInformacoesAberturaContaConsulta)
+                refs)
+            .informacoes())
+        .thenReturn(
+            new br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi
+                .IInformacoesAberturaContaConsulta.Informacoes(
+                "academica-2026.12.1",
+                "Termos para leitura",
+                "academica-2026.12.1",
+                "Privacidade para leitura",
+                java.util.Set.of(
+                    br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta
+                        .SubtipoContaSolicitada.INDIVIDUAL),
+                "Contas conjuntas indisponíveis"));
+    var controlador =
+        new SolicitacaoAberturaContaControlador(
+            mock(br.com.cesbank.cesbank.dominio.cadastro.cliente.ClienteServico.class),
+            mock(
+                br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta
+                    .SolicitacaoAberturaContaServico.class),
+            mock(br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IClienteRepositorio.class),
+            mock(
+                br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.spi
+                    .ISolicitacaoAberturaContaRepositorio.class),
+            provedor(refs),
+            vazio(),
+            vazio());
+    MockMvcBuilders.standaloneSetup(controlador)
+        .setControllerAdvice(new CadastroErroManipulador())
+        .build()
+        .perform(get("/backend/cadastro/solicitacao-abertura-conta/informacoes"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.termosUso").value("Termos para leitura"))
+        .andExpect(jsonPath("$.privacidade").value("Privacidade para leitura"))
+        .andExpect(jsonPath("$.subtiposDisponiveis[0]").value("INDIVIDUAL"));
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"52998224725", "11144477735"})
   void recebeCadastroSemCodigoIbgeEConsultaReferenciaAntesDeConfirmar(String cpf) throws Exception {
