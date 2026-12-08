@@ -10,6 +10,7 @@ import type {
 } from './agendamento.api';
 import { nomesFrequencia, nomesTipo } from './agendamento.api';
 import estilos from './agendamento.module.css';
+
 interface Campos {
   conta: string;
   tipo: TipoPagamento;
@@ -22,6 +23,7 @@ interface Campos {
   fim: string;
   diaUtilAnterior: boolean;
 }
+
 interface Props {
   contas?: Conta[];
   referencias: Referencias;
@@ -29,6 +31,7 @@ interface Props {
   ocupado: boolean;
   enviar: (dados: Omit<Pedido, 'requisicao'> | Pagamento) => void;
 }
+
 export function FormularioPagamento({ referencias, existente, ocupado, enviar, contas }: Props) {
   const {
     register,

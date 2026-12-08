@@ -10,6 +10,7 @@ import {
 } from './agendamento.api';
 import { FormularioPagamento } from './FormularioPagamento';
 import estilos from './agendamento.module.css';
+
 export const loader = async ({ params }: { params: Record<string, string | undefined> }) => {
   await Promise.all([
     clienteConsultas.ensureQueryData(consultaDetalhe(params['identificador']!)),
@@ -19,6 +20,7 @@ export const loader = async ({ params }: { params: Record<string, string | undef
   ]);
   return null;
 };
+
 export function EditarOcorrencia() {
   const { identificador, ocorrencia } = useParams();
   const { data: serie } = useSuspenseQuery(consultaDetalhe(identificador!));

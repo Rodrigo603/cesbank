@@ -10,7 +10,9 @@ import {
   horarioBr,
 } from './documento.api';
 import estilos from './documento.module.css';
+
 export const loader = () => clienteConsultas.ensureQueryData(consultaHistorico());
+
 export function HistoricoDocumentos() {
   const [pagina, irPara] = useState(0);
   const { data } = useSuspenseQuery(consultaHistorico(pagina));

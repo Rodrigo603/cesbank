@@ -63,8 +63,10 @@ public final class TransferenciaFavoritoServico {
       FavoritoIdentificador id, ContaBancariaIdentificador origem, Instant instante) {
     Objects.requireNonNull(origem);
     Objects.requireNonNull(instante);
+
     var retrato = favoritos.paraUso(Objects.requireNonNull(id));
     if (!disponivel(id, retrato, instante)) return new Previa(retrato, Optional.empty(), true);
+
     try {
       return new Previa(
           retrato,
@@ -79,6 +81,7 @@ public final class TransferenciaFavoritoServico {
   public Resultado transferir(FavoritoIdentificador id, Pedido pedido, Instant instante) {
     Objects.requireNonNull(pedido);
     Objects.requireNonNull(instante);
+
     var retrato = favoritos.paraUso(Objects.requireNonNull(id));
     Validate.validState(
         retrato.destino().equals(pedido.destinoConfirmado().destino())
@@ -87,6 +90,7 @@ public final class TransferenciaFavoritoServico {
                 .equals(pedido.destinoConfirmado().identificadorDestino()),
         "O destino mudou. Confira e confirme novamente.");
     if (!disponivel(id, retrato, instante)) return new Resultado(Optional.empty(), true);
+
     Transferencia transferencia;
     try {
       transferencia =
@@ -102,6 +106,7 @@ public final class TransferenciaFavoritoServico {
       if (!disponivel(id, retrato, instante)) return new Resultado(Optional.empty(), true);
       throw erro;
     }
+
     var efetivo =
         contas.buscarPorIdentificador(transferencia.getContaDestino()).getDadosBancarios();
     Validate.validState(
@@ -109,6 +114,7 @@ public final class TransferenciaFavoritoServico {
             .identificadorDestino()
             .equals(efetivo.instituicao() + ":" + efetivo.agencia() + ":" + efetivo.numero()),
         "O destino mudou durante a confirmação. Confira novamente.");
+
     return new Resultado(Optional.of(transferencia), false);
   }
 

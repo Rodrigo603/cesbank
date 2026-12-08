@@ -4,7 +4,9 @@ import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
 import { consultaInclusao, favoritoApi, atualizarFavoritos, baseFavorito } from './favorito.api';
 import { FormularioFavorito } from './FormularioFavorito';
 import estilos from './favorito.module.css';
+
 export const loader = () => clienteConsultas.ensureQueryData(consultaInclusao);
+
 export function NovoFavorito() {
   const { data } = useSuspenseQuery(consultaInclusao);
   const { publicar } = useNotificacoes();

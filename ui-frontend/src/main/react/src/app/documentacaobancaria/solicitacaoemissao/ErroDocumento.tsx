@@ -2,6 +2,7 @@ import { Link, useRouteError } from 'react-router';
 import { mensagemErro } from '../../../d5';
 import { baseDocumento } from './documento.api';
 import estilos from './documento.module.css';
+
 export function ErroDocumento() {
   const erro = useRouteError();
   return (

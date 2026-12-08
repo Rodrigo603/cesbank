@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { chamarApi, clienteConsultas } from '../../../d5';
+
 export type Formato = 'PDF' | 'CSV';
 export type Natureza = 'CREDITO' | 'DEBITO';
 export interface PedidoExtrato {
@@ -10,11 +11,13 @@ export interface PedidoExtrato {
   natureza?: Natureza;
   formato: Formato;
 }
+
 export interface PedidoSegundaVia {
   conta: string;
   transacao: string;
   formato: Formato;
 }
+
 export interface Referencias {
   tipos: string[];
   naturezas: Natureza[];
@@ -22,11 +25,13 @@ export interface Referencias {
   hoje: string;
   prazoDias: number;
 }
+
 export interface Filtro {
   periodo: { inicio: string; fim: string };
   tipos: string[];
   natureza: Natureza | null;
 }
+
 export interface Lancamento {
   identificador: string;
   instante: string;
@@ -38,12 +43,14 @@ export interface Lancamento {
   contraparte: { nome: string; documento: string; conta: string } | null;
   autenticacao: string | null;
 }
+
 export interface Previa {
   conta: { identificador: string; agencia: string; numero: string; titular: string };
   filtro: Filtro;
   emitidoEm: string;
   lancamentos: Lancamento[];
 }
+
 export interface Solicitacao {
   identificador: string;
   protocolo: string;
@@ -58,11 +65,13 @@ export interface Solicitacao {
   filtro?: Filtro | null;
   transacao?: string | null;
 }
+
 export interface Arquivo {
   nome: string;
   tipoConteudo: string;
   conteudoBase64: string;
 }
+
 export const baseDocumento = '/documentacaobancaria/solicitacao-emissao';
 const api = '/backend' + baseDocumento;
 export const consultaInclusao = queryOptions({
@@ -96,7 +105,9 @@ export const documentoApi = {
     chamarApi<Solicitacao>(api + '/segunda-via', { method: 'POST', corpo: pedido }),
   arquivo: (id: string) => chamarApi<Arquivo>(api + '/' + encodeURIComponent(id) + '/arquivo'),
 };
+
 export const atualizarDocumentos = () => clienteConsultas.invalidateQueries({ queryKey: ['F014'] });
+
 export function pedidoAplicado(previa: Previa, formato: Formato): PedidoExtrato {
   return {
     conta: previa.conta.identificador,
@@ -107,12 +118,14 @@ export function pedidoAplicado(previa: Previa, formato: Formato): PedidoExtrato 
     formato,
   };
 }
+
 export function arquivoParaBlob(arquivo: Arquivo) {
   const texto = atob(arquivo.conteudoBase64);
   const bytes = new Uint8Array(texto.length);
   for (let i = 0; i < texto.length; i++) bytes[i] = texto.charCodeAt(i);
   return new Blob([bytes.buffer], { type: arquivo.tipoConteudo });
 }
+
 export async function baixarArquivo(id: string) {
   const arquivo = await documentoApi.arquivo(id);
   const url = URL.createObjectURL(arquivoParaBlob(arquivo));
@@ -124,13 +137,16 @@ export async function baixarArquivo(id: string) {
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
 export function reais(valor: string) {
   const [i, c = '00'] = valor.split('.');
   return 'R$ ' + BigInt(i ?? '0').toLocaleString('pt-BR') + ',' + c.padEnd(2, '0');
 }
+
 export function dataBr(data: string) {
   return data.split('-').reverse().join('/');
 }
+
 export function horarioBr(data: string) {
   return new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
@@ -138,6 +154,7 @@ export function horarioBr(data: string) {
     timeZone: 'America/Sao_Paulo',
   }).format(new Date(data));
 }
+
 export function haDozeMeses(data: string) {
   const ano = Number(data.slice(0, 4)) - 1,
     mes = Number(data.slice(5, 7)),

@@ -49,11 +49,13 @@ public final class ProcessamentoAgendamentoServico {
   public void processar(OcorrenciaExecucaoIdentificador id, Instant instante) {
     Objects.requireNonNull(id);
     Objects.requireNonNull(instante);
+
     var previa = ocorrencias.buscarPorIdentificador(id);
     series.bloquear(previa.getAgendamento());
     ocorrencias.bloquear(id);
     var serie = series.buscarPorIdentificador(previa.getAgendamento());
     var o = ocorrencias.buscarPorIdentificador(id);
+
     if (o.avisoPendente()) {
       if (instante.isBefore(o.getProximaTentativa())) return;
       String motivo =
@@ -75,6 +77,7 @@ public final class ProcessamentoAgendamentoServico {
       }
       return;
     }
+
     if (!o.devida(instante) || pagamentos.isEmpty()) return;
     if (instante.atZone(OcorrenciaExecucao.FUSO).toLocalDate().isAfter(o.getExecucao()))
       o.expirar(instante);
@@ -95,6 +98,7 @@ public final class ProcessamentoAgendamentoServico {
       }
       o.registrar(resultado, instante, politica);
     }
+
     ocorrencias.alterar(o);
   }
 
@@ -102,10 +106,12 @@ public final class ProcessamentoAgendamentoServico {
   public void registrarFalhaTecnica(OcorrenciaExecucaoIdentificador id, Instant instante) {
     Objects.requireNonNull(id);
     Objects.requireNonNull(instante);
+
     var previa = ocorrencias.buscarPorIdentificador(id);
     series.bloquear(previa.getAgendamento());
     ocorrencias.bloquear(id);
     var o = ocorrencias.buscarPorIdentificador(id);
+
     if (!o.devida(instante)) return;
     if (instante.atZone(OcorrenciaExecucao.FUSO).toLocalDate().isAfter(o.getExecucao()))
       o.expirar(instante);
@@ -114,6 +120,7 @@ public final class ProcessamentoAgendamentoServico {
           new ResultadoExecucao("TEMPORARIO", "Operação indisponível", Optional.empty()),
           instante,
           politica);
+
     ocorrencias.alterar(o);
   }
 }

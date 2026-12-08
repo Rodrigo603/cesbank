@@ -75,9 +75,11 @@ public final class AgendamentoServico
   public Agendamento programar(PedidoAgendamento pedido, Instant instante) {
     Objects.requireNonNull(pedido);
     Objects.requireNonNull(instante);
+
     validarAutorizacao(Optional.empty(), AgendamentoAutorizacoes::getProgramar);
     String cliente = clienteAutenticado();
     String assinatura = pedido.assinatura();
+
     if (series.existePorRequisicao(pedido.requisicao())) {
       var anterior = series.buscarPorRequisicao(pedido.requisicao());
       exigirProprio(anterior, cliente);
@@ -86,12 +88,14 @@ public final class AgendamentoServico
           "Requisição reutilizada com dados diferentes");
       return anterior;
     }
+
     var regra = pedido.regra();
     var pagamento = pedido.pagamento();
     var hoje = instante.atZone(OcorrenciaExecucao.FUSO).toLocalDate();
     var datas = regra.datas();
     var ajustadas = datas.stream().map(d -> regra.ajustar(d, hoje, calendario())).toList();
     contas().validarContaPropriaAtiva(cliente, pedido.conta());
+
     var salvo =
         series.incluir(
             new Agendamento(
@@ -102,6 +106,7 @@ public final class AgendamentoServico
                 assinatura,
                 regra,
                 false));
+
     for (int i = 0; i < datas.size(); i++)
       ocorrencias.incluir(
           OcorrenciaExecucao.nova(
@@ -110,6 +115,7 @@ public final class AgendamentoServico
               datas.get(i),
               ajustadas.get(i),
               pagamento));
+
     return salvo;
   }
 
@@ -145,6 +151,7 @@ public final class AgendamentoServico
     Objects.requireNonNull(pagamento);
     Objects.requireNonNull(nominal);
     Objects.requireNonNull(instante);
+
     var s = bloquearProprio(serie);
     validarAutorizacao(Optional.of(serie), AgendamentoAutorizacoes::getAlterarOcorrencia);
     var o = bloquearOcorrencia(serie, id);
@@ -154,8 +161,10 @@ public final class AgendamentoServico
             ? o.getExecucao()
             : s.getRegra().ajustar(nominal, hoje, calendario());
     contas().validarContaPropriaAtiva(s.getCliente(), s.getConta());
+
     o.alterar(pagamento, nominal, ajustada, hoje);
     if (s.isEncerrado() && o.cancelavel(hoje)) o.cancelar(hoje);
+
     ocorrencias.alterar(o);
   }
 
@@ -172,8 +181,10 @@ public final class AgendamentoServico
   public void encerrar(AgendamentoIdentificador id, Instant instante) {
     Objects.requireNonNull(instante);
     validarAutorizacao(Optional.of(id), AgendamentoAutorizacoes::getEncerrar);
+
     var s = bloquearProprio(id);
     var hoje = instante.atZone(OcorrenciaExecucao.FUSO).toLocalDate();
+
     for (var oid : ocorrencias.daSerie(id)) {
       var o = bloquearOcorrencia(id, oid);
       if (o.cancelavel(hoje)) {
@@ -181,6 +192,7 @@ public final class AgendamentoServico
         ocorrencias.alterar(o);
       }
     }
+
     s.encerrar();
     series.alterar(s);
   }

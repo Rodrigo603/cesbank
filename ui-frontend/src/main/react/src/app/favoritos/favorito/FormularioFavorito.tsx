@@ -13,12 +13,14 @@ interface Campos {
   conta: string;
   documento: string;
 }
+
 interface Props {
   referencias: Referencias;
   existente?: Pedido;
   ocupado: boolean;
   enviar: (pedido: Pedido) => void;
 }
+
 export function FormularioFavorito({ referencias, existente, ocupado, enviar }: Props) {
   const {
     register,

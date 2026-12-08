@@ -133,11 +133,13 @@ public final class SolicitacaoEmissaoServico
     Objects.requireNonNull(pedido);
     Objects.requireNonNull(instante);
     Validate.isTrue(prazoDias > 0, "Prazo positivo obrigatório");
+
     validarAutorizacao(Optional.empty(), SolicitacaoEmissaoAutorizacoes::getExportar);
     var filtro = filtro(pedido, instante);
     var cliente = clienteAutenticado();
     var conta = contaPropria(cliente, pedido.conta());
     emissor();
+
     var solicitacao =
         solicitacoes.incluir(
             SolicitacaoEmissao.nova(
@@ -149,6 +151,7 @@ public final class SolicitacaoEmissaoServico
                 Optional.empty(),
                 instante,
                 prazoDias));
+
     return gerar(
         solicitacao,
         () ->
@@ -165,11 +168,13 @@ public final class SolicitacaoEmissaoServico
     Objects.requireNonNull(pedido);
     Objects.requireNonNull(instante);
     Validate.isTrue(prazoDias > 0, "Prazo positivo obrigatório");
+
     validarAutorizacao(Optional.empty(), SolicitacaoEmissaoAutorizacoes::getSegundaVia);
     var cliente = clienteAutenticado();
     contaPropria(cliente, pedido.conta());
     transacoes();
     emissor();
+
     var solicitacao =
         solicitacoes.incluir(
             SolicitacaoEmissao.nova(
@@ -181,6 +186,7 @@ public final class SolicitacaoEmissaoServico
                 Optional.of(pedido.transacao()),
                 instante,
                 prazoDias));
+
     return gerar(
         solicitacao,
         () -> {
@@ -217,10 +223,12 @@ public final class SolicitacaoEmissaoServico
       solicitacoes.alterar(solicitacao);
       return solicitacao;
     }
+
     // Erros de persistência não são convertidos em sucesso: a transação deve ser revertida.
     var salvo = arquivos.incluir(novo);
     solicitacao.concluir(salvo.getIdentificador().orElseThrow());
     solicitacoes.alterar(solicitacao);
+
     return solicitacao;
   }
 
@@ -236,10 +244,12 @@ public final class SolicitacaoEmissaoServico
   /** Rotina interna em transação; não exposta ao cliente nem dependente de provedores externos. */
   public void descartarExpirados(Instant instante) {
     Objects.requireNonNull(instante);
+
     for (var id : solicitacoes.vencidas(instante, 100)) {
       solicitacoes.bloquear(id);
       var s = solicitacoes.buscarPorIdentificador(id);
       if (s.getSituacao() != SituacaoEmissao.GERADA || instante.isBefore(s.getExpiraEm())) continue;
+
       var arquivo = arquivos.buscarPorIdentificador(s.getArquivo().orElseThrow());
       arquivo.descartar();
       arquivos.alterar(arquivo);

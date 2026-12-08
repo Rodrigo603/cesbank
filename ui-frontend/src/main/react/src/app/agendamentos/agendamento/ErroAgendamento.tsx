@@ -2,6 +2,7 @@ import { Link, useRouteError } from 'react-router';
 import { mensagemErro } from '../../../d5';
 import { baseAgendamento } from './agendamento.api';
 import estilos from './agendamento.module.css';
+
 export function ErroAgendamento() {
   const erro = useRouteError();
   return (

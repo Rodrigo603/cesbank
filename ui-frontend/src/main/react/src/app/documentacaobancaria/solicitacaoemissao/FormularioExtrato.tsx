@@ -3,6 +3,7 @@ import type { Conta } from '../../operacoesbancarias/transferencia/transferencia
 import type { Natureza, PedidoExtrato, Referencias } from './documento.api';
 import { haDozeMeses } from './documento.api';
 import estilos from './documento.module.css';
+
 interface Campos {
   conta: string;
   inicio: string;
@@ -10,6 +11,7 @@ interface Campos {
   tipos: string[];
   natureza: '' | Natureza;
 }
+
 export function FormularioExtrato({
   contas,
   referencias,

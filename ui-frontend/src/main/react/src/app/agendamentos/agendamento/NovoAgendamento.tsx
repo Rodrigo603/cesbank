@@ -5,6 +5,7 @@ import { clienteConsultas } from '../../../d5';
 import { consultaInclusao, baseAgendamento } from './agendamento.api';
 import { CadastroAgendamento } from './CadastroAgendamento';
 import estilos from './agendamento.module.css';
+
 export const loader = () =>
   Promise.all([
     clienteConsultas.ensureQueryData(consultaInclusao),

@@ -11,16 +11,19 @@ export interface Destino {
   conta?: string | null;
   documento?: string | null;
 }
+
 export interface Pedido {
   apelido: string;
   destino: Destino;
 }
+
 export interface Favorito {
   apelido: string;
   identificador: string;
   destino: { destino: Destino; identificadorDestino: string; nomeTitular: string | null };
   invalido: boolean;
 }
+
 export interface ItemFavorito {
   identificador: string;
   apelido: string;
@@ -32,11 +35,14 @@ export interface ItemFavorito {
   nomeTitular: string | null;
   invalido: boolean;
 }
+
 export interface Referencias {
   tipos: TipoDestino[];
   tiposChave: string[];
 }
+
 export const tiposChave = ['CPF', 'CNPJ', 'EMAIL', 'TELEFONE', 'ALEATORIA'];
+
 export const nomesChave: Record<string, string> = {
   CPF: 'CPF',
   CNPJ: 'CNPJ',
@@ -44,6 +50,7 @@ export const nomesChave: Record<string, string> = {
   TELEFONE: 'Telefone',
   ALEATORIA: 'Aleatória',
 };
+
 export const baseFavorito = '/favoritos/favorito';
 const api = '/backend' + baseFavorito;
 export const consultaInclusao = queryOptions({
@@ -85,4 +92,5 @@ export const favoritoApi = {
       method: 'POST',
     }),
 };
+
 export const atualizarFavoritos = () => clienteConsultas.invalidateQueries({ queryKey: ['F008'] });

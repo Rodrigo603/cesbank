@@ -18,6 +18,7 @@ import type { Formato, Previa, Solicitacao } from './documento.api';
 import { FormularioExtrato } from './FormularioExtrato';
 import { FormularioSegundaVia } from './FormularioSegundaVia';
 import estilos from './documento.module.css';
+
 export const loader = () =>
   Promise.all([
     clienteConsultas.ensureQueryData(consultaInclusao),

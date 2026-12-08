@@ -25,7 +25,8 @@ public interface IOcorrenciaExecucaoRepositorioJpa
   @Query(
       """
       select o.identificador from OcorrenciaExecucaoJpa o
-      where o.proxima<=:instante and (o.situacao='PENDENTE' or (o.situacao='FALHADA' and o.aviso=false))
+      where o.proxima<=:instante
+        and (o.situacao='PENDENTE' or (o.situacao='FALHADA' and o.aviso=false))
       order by case when o.situacao='PENDENTE' then 0 else 1 end,o.proxima,o.identificador
       """)
   List<Long> trabalhos(Instant instante, Pageable pageable);

@@ -8,6 +8,7 @@ export interface PreviaFavorito {
   recebedor: Previa | null;
   invalido: boolean;
 }
+
 export interface ResultadoFavorito {
   identificador?: string;
   situacao?: string;

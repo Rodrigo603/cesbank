@@ -11,6 +11,7 @@ import {
 } from './favorito.api';
 import { FormularioFavorito } from './FormularioFavorito';
 import estilos from './favorito.module.css';
+
 export const loader = () =>
   Promise.all([
     clienteConsultas.ensureQueryData(consultaFavoritos()),

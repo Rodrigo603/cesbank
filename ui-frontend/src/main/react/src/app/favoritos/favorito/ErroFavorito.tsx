@@ -2,6 +2,7 @@ import { Link, useRouteError } from 'react-router';
 import { mensagemErro } from '../../../d5';
 import { baseFavorito } from './favorito.api';
 import estilos from './favorito.module.css';
+
 export function ErroFavorito() {
   const erro = useRouteError();
   return (

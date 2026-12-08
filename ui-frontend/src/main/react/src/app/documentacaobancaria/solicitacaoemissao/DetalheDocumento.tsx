@@ -10,6 +10,7 @@ import {
   dataBr,
 } from './documento.api';
 import estilos from './documento.module.css';
+
 export const loader = ({ params }: { params: Record<string, string | undefined> }) =>
   clienteConsultas.ensureQueryData(consultaDocumento(params['identificador']!));
 export function DetalheDocumento() {

@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { chamarApi, clienteConsultas } from '../../../d5';
+
 export type Frequencia = 'AVULSA' | 'DIARIA' | 'SEMANAL' | 'MENSAL';
 export type TipoPagamento = 'PIX' | 'TRANSFERENCIA' | 'BOLETO';
 export interface Referencias {
@@ -7,6 +8,7 @@ export interface Referencias {
   frequencias: Frequencia[];
   tipos: TipoPagamento[];
 }
+
 export interface Agendamento {
   identificador: string;
   conta: string;
@@ -14,6 +16,7 @@ export interface Agendamento {
   inicio: string;
   encerrado: boolean;
 }
+
 export interface Ocorrencia {
   identificador: string;
   numero: number;
@@ -27,17 +30,20 @@ export interface Ocorrencia {
   transacao: string | null;
   avisoConfirmado: boolean;
 }
+
 export interface Detalhe extends Agendamento {
   hoje: string;
   diaUtilAnterior: boolean;
   ocorrencias: Ocorrencia[];
 }
+
 export interface Pagamento {
   tipo: TipoPagamento;
   destino: string;
   valor: string;
   data: string;
 }
+
 export interface Pedido extends Pagamento {
   requisicao: string;
   conta: string;
@@ -46,6 +52,7 @@ export interface Pedido extends Pagamento {
   fim?: string;
   diaUtilAnterior: boolean;
 }
+
 export const baseAgendamento = '/agendamentos/agendamento';
 const api = '/backend' + baseAgendamento;
 export const consultaInclusao = queryOptions({
@@ -83,6 +90,7 @@ function caminhoOcorrencia(serie: string, ocorrencia: string) {
 function post<T>(url: string, dados?: unknown) {
   return chamarApi<T>(url, { method: 'POST', ...(dados === undefined ? {} : { corpo: dados }) });
 }
+
 export const agendamentoApi = {
   incluir: (pedido: Pedido) => post<{ identificador: string }>(api + '/programar', pedido),
   alterar: (serie: string, ocorrencia: string, pagamento: Pagamento) =>
@@ -91,21 +99,25 @@ export const agendamentoApi = {
     post<void>(caminhoOcorrencia(serie, ocorrencia) + '/cancelar'),
   encerrar: (serie: string) => post<void>(api + '/' + encodeURIComponent(serie) + '/encerrar'),
 };
+
 export const atualizarAgendamentos = () =>
   clienteConsultas.invalidateQueries({ queryKey: ['F004'] });
 export function reais(valor: string) {
   const [inteiro, centavos = '00'] = valor.split('.');
   return 'R$ ' + BigInt(inteiro).toLocaleString('pt-BR') + ',' + centavos.padEnd(2, '0');
 }
+
 export function dataBrasileira(data: string) {
   return data.split('-').reverse().join('/');
 }
+
 export const nomesFrequencia: Record<Frequencia, string> = {
   AVULSA: 'Avulsa',
   DIARIA: 'Diária',
   SEMANAL: 'Semanal',
   MENSAL: 'Mensal',
 };
+
 export const nomesTipo: Record<TipoPagamento, string> = {
   PIX: 'Pix',
   TRANSFERENCIA: 'Transferência bancária',

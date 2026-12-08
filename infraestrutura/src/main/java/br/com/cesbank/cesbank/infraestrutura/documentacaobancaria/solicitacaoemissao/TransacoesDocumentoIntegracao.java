@@ -31,6 +31,7 @@ public final class TransacoesDocumentoIntegracao implements ITransacoesDocumento
   public List<LancamentoDocumento> extrato(String cliente, String conta, FiltroExtrato filtro) {
     Objects.requireNonNull(filtro);
     contas.propria(cliente, conta);
+
     var periodo = filtro.periodo();
     var lancamentos =
         leitura
@@ -47,6 +48,7 @@ public final class TransacoesDocumentoIntegracao implements ITransacoesDocumento
                     filtro.natureza().isEmpty()
                         || filtro.natureza().orElseThrow().name().equals(l.getNatureza().name()))
             .toList();
+
     var referencias =
         lancamentos.stream()
             .filter(
@@ -55,6 +57,7 @@ public final class TransacoesDocumentoIntegracao implements ITransacoesDocumento
                         || l.getTipo() == TipoLancamento.TRANSFERENCIA_MESMA_INSTITUICAO)
             .map(l -> l.getReferencia())
             .collect(Collectors.toSet());
+
     var comprovantes =
         referencias.isEmpty()
             ? Map.<String, Transferencia>of()
@@ -62,6 +65,7 @@ public final class TransacoesDocumentoIntegracao implements ITransacoesDocumento
                 .map(j -> j.paraDominio())
                 .collect(
                     Collectors.toMap(t -> t.getIdentificador().orElseThrow().toString(), t -> t));
+
     return lancamentos.stream()
         .map(
             l -> {
@@ -106,20 +110,24 @@ public final class TransacoesDocumentoIntegracao implements ITransacoesDocumento
                     new NoSuchElementException(
                         "Comprovante original indisponível para esta operação"))
             .paraDominio();
+
     boolean pagadora = t.getContaOrigem().toString().equals(conta);
     if (!pagadora && !t.getContaDestino().toString().equals(conta))
       throw new NoSuchElementException("Comprovante inexistente");
+
     var original =
         t.getComprovante()
             .orElseThrow(() -> new NoSuchElementException("Operação sem comprovante"));
     Validate.validState(
         original.valor().moeda().equals(Dinheiro.REAL), "Moeda não suportada pela F014");
+
     var propria = pagadora ? original.pagador() : original.recebedor();
     var terceira = pagadora ? original.recebedor() : original.pagador();
     var tipo =
         original.forma() == FormaDestino.CHAVE_PIX
             ? TipoLancamento.PIX
             : TipoLancamento.TRANSFERENCIA_MESMA_INSTITUICAO;
+
     return new ComprovanteOriginal(
         new ContaDocumento(conta, propria.agencia(), propria.conta(), propria.nome()),
         new LancamentoDocumento(

@@ -11,6 +11,7 @@ import {
   dataBrasileira,
 } from './agendamento.api';
 import estilos from './agendamento.module.css';
+
 export const loader = ({ request }: { request: Request }) => {
   const pagina = Number(new URL(request.url).searchParams.get('pagina') ?? '0');
   return Promise.all([
@@ -21,6 +22,7 @@ export const loader = ({ request }: { request: Request }) => {
     clienteConsultas.prefetchQuery(consultaContas),
   ]);
 };
+
 export function ListaAgendamentos() {
   const [parametros, definir] = useSearchParams();
   const numero = Number(parametros.get('pagina') ?? '0');

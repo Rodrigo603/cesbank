@@ -13,6 +13,7 @@ import {
   dataBrasileira,
 } from './agendamento.api';
 import estilos from './agendamento.module.css';
+
 export const loader = ({ params }: { params: Record<string, string | undefined> }) =>
   clienteConsultas.ensureQueryData(consultaDetalhe(params['identificador']!));
 export function DetalheAgendamento() {

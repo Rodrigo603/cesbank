@@ -4,9 +4,29 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.cesbank.cesbank.dominio.favoritos.favorito.FavoritoServico;
 import br.com.cesbank.cesbank.dominio.favoritos.favorito.spi.IFavoritoRepositorio;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.DadosBancarios;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
+import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutenticadoExcecao;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest(
     properties = {
@@ -17,11 +37,9 @@ import org.springframework.boot.test.context.SpringBootTest;
       "cesbank.agendamentos.ativo=false"
     })
 class FavoritoContextoTest {
-  @Autowired org.springframework.web.context.WebApplicationContext contexto;
+  @Autowired WebApplicationContext contexto;
 
-  @Autowired
-  br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio
-      contas;
+  @Autowired IContaBancariaRepositorio contas;
 
   @Autowired FavoritoServico dominio;
   @Autowired IFavoritoRepositorio repositorio;
@@ -31,46 +49,33 @@ class FavoritoContextoTest {
   void registraComponentesSemSimularIntegracoes() {
     assertNotNull(repositorio);
     assertNotNull(controlador);
-    assertThrows(
-        dev.sauloaraujo.d5.framework.dominio.spi.NaoAutenticadoExcecao.class,
-        () -> dominio.clienteAutenticado());
+    assertThrows(NaoAutenticadoExcecao.class, () -> dominio.clienteAutenticado());
   }
 
   @Test
-  @org.springframework.security.test.context.support.WithMockUser(
-      username = "u",
-      authorities = "USUARIO")
+  @WithMockUser(username = "u", authorities = "USUARIO")
   void identidadeIntegradaUsaClienteDaSessao() {
     assertEquals("u", dominio.clienteAutenticado());
   }
 
-  private org.springframework.test.web.servlet.MockMvc http() {
-    return org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(contexto)
-        .apply(
-            org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers
-                .springSecurity())
+  private MockMvc http() {
+    return MockMvcBuilders.webAppContextSetup(contexto)
+        .apply(SecurityMockMvcConfigurers.springSecurity())
         .build();
   }
 
-  private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder pedido(
-      String url, String corpo) {
-    return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url)
-        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+  private MockHttpServletRequestBuilder pedido(String url, String corpo) {
+    return MockMvcRequestBuilders.post(url)
+        .contentType(MediaType.APPLICATION_JSON)
         .content(corpo)
         .with(
-            org.springframework.security.test.web.servlet.request
-                .SecurityMockMvcRequestPostProcessors.user("u")
-                .authorities(
-                    new org.springframework.security.core.authority.SimpleGrantedAuthority(
-                        "USUARIO")))
-        .with(
-            org.springframework.security.test.web.servlet.request
-                .SecurityMockMvcRequestPostProcessors.csrf());
+            SecurityMockMvcRequestPostProcessors.user("u")
+                .authorities(new SimpleGrantedAuthority("USUARIO")))
+        .with(SecurityMockMvcRequestPostProcessors.csrf());
   }
 
   private String campo(String json, String nome) {
-    var padrao =
-        java.util.regex.Pattern.compile("\"" + nome + "\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
+    var padrao = Pattern.compile("\"" + nome + "\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
     assertTrue(padrao.find(), json);
     return padrao.group(1);
   }
@@ -79,56 +84,39 @@ class FavoritoContextoTest {
   void permissoesPropriasDoMenuRespeitamPapelESessao() throws Exception {
     var mvc = http();
     for (var base :
-        java.util.List.of(
+        List.of(
             "agendamentos/agendamento",
             "favoritos/favorito",
             "documentacaobancaria/solicitacao-emissao")) {
       var url = "/backend/" + base + "/autorizacoes";
       mvc.perform(
-              org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
+              MockMvcRequestBuilders.get(url)
                   .with(
-                      org.springframework.security.test.web.servlet.request
-                          .SecurityMockMvcRequestPostProcessors.user("u")
-                          .authorities(
-                              new org.springframework.security.core.authority
-                                  .SimpleGrantedAuthority("USUARIO"))))
-          .andExpect(
-              org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-          .andExpect(
-              org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.buscar")
-                  .value(true));
+                      SecurityMockMvcRequestPostProcessors.user("u")
+                          .authorities(new SimpleGrantedAuthority("USUARIO"))))
+          .andExpect(MockMvcResultMatchers.status().isOk())
+          .andExpect(MockMvcResultMatchers.jsonPath("$.buscar").value(true));
       mvc.perform(
-              org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
+              MockMvcRequestBuilders.get(url)
                   .with(
-                      org.springframework.security.test.web.servlet.request
-                          .SecurityMockMvcRequestPostProcessors.user("outro")
-                          .authorities(
-                              new org.springframework.security.core.authority
-                                  .SimpleGrantedAuthority("SEM_PERMISSAO"))))
-          .andExpect(
-              org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-          .andExpect(
-              org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.buscar")
-                  .value(false));
-      mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url))
-          .andExpect(
-              org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                  .isUnauthorized());
+                      SecurityMockMvcRequestPostProcessors.user("outro")
+                          .authorities(new SimpleGrantedAuthority("SEM_PERMISSAO"))))
+          .andExpect(MockMvcResultMatchers.status().isOk())
+          .andExpect(MockMvcResultMatchers.jsonPath("$.buscar").value(false));
+      mvc.perform(MockMvcRequestBuilders.get(url))
+          .andExpect(MockMvcResultMatchers.status().isUnauthorized());
     }
   }
 
-  private String cadastrar(
-      org.springframework.test.web.servlet.MockMvc mvc, String numero, String documento)
-      throws Exception {
+  private String cadastrar(MockMvc mvc, String numero, String documento) throws Exception {
     var corpo =
         """
         {"apelido":"Teste-%s","destino":{"tipo":"CONTA","instituicao":"12345678","agencia":"0001","conta":"%s","documento":"%s"}}
         """
-            .formatted(java.util.UUID.randomUUID(), numero, documento);
+            .formatted(UUID.randomUUID(), numero, documento);
     return campo(
         mvc.perform(pedido("/backend/favoritos/favorito/cadastrar", corpo))
-            .andExpect(
-                org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.status().isOk())
             .andReturn()
             .getResponse()
             .getContentAsString(),
@@ -138,50 +126,36 @@ class FavoritoContextoTest {
   @Test
   void httpIntegraFavoritoTransferenciaRealESegundaViaSemDuplicarDebito() throws Exception {
     var mvc = http();
-    var origem =
-        contas.buscarPorDadosBancarios(
-            br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.DadosBancarios.cesbank(
-                "0001", "1000000001"));
+    var origem = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000001"));
     var saldoAntes = origem.getSaldo();
     var contaId = origem.getIdentificador().orElseThrow().toString();
     var id = cadastrar(mvc, "3000000001", "11144477735");
     var base = "/backend/favoritos/favorito/" + id + "/transferencia";
+
     mvc.perform(pedido(base + "/previsualizar", "{\"contaOrigem\":\"" + contaId + "\"}"))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.invalido")
-                .value(false));
+        .andExpect(MockMvcResultMatchers.status().isOk())
+        .andExpect(MockMvcResultMatchers.jsonPath("$.invalido").value(false));
     var corpo =
         """
         {"idRequisicao":"%s","contaOrigem":"%s","valor":{"valor":"150.50","moeda":"BRL"},"confirmado":true,
          "destinoConfirmado":{"destino":{"tipo":"CONTA","instituicao":"12345678","agencia":"0001","conta":"3000000001","documento":"11144477735"},
          "identificadorDestino":"12345678:0001:3000000001","nomeTitular":null}}
         """
-            .formatted(java.util.UUID.randomUUID(), contaId);
+            .formatted(UUID.randomUUID(), contaId);
     var resposta =
         mvc.perform(pedido(base + "/confirmar", corpo))
-            .andExpect(
-                org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-            .andExpect(
-                org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                        "$.situacao")
-                    .value("EFETIVADA"))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.jsonPath("$.situacao").value("EFETIVADA"))
             .andReturn()
             .getResponse()
             .getContentAsString();
     var transacao = campo(resposta, "identificador");
+
     mvc.perform(pedido(base + "/confirmar", corpo))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                    "$.identificador")
-                .value(transacao));
+        .andExpect(MockMvcResultMatchers.status().isOk())
+        .andExpect(MockMvcResultMatchers.jsonPath("$.identificador").value(transacao));
     assertEquals(
-        saldoAntes.subtrair(
-            br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro.reais(
-                "150.50")),
+        saldoAntes.subtrair(Dinheiro.reais("150.50")),
         contas.buscarPorIdentificador(origem.getIdentificador().orElseThrow()).getSaldo());
     var documento =
         mvc.perform(
@@ -192,43 +166,33 @@ class FavoritoContextoTest {
                         + "\",\"transacao\":\""
                         + transacao
                         + "\",\"formato\":\"CSV\"}"))
-            .andExpect(
-                org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-            .andExpect(
-                org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                        "$.situacao")
-                    .value("GERADA"))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.jsonPath("$.situacao").value("GERADA"))
             .andReturn()
             .getResponse()
             .getContentAsString();
     var download =
         mvc.perform(
-                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                MockMvcRequestBuilders.get(
                         "/backend/documentacaobancaria/solicitacao-emissao/"
                             + campo(documento, "identificador")
                             + "/arquivo")
                     .with(
-                        org.springframework.security.test.web.servlet.request
-                            .SecurityMockMvcRequestPostProcessors.user("u")
-                            .authorities(
-                                new org.springframework.security.core.authority
-                                    .SimpleGrantedAuthority("USUARIO"))))
-            .andExpect(
-                org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                        SecurityMockMvcRequestPostProcessors.user("u")
+                            .authorities(new SimpleGrantedAuthority("USUARIO"))))
+            .andExpect(MockMvcResultMatchers.status().isOk())
             .andReturn()
             .getResponse()
             .getContentAsString();
     var csv =
         new String(
-            java.util.Base64.getDecoder().decode(campo(download, "conteudoBase64")),
-            java.nio.charset.StandardCharsets.UTF_8);
+            Base64.getDecoder().decode(campo(download, "conteudoBase64")), StandardCharsets.UTF_8);
+
     assertTrue(csv.contains("SEGUNDA VIA DE COMPROVANTE"));
     assertTrue(csv.contains(transacao));
     assertFalse(csv.contains("11144477735"));
     assertEquals(
-        saldoAntes.subtrair(
-            br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro.reais(
-                "150.50")),
+        saldoAntes.subtrair(Dinheiro.reais("150.50")),
         contas.buscarPorIdentificador(origem.getIdentificador().orElseThrow()).getSaldo());
   }
 
@@ -240,25 +204,14 @@ class FavoritoContextoTest {
             pedido(
                 "/backend/favoritos/favorito/" + id + "/transferencia/previsualizar",
                 "{\"contaOrigem\":\"1\"}"))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.invalido")
-                .value(true));
+        .andExpect(MockMvcResultMatchers.status().isOk())
+        .andExpect(MockMvcResultMatchers.jsonPath("$.invalido").value(true));
     mvc.perform(
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
-                    "/backend/favoritos/favorito/" + id + "/alteracao")
+            MockMvcRequestBuilders.get("/backend/favoritos/favorito/" + id + "/alteracao")
                 .with(
-                    org.springframework.security.test.web.servlet.request
-                        .SecurityMockMvcRequestPostProcessors.user("u")
-                        .authorities(
-                            new org.springframework.security.core.authority.SimpleGrantedAuthority(
-                                "USUARIO"))))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                    "$.agregado.invalido")
-                .value(true));
+                    SecurityMockMvcRequestPostProcessors.user("u")
+                        .authorities(new SimpleGrantedAuthority("USUARIO"))))
+        .andExpect(MockMvcResultMatchers.status().isOk())
+        .andExpect(MockMvcResultMatchers.jsonPath("$.agregado.invalido").value(true));
   }
 }

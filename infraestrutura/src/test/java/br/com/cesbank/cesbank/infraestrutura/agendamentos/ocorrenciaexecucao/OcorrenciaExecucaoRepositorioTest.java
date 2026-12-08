@@ -5,19 +5,28 @@ import static org.junit.jupiter.api.Assertions.*;
 import br.com.cesbank.cesbank.dominio.agendamentos.agendamento.*;
 import br.com.cesbank.cesbank.dominio.agendamentos.ocorrenciaexecucao.*;
 import br.com.cesbank.cesbank.infraestrutura.agendamentos.agendamento.*;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @DataJpaTest
 class OcorrenciaExecucaoRepositorioTest {
   @Autowired IAgendamentoRepositorioJpa series;
   @Autowired IOcorrenciaExecucaoRepositorioJpa ocorrencias;
-  @Autowired jakarta.persistence.EntityManager em;
-  @Autowired org.springframework.transaction.PlatformTransactionManager gerenteTransacoes;
+  @Autowired EntityManager em;
+  @Autowired PlatformTransactionManager gerenteTransacoes;
 
   Agendamento serie() {
     return new Agendamento(
@@ -47,6 +56,7 @@ class OcorrenciaExecucaoRepositorioTest {
                 d,
                 new DadosPagamento(TipoPagamento.PIX, "chave", new BigDecimal("10.00"))));
     var instante = d.atTime(10, 0).atZone(OcorrenciaExecucao.FUSO).toInstant();
+
     ro.bloquear(o.getIdentificador().orElseThrow());
     o.registrar(
         new ResultadoExecucao("TEMPORARIO", "Saldo insuficiente", Optional.empty()),
@@ -56,8 +66,10 @@ class OcorrenciaExecucaoRepositorioTest {
     em.flush();
     em.clear();
     o = ro.buscarPorIdentificador(o.getIdentificador().orElseThrow());
+
     assertEquals(1, o.getTentativas().size());
     assertEquals("10.00", o.getPagamento().valor().toPlainString());
+
     String referencia = o.getReferencia();
     o.registrar(
         new ResultadoExecucao("CONFIRMADO", "Efetivada", Optional.of("t1")),
@@ -67,6 +79,7 @@ class OcorrenciaExecucaoRepositorioTest {
     em.flush();
     em.clear();
     o = ro.buscarPorIdentificador(o.getIdentificador().orElseThrow());
+
     assertEquals(referencia, o.getReferencia());
     assertEquals(Optional.of("t1"), o.getTransacao());
     assertEquals(2, o.getTentativas().size());
@@ -89,7 +102,7 @@ class OcorrenciaExecucaoRepositorioTest {
             new DadosPagamento(TipoPagamento.PIX, "chave", new BigDecimal("10.00"))));
     em.flush();
     assertThrows(
-        org.springframework.dao.DataIntegrityViolationException.class,
+        DataIntegrityViolationException.class,
         () -> {
           ro.incluir(
               OcorrenciaExecucao.nova(
@@ -103,10 +116,9 @@ class OcorrenciaExecucaoRepositorioTest {
   }
 
   @Test
-  @org.springframework.transaction.annotation.Transactional(
-      propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
   void bloqueioRecarregaEstadoDepoisDeOutraTransacao() throws Exception {
-    var tx = new org.springframework.transaction.support.TransactionTemplate(gerenteTransacoes);
+    var tx = new TransactionTemplate(gerenteTransacoes);
     var rs = new AgendamentoRepositorio(series, em);
     var ro = new OcorrenciaExecucaoRepositorio(ocorrencias, series, em);
     var d = LocalDate.of(2026, 12, 1);
@@ -124,9 +136,9 @@ class OcorrenciaExecucaoRepositorioTest {
                   .getIdentificador()
                   .orElseThrow();
             });
-    var carregou = new java.util.concurrent.CountDownLatch(1);
-    var atualizou = new java.util.concurrent.CountDownLatch(1);
-    try (var executor = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+    var carregou = new CountDownLatch(1);
+    var atualizou = new CountDownLatch(1);
+    try (var executor = Executors.newSingleThreadExecutor()) {
       var consulta =
           executor.submit(
               () ->
@@ -135,14 +147,14 @@ class OcorrenciaExecucaoRepositorioTest {
                         ro.buscarPorIdentificador(id);
                         carregou.countDown();
                         try {
-                          assertTrue(atualizou.await(10, java.util.concurrent.TimeUnit.SECONDS));
+                          assertTrue(atualizou.await(10, TimeUnit.SECONDS));
                         } catch (InterruptedException e) {
                           throw new IllegalStateException(e);
                         }
                         ro.bloquear(id);
                         return ro.buscarPorIdentificador(id).getSituacao();
                       }));
-      assertTrue(carregou.await(10, java.util.concurrent.TimeUnit.SECONDS));
+      assertTrue(carregou.await(10, TimeUnit.SECONDS));
       tx.executeWithoutResult(
           t -> {
             ro.bloquear(id);
@@ -151,8 +163,7 @@ class OcorrenciaExecucaoRepositorioTest {
             ro.alterar(o);
           });
       atualizou.countDown();
-      assertEquals(
-          SituacaoOcorrencia.CANCELADA, consulta.get(10, java.util.concurrent.TimeUnit.SECONDS));
+      assertEquals(SituacaoOcorrencia.CANCELADA, consulta.get(10, TimeUnit.SECONDS));
     } finally {
       atualizou.countDown();
       tx.executeWithoutResult(

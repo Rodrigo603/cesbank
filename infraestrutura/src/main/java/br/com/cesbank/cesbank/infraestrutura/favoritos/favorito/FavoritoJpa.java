@@ -26,45 +26,53 @@ public class FavoritoJpa implements IAgregadoJpa<Favorito> {
   private @Nullable Long versao;
 
   @NotNull
-  @Column(name = "FAV_CLIENTE", columnDefinition = "text", nullable = false)
+  @Column(name = "FAV_CLIENTE", columnDefinition = "text")
   private String cliente;
 
   @NotNull
   @Size(max = Favorito.TAMANHO_APELIDO)
-  @Column(name = "FAV_APELIDO", length = 100, nullable = false)
+  @Column(name = "FAV_APELIDO")
   private String apelido;
 
   @NotNull
-  @Column(name = "FAV_TIPO", length = 20, nullable = false)
+  @Size(max = 20)
+  @Column(name = "FAV_TIPO")
   private String tipo;
 
-  @Column(name = "FAV_TIPO_CHAVE", length = 20)
+  @Size(max = 20)
+  @Column(name = "FAV_TIPO_CHAVE")
   private @Nullable String tipoChave;
 
-  @Column(name = "FAV_CHAVE", length = 500)
+  @Size(max = 500)
+  @Column(name = "FAV_CHAVE")
   private @Nullable String chave;
 
-  @Column(name = "FAV_INSTITUICAO", length = 500)
+  @Size(max = 500)
+  @Column(name = "FAV_INSTITUICAO")
   private @Nullable String instituicao;
 
-  @Column(name = "FAV_AGENCIA", length = 500)
+  @Size(max = 500)
+  @Column(name = "FAV_AGENCIA")
   private @Nullable String agencia;
 
-  @Column(name = "FAV_CONTA", length = 500)
+  @Size(max = 500)
+  @Column(name = "FAV_CONTA")
   private @Nullable String conta;
 
-  @Column(name = "FAV_DOCUMENTO", length = 500)
+  @Size(max = 500)
+  @Column(name = "FAV_DOCUMENTO")
   private @Nullable String documento;
 
   @NotNull
-  @Column(name = "FAV_DESTINO", length = 500, nullable = false)
+  @Size(max = 500)
+  @Column(name = "FAV_DESTINO")
   private String destino;
 
   @Column(name = "FAV_TITULAR", columnDefinition = "text")
   private @Nullable String titular;
 
   @NotNull
-  @Column(name = "FAV_VALIDADO_EM", nullable = false)
+  @Column(name = "FAV_VALIDADO_EM")
   private Instant validadoEm;
 
   @Column(name = "FAV_INVALIDO", nullable = false)
@@ -73,10 +81,12 @@ public class FavoritoJpa implements IAgregadoJpa<Favorito> {
   @Column(name = "FAV_REMOVIDO", nullable = false)
   private boolean removido;
 
-  @Column(name = "FAV_APELIDO_ATIVO", length = 100)
+  @Size(max = Favorito.TAMANHO_APELIDO)
+  @Column(name = "FAV_APELIDO_ATIVO")
   private @Nullable String apelidoAtivo;
 
-  @Column(name = "FAV_DESTINO_ATIVO", length = 500)
+  @Size(max = 500)
+  @Column(name = "FAV_DESTINO_ATIVO")
   private @Nullable String destinoAtivo;
 
   @SuppressWarnings("NullAway.Init")

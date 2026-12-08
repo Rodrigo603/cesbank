@@ -26,6 +26,7 @@ interface Dados {
   contaOrigem: string;
   valor: string;
 }
+
 interface Confirmacao {
   dados: Dados;
   previa: PreviaFavorito;

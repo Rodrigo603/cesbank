@@ -11,6 +11,7 @@ import {
 import type { Pedido } from './favorito.api';
 import { FormularioFavorito } from './FormularioFavorito';
 import estilos from './favorito.module.css';
+
 export const loader = ({ params }: { params: Record<string, string | undefined> }) =>
   clienteConsultas.ensureQueryData(consultaAlteracao(params['identificador']!));
 export function EditarFavorito() {

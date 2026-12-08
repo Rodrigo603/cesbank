@@ -81,10 +81,12 @@ public final class FavoritoServico
   public Favorito cadastrar(PedidoFavorito pedido, Instant instante) {
     Objects.requireNonNull(pedido);
     Objects.requireNonNull(instante);
+
     validarAutorizacao(Optional.empty(), FavoritoAutorizacoes::getCadastrar);
     var cliente = clienteAutenticado();
     var destino = destinos().validar(pedido.destino());
     validarUnicidade(cliente, pedido.apelido(), destino, Optional.empty());
+
     return favoritos.incluir(
         new Favorito(Optional.empty(), cliente, pedido.apelido(), destino, instante, false, false));
   }
@@ -92,6 +94,7 @@ public final class FavoritoServico
   public void editar(FavoritoIdentificador id, PedidoFavorito pedido, Instant instante) {
     Objects.requireNonNull(pedido);
     Objects.requireNonNull(instante);
+
     validarAutorizacao(Optional.of(id), FavoritoAutorizacoes::getEditar);
     var f = bloquearProprio(id);
     boolean mudou = !f.getDestino().destino().equals(pedido.destino());
@@ -102,8 +105,10 @@ public final class FavoritoServico
                 : destinos().validar(pedido.destino()))
             : f.getDestino();
     validarUnicidade(f.getCliente(), pedido.apelido(), destino, Optional.of(id));
+
     f.editarApelido(pedido.apelido());
     if (mudou) f.revalidar(destino, instante);
+
     favoritos.alterar(f);
   }
 
@@ -118,6 +123,7 @@ public final class FavoritoServico
     Objects.requireNonNull(instante);
     validarAutorizacao(Optional.of(id), FavoritoAutorizacoes::getRevalidar);
     var f = bloquearProprio(id);
+
     DestinoValidado destino;
     try {
       destino = destinos().revalidar(f.getDestino().destino());
@@ -126,8 +132,10 @@ public final class FavoritoServico
       favoritos.alterar(f);
       return false;
     }
+
     validarUnicidade(f.getCliente(), f.getApelido(), destino, Optional.of(id));
     f.revalidar(destino, instante);
+
     favoritos.alterar(f);
     return true;
   }
@@ -152,11 +160,13 @@ public final class FavoritoServico
   /** Somente para orquestração interna que obteve o resultado no servidor; sem rota HTTP. */
   public void registrarResultadoInterno(ResultadoUsoFavorito resultado) {
     Objects.requireNonNull(resultado);
+
     var id = resultado.favorito();
     favoritos.bloquear(id);
     var f = favoritos.buscarPorIdentificador(id);
     if (!f.getCliente().equals(resultado.cliente()))
       throw new NoSuchElementException("Favorito inexistente");
+
     if (!f.isRemovido()
         && resultado.destinoInexistente()
         && resultado.destinoUsado().equals(f.getDestino().destino())
