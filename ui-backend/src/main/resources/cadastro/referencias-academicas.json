@@ -1,0 +1,19 @@
+{
+  "versaoTermos": "academica-2026.12.1",
+  "versaoPrivacidade": "academica-2026.12.1",
+  "documentosObrigatorios": ["RG"],
+  "ocupacoes": [
+    {"codigo":"EMPREGADO","descricao":"Empregado"},
+    {"codigo":"AUTONOMO","descricao":"Autônomo"},
+    {"codigo":"EMPRESARIO","descricao":"Empresário"},
+    {"codigo":"APOSENTADO","descricao":"Aposentado"},
+    {"codigo":"ESTUDANTE","descricao":"Estudante"},
+    {"codigo":"DESEMPREGADO","descricao":"Desempregado"},
+    {"codigo":"OUTROS","descricao":"Outros"}
+  ],
+  "faixas": [
+    {"rendaMaxima":"2000.00","diario":"1000.00","porTransacao":"500.00","noturno":"200.00","saque":"300.00"},
+    {"rendaMaxima":"5000.00","diario":"3000.00","porTransacao":"1500.00","noturno":"500.00","saque":"700.00"},
+    {"rendaMaxima":null,"diario":"6000.00","porTransacao":"3000.00","noturno":"1000.00","saque":"1000.00"}
+  ]
+}

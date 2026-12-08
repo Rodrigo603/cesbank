@@ -48,6 +48,20 @@ public class SolicitacaoAberturaContaControlador {
     return valor;
   }
 
+  @GetMapping("informacoes")
+  public br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi
+          .IInformacoesAberturaContaConsulta.Informacoes
+      informacoes() {
+    var fonte = exigir(referencias, "referências cadastrais");
+    if (fonte
+        instanceof
+        br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi
+                .IInformacoesAberturaContaConsulta
+            consulta) return consulta.informacoes();
+    throw new IllegalStateException(
+        "Integração pendente: textos e capacidades da abertura de conta");
+  }
+
   @GetMapping("inclusao")
   public IReferenciasCadastrais.Referencias inclusao() {
     return exigir(referencias, "referências cadastrais").vigentes();
