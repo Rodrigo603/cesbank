@@ -343,3 +343,76 @@
 .tela .acoes input {
   max-width: 420px;
 }
+
+/* Avisos compactos: os mais recentes no cartão e o resto numa janela. */
+.cartaoAvisos {
+  align-self: start;
+}
+.cabecalhoAvisos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.cabecalhoAvisos h2 {
+  margin: 0;
+}
+.tela button.mais {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-pilula);
+  background: #fff;
+  color: var(--cb-tinta);
+}
+.tela button.mais:hover:not(:disabled) {
+  background: var(--cb-superficie);
+  color: var(--cb-laranja-tinta);
+}
+.fundoJanela {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(31 27 24 / 40%);
+}
+.janela {
+  width: min(560px, 100%);
+  max-height: min(640px, 85vh);
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border-radius: var(--cb-raio-cartao);
+  background: #fff;
+  box-shadow: var(--cb-sombra-flutuante);
+}
+.avisosJanela {
+  overflow-y: auto;
+}
+.verTodos {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  text-align: center;
+}
+.tela button.verTodos {
+  border: 1px dashed var(--cb-linha-forte);
+  border-radius: var(--cb-raio-campo);
+  background: var(--cb-superficie);
+  color: var(--cb-laranja-escuro);
+  font-weight: 600;
+  padding: 10px 12px;
+}
+.tela button.verTodos:hover:not(:disabled) {
+  background: #fff;
+  color: var(--cb-laranja-tinta);
+  border-color: var(--cb-laranja-tinta);
+}
