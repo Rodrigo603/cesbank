@@ -43,7 +43,7 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | RN013 Valores exatos | `Dinheiro` | duas casas decimais |
 | RN014 Comprovante | `Comprovante`, `ParteComprovante` | comprovante por chave e por conta |
 | RN015 Configuração de limites | `LimitesTransferencia`, `ContaBancariaServico.configurarLimites` | até o teto, acima do teto |
-| RN016 Abertura pelo cadastro | `ContaBancariaServico.abrir`, `AberturaContaAdaptador`, `LimitesContaIniciais` | abertura, abertura repetida |
+| RN016 Abertura pelo cadastro | `ContaBancariaServico.abrir`, `AberturaContaAdaptador` (`@Transactional`), `LimitesContaIniciais` | abertura, abertura repetida; `AberturaContaAdaptadorTest` (falha ao gravar os limites desfaz a conta; conta conjunta recusada sem gravar nada) |
 | RN017 Movimentação por integração | `LancamentoContaServico.movimentar`, `OperacoesContaAdaptador` | sem saldo, mesma referência, crédito |
 | RN018 Consulta de conta para chaves | `ContaChavesPixAdaptador` | coberto pelo F001 |
 | RN019 Débito do boleto | `OperacoesContaBoletoAdaptador`, `TransferenciaServico.avaliarDebitoDiario`, `LancamentoConta.PREFIXO_REFERENCIA_BOLETO` | débito de boleto acima do limite diário; `OperacoesContaBoletoAdaptadorTest` |
@@ -68,6 +68,10 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | `ui-frontend/.../contabancaria/FormularioLimites.tsx` | removido | Sem uso após a troca |
 | `TransferenciaStepDefinitions.java`, `transferencia.feature` | construtor com o novo parâmetro; 3 cenários | Limites da F007 e boletos no limite diário |
 | `LimitesVigentesF7AdaptadorTest.java`, `OperacoesContaBoletoAdaptadorTest.java` | criados | Cobrir os adaptadores |
+| `infraestrutura/.../contabancaria/AberturaContaAdaptador.java` (08/12) | `abrir` com `@Transactional` | Conta e limites iniciais gravados juntos, como exige o contrato `IAberturaContaIntegracao`; participa da transação do chamador quando houver |
+| `infraestrutura/.../contabancaria/AberturaContaAdaptador.java` (08/12) | `exigirSubtipoSuportado`, `CONTA_CONJUNTA_INDISPONIVEL` | Paliativo da pendência P02 do Integrante 2: recusar conta conjunta com "Integração pendente" (503 no cadastro) em vez de abrir conta individual em silêncio |
+| `AberturaContaAdaptadorTest.java` (08/12) | criado | Com banco real: falha ao gravar os limites desfaz a conta; abertura normal grava a conta e o saque da F005; conta conjunta simples e solidária recusadas sem gravar nada |
+| `docs/operacoesbancarias/funcionalidades/F002.md`, `docs/investimentos/funcionalidades/F013.md` (08/12) | cliente autenticado | Texto dizia "sem implementação"/"ainda pendente"; já existe `ClienteOperacoesSessaoConsulta` |
 
 ### Pendências dos outros integrantes
 
@@ -119,7 +123,9 @@ A F002 já está pronta do lado dela para cada item abaixo. O que falta está no
 | P6 | Filtrar o extrato por "Boleto" |
 | P7 | Agendar um Pix para hoje, avançar o relógio da rotina e ver a ocorrência como `EXECUTADA`, com o débito na conta |
 
-Pendência do Integrante 1: a `ContaBancaria` tem um único titular, então o subtipo de conta conjunta enviado pela F5 é ignorado. Resolver exige um modelo com vários titulares, o que afeta a titularidade usada pela F9, pela F1 e pelas transferências.
+Pendência do Integrante 1: a `ContaBancaria` tem um único titular. Desde 08/12, como paliativo, o pedido de conta conjunta é recusado com "Integração pendente" (503) antes de qualquer gravação, em vez de virar uma conta individual. Suportar conta conjunta de fato exige um modelo com vários titulares, o que afeta a titularidade usada pela F9, pela F1 e pelas transferências.
+
+Efeito na F5 (Integrante 2): `SolicitacaoAberturaContaAplicacaoServico.incluir` grava a solicitação e o cliente antes de chamar a abertura e não roda numa transação. Com a recusa, a solicitação conjunta fica aprovada sem conta. Para evitar isso, a F5 pode rodar `incluir` numa transação ou deixar de oferecer conta conjunta no formulário enquanto ela não for suportada.
 
 ## Mapa de histórias
 

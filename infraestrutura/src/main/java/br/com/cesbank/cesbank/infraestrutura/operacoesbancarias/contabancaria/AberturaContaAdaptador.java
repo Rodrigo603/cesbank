@@ -3,15 +3,20 @@ package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.contabancaria;
 import br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi.IAberturaContaIntegracao;
 import br.com.cesbank.cesbank.dominio.cadastro.cliente.ClienteIdentificador;
 import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IClienteRepositorio;
+import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.SubtipoContaSolicitada;
 import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.TipoContaSolicitada;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaRepositorio;
 import java.math.RoundingMode;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class AberturaContaAdaptador implements IAberturaContaIntegracao {
+  public static final String CONTA_CONJUNTA_INDISPONIVEL =
+      "Integração pendente: a abertura de conta conjunta ainda não é suportada pelas operações"
+          + " bancárias, que mantêm um único titular por conta.";
   private final ContaBancariaServico contas;
   private final IClienteRepositorio clientes;
   private final ILimitesContaRepositorio limitesConta;
@@ -33,9 +38,16 @@ public class AberturaContaAdaptador implements IAberturaContaIntegracao {
     };
   }
 
+  public static void exigirSubtipoSuportado(SubtipoContaSolicitada subtipo) {
+    if (Objects.requireNonNull(subtipo) != SubtipoContaSolicitada.INDIVIDUAL)
+      throw new IllegalStateException(CONTA_CONJUNTA_INDISPONIVEL);
+  }
+
   @Override
+  @Transactional
   public String abrir(Pedido pedido) {
     Objects.requireNonNull(pedido);
+    exigirSubtipoSuportado(pedido.subtipo());
     var cliente = clientes.buscarPorIdentificador(new ClienteIdentificador(pedido.cliente()));
     var limites = pedido.limites();
     var conta =

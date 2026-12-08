@@ -1,0 +1,122 @@
+package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.contabancaria;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi.IAberturaContaIntegracao.Pedido;
+import br.com.cesbank.cesbank.dominio.cadastro.cliente.*;
+import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IClienteRepositorio;
+import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.*;
+import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.spi.IReferenciasCadastrais.LimitesIniciais;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaServico;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.LimitesConta;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaRepositorio;
+import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
+import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@DataJpaTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class AberturaContaAdaptadorTest {
+  static final IClienteRepositorio CLIENTES = mock(IClienteRepositorio.class);
+  static final ILimitesContaRepositorio LIMITES = mock(ILimitesContaRepositorio.class);
+
+  @TestConfiguration
+  static class Configuracao {
+    @Bean
+    AberturaContaAdaptador aberturaContaAdaptador(IContaBancariaRepositorioJpa jpa, EntityManager em) {
+      var contas =
+          new ContaBancariaServico(
+              mock(ISegurancaServico.class), new ContaBancariaRepositorio(jpa, em), Optional.empty());
+      return new AberturaContaAdaptador(contas, CLIENTES, LIMITES);
+    }
+  }
+
+  @Autowired AberturaContaAdaptador adaptador;
+  @Autowired IContaBancariaRepositorioJpa contasJpa;
+  @Autowired EntityManager em;
+
+  @BeforeEach
+  void prepararCliente() {
+    reset(CLIENTES, LIMITES);
+    var cliente = mock(Cliente.class);
+    when(cliente.nomeExibido()).thenReturn("Ulisses Demonstração");
+    when(cliente.getCpf()).thenReturn(new Cpf("52998224725"));
+    when(CLIENTES.buscarPorIdentificador(any())).thenReturn(cliente);
+    when(LIMITES.buscarPorConta(any())).thenThrow(new NoSuchElementException());
+  }
+
+  Pedido pedido(String referencia) {
+    return pedido(referencia, SubtipoContaSolicitada.INDIVIDUAL);
+  }
+
+  Pedido pedido(String referencia, SubtipoContaSolicitada subtipo) {
+    return new Pedido(
+        referencia,
+        "1",
+        TipoContaSolicitada.CONTA_DEPOSITO_A_VISTA,
+        subtipo,
+        new QualificacaoCliente(
+            "Analista",
+            new RendaInformada(
+                new BigDecimal("5000.00"), "MENSAL", LocalDate.of(2026, 12, 1), Optional.empty())),
+        new LimitesIniciais(
+            new BigDecimal("5000.00"),
+            new BigDecimal("1000.00"),
+            new BigDecimal("2000.00"),
+            new BigDecimal("1500.00")),
+        BigDecimal.ZERO);
+  }
+
+  boolean contaGravada(String referencia) {
+    return new ContaBancariaRepositorio(contasJpa, em).existePorReferenciaAbertura(referencia);
+  }
+
+  @Test
+  void falhaAoGravarOsLimitesDesfazAContaAberta() {
+    var referencia = UUID.randomUUID().toString();
+    when(LIMITES.incluir(any())).thenThrow(new IllegalStateException("Falha ao gravar limites"));
+    assertThrows(IllegalStateException.class, () -> adaptador.abrir(pedido(referencia)));
+    assertFalse(contaGravada(referencia));
+  }
+
+  @Test
+  void aberturaGravaAContaEOsQuatroLimites() {
+    var referencia = UUID.randomUUID().toString();
+    when(LIMITES.incluir(any())).thenAnswer(chamada -> chamada.getArgument(0));
+    assertFalse(adaptador.abrir(pedido(referencia)).isBlank());
+    assertTrue(contaGravada(referencia));
+    var limites = ArgumentCaptor.forClass(LimitesConta.class);
+    verify(LIMITES).incluir(limites.capture());
+    assertEquals(new BigDecimal("1500.00"), limites.getValue().getValoresVigentes().saque().valor());
+  }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = SubtipoContaSolicitada.class,
+      names = {"CONJUNTA_SIMPLES", "CONJUNTA_SOLIDARIA"})
+  void contaConjuntaERecusadaComoIntegracaoPendenteSemGravarNada(SubtipoContaSolicitada subtipo) {
+    var referencia = UUID.randomUUID().toString();
+    var erro =
+        assertThrows(
+            IllegalStateException.class, () -> adaptador.abrir(pedido(referencia, subtipo)));
+    assertEquals(AberturaContaAdaptador.CONTA_CONJUNTA_INDISPONIVEL, erro.getMessage());
+    assertTrue(erro.getMessage().startsWith("Integração pendente"));
+    assertFalse(contaGravada(referencia));
+    verifyNoInteractions(CLIENTES, LIMITES);
+  }
+}
