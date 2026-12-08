@@ -56,11 +56,17 @@ public final class ContaBancaria implements IAgregado<ContaBancariaIdentificador
 
   public Optional<RecusaMovimentacao> avaliarDebito(
       Dinheiro valor, Dinheiro transferidoNoDia, boolean noturno) {
+    return avaliarDebito(valor, transferidoNoDia, noturno, limites);
+  }
+
+  public Optional<RecusaMovimentacao> avaliarDebito(
+      Dinheiro valor, Dinheiro transferidoNoDia, boolean noturno, LimitesTransferencia vigentes) {
     Objects.requireNonNull(valor);
     Objects.requireNonNull(transferidoNoDia);
+    Objects.requireNonNull(vigentes);
     Validate.isTrue(valor.isPositivo(), "O valor do débito deve ser maior que zero");
     Validate.validState(ativa, "Conta de origem inativa");
-    return limites
+    return vigentes
         .avaliar(valor, transferidoNoDia, noturno)
         .or(
             () ->

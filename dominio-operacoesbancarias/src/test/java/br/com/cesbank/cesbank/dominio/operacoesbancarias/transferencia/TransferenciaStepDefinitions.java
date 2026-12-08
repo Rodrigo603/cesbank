@@ -28,6 +28,7 @@ public class TransferenciaStepDefinitions {
   ITransferenciaRepositorio transferencias = mock(ITransferenciaRepositorio.class);
   ILancamentoContaRepositorio lancamentos = mock(ILancamentoContaRepositorio.class);
   IChavePixConsulta chavesPix = mock(IChavePixConsulta.class);
+  Optional<LimitesTransferencia> limitesF7 = Optional.empty();
   Map<ContaBancariaIdentificador, ContaBancaria> banco = new HashMap<>();
   Map<String, DadosBancarios> vinculos = new HashMap<>();
   List<Transferencia> registradas = new ArrayList<>();
@@ -105,6 +106,7 @@ public class TransferenciaStepDefinitions {
                     .orElseThrow());
     when(transferencias.somarTransferidoPorContaOrigem(any(), any(), any()))
         .thenReturn(Dinheiro.reais("0.00"));
+    when(lancamentos.somarDebitosPorReferencia(any(), any(), any(), any())).thenReturn(Dinheiro.reais("0.00"));
     when(lancamentos.incluir(any()))
         .thenAnswer(
             i -> {
@@ -136,7 +138,8 @@ public class TransferenciaStepDefinitions {
             contas,
             lancamentos,
             Optional.of(identidade),
-            Optional.of(chavesPix));
+            Optional.of(chavesPix),
+            Optional.of(c -> limitesF7));
     contaServico = new ContaBancariaServico(seguranca, contas, Optional.of(identidade));
   }
 
@@ -190,6 +193,28 @@ public class TransferenciaStepDefinitions {
   public void transferidoHoje(String valor) {
     when(transferencias.somarTransferidoPorContaOrigem(eq(idOrigem), any(), any()))
         .thenReturn(Dinheiro.reais(valor));
+  }
+
+  @Dado("que a configuração de limites define diário {string}, por transação {string} e noturno {string}")
+  public void limitesConfiguracao(String diario, String porTransacao, String noturno) {
+    limitesF7 =
+        Optional.of(
+            new LimitesTransferencia(
+                Dinheiro.reais(diario), Dinheiro.reais(porTransacao), Dinheiro.reais(noturno)));
+  }
+
+  @Dado("que a conta de origem já pagou {string} em boletos hoje")
+  public void boletosHoje(String valor) {
+    when(
+            lancamentos.somarDebitosPorReferencia(
+                eq(idOrigem), eq(LancamentoConta.PREFIXO_REFERENCIA_BOLETO), any(), any()))
+        .thenReturn(Dinheiro.reais(valor));
+  }
+
+  @Então("um débito de boleto de {string} às {string} é recusado com o código {string}")
+  public void debitoBoleto(String valor, String horario, String codigo) {
+    var recusa = servico.avaliarDebitoDiario(banco.get(idOrigem), Dinheiro.reais(valor), as(horario));
+    assertEquals(codigo, recusa.orElseThrow().getCodigo());
   }
 
   @Dado("que o primeiro identificador gerado já existe")

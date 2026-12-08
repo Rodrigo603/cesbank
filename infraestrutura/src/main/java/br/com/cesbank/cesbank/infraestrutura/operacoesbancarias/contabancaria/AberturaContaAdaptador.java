@@ -5,6 +5,8 @@ import br.com.cesbank.cesbank.dominio.cadastro.cliente.ClienteIdentificador;
 import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IClienteRepositorio;
 import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.TipoContaSolicitada;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.*;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaRepositorio;
+import java.math.RoundingMode;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
 
@@ -12,10 +14,15 @@ import org.springframework.stereotype.Component;
 public class AberturaContaAdaptador implements IAberturaContaIntegracao {
   private final ContaBancariaServico contas;
   private final IClienteRepositorio clientes;
+  private final ILimitesContaRepositorio limitesConta;
 
-  public AberturaContaAdaptador(ContaBancariaServico contas, IClienteRepositorio clientes) {
+  public AberturaContaAdaptador(
+      ContaBancariaServico contas,
+      IClienteRepositorio clientes,
+      ILimitesContaRepositorio limitesConta) {
     this.contas = Objects.requireNonNull(contas);
     this.clientes = Objects.requireNonNull(clientes);
+    this.limitesConta = Objects.requireNonNull(limitesConta);
   }
 
   public static TipoConta tipoOperacional(TipoContaSolicitada tipo) {
@@ -39,6 +46,11 @@ public class AberturaContaAdaptador implements IAberturaContaIntegracao {
             new Titular(cliente.nomeExibido(), cliente.getCpf().toString()),
             LimitesTransferencia.limitadosAosTetos(
                 limites.diario(), limites.porTransacao(), limites.noturno()));
+    LimitesContaIniciais.garantir(
+        limitesConta,
+        conta,
+        new Dinheiro(
+            limites.saque().setScale(Dinheiro.CASAS_DECIMAIS, RoundingMode.DOWN), Dinheiro.REAL));
     return conta.getIdentificador().orElseThrow().toString();
   }
 }

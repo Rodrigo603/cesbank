@@ -1,7 +1,8 @@
 import { queryOptions, useQueries } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { NavLink } from 'react-router';
 import { chamarApi, useAutenticacao } from '../../../d5';
 import type { IAgregadoAutorizacoes } from '../../../d5/autenticacao';
+import { Icone, type NomeIcone } from '../../Icone';
 
 const itens = [
   {
@@ -9,13 +10,21 @@ const itens = [
     base: '/agendamentos/agendamento',
     rota: '/pesquisa',
     texto: 'Agendamentos',
+    icone: 'agendamento' as NomeIcone,
   },
-  { agregado: 'favorito', base: '/favoritos/favorito', rota: '/pesquisa', texto: 'Favoritos' },
+  {
+    agregado: 'favorito',
+    base: '/favoritos/favorito',
+    rota: '/pesquisa',
+    texto: 'Favoritos',
+    icone: 'favorito' as NomeIcone,
+  },
   {
     agregado: 'solicitacaoEmissao',
     base: '/documentacaobancaria/solicitacao-emissao',
     rota: '/inclusao',
     texto: 'Extrato e comprovantes',
+    icone: 'documento' as NomeIcone,
   },
 ];
 
@@ -39,9 +48,10 @@ export function MenuIntegrante5() {
       {itens.map((item, i) =>
         autenticado && (centrais[i]?.buscar ?? consultas[i].data?.buscar ?? false) ? (
           <li className="nav-item" key={item.agregado}>
-            <Link className="nav-link" to={item.base + item.rota}>
+            <NavLink className="nav-link" to={item.base + item.rota}>
+              <Icone nome={item.icone} />
               {item.texto}
-            </Link>
+            </NavLink>
           </li>
         ) : null,
       )}

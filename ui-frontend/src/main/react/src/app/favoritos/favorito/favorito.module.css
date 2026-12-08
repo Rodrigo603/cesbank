@@ -2,18 +2,20 @@
   max-width: 1100px;
   margin: 1.5rem auto;
   padding: 1.5rem;
-  color: #262626;
-  background: #f6f7f9;
+  color: var(--cb-tinta);
 }
 .tela h1 {
-  font-size: 1.65rem;
+  font-size: var(--cb-titulo);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
   margin-bottom: 0.35rem;
 }
 .tela h2 {
   font-size: 1.1rem;
 }
 .tela > p {
-  color: #656b73;
+  color: var(--cb-suave);
   margin-bottom: 1.25rem;
 }
 .grade {
@@ -27,8 +29,8 @@
 }
 .cadastro {
   background: white;
-  border: 1px solid #d9dde3;
-  border-radius: 0.6rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-cartao);
   padding: 1.25rem;
 }
 .cadastro form {
@@ -38,8 +40,8 @@
 }
 .cartao {
   background: white;
-  border: 1px solid #d9dde3;
-  border-radius: 0.6rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-cartao);
   margin: 1rem 0;
   padding: 1.25rem;
 }
@@ -58,8 +60,8 @@
 .campos select {
   width: 100%;
   padding: 0.6rem;
-  border: 1px solid #b7bfca;
-  border-radius: 0.35rem;
+  border: 1px solid var(--cb-linha-forte);
+  border-radius: var(--cb-raio-campo);
 }
 .acoes {
   display: flex;
@@ -69,28 +71,29 @@
 }
 .tela button {
   padding: 0.5rem 0.8rem;
-  border: 1px solid #b7bfca;
-  border-radius: 0.35rem;
+  border: 1px solid var(--cb-linha-forte);
+  border-radius: var(--cb-raio-pilula);
   background: #fff;
-  color: #182332;
+  color: var(--cb-tinta);
 }
 .tela button:disabled {
   opacity: 0.6;
 }
 .tela button[type='submit'] {
-  background: #b84b00;
-  border-color: #a64200;
+  font-weight: 700;
+  background: var(--cb-laranja-tinta);
+  border-color: var(--cb-laranja-tinta);
   color: white;
 }
 .lista .acoes button {
   background: transparent;
   border-color: transparent;
-  color: #a84100;
+  color: var(--cb-laranja-tinta);
   padding: 0.25rem;
 }
 .tela button:focus-visible,
 .tela a:focus-visible {
-  outline: 3px solid #262626;
+  outline: 3px solid var(--cb-tinta);
   outline-offset: 3px;
 }
 @media (max-width: 760px) {
@@ -102,7 +105,7 @@
   }
 }
 .tela a {
-  color: #a84100;
+  color: var(--cb-laranja-tinta);
 }
 .lista {
   padding: 0;
@@ -115,15 +118,15 @@
   gap: 1rem;
   justify-content: space-between;
   padding: 1rem 0;
-  border-bottom: 1px solid #e3e6eb;
+  border-bottom: 1px solid var(--cb-linha);
   overflow-wrap: anywhere;
 }
 .invalido {
   display: inline-block;
   margin-left: 0.5rem;
   padding: 0.15rem 0.4rem;
-  border: 1px solid #bc3737;
-  border-radius: 0.3rem;
-  color: #9e2525;
+  border: 1px solid var(--cb-vermelho);
+  border-radius: var(--cb-raio-campo);
+  color: var(--cb-vermelho);
   font-size: 0.85rem;
 }

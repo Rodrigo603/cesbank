@@ -62,7 +62,13 @@ public record LimitesTransferencia(Dinheiro diario, Dinheiro porTransacao, Dinhe
       return Optional.of(RecusaMovimentacao.LIMITE_POR_TRANSACAO_EXCEDIDO);
     if (noturno && valor.maiorQue(this.noturno))
       return Optional.of(RecusaMovimentacao.LIMITE_NOTURNO_EXCEDIDO);
-    if (transferidoNoDia.somar(valor).maiorQue(diario))
+    return avaliarDiario(valor, transferidoNoDia);
+  }
+
+  public Optional<RecusaMovimentacao> avaliarDiario(Dinheiro valor, Dinheiro debitadoNoDia) {
+    Objects.requireNonNull(valor);
+    Objects.requireNonNull(debitadoNoDia);
+    if (debitadoNoDia.somar(valor).maiorQue(diario))
       return Optional.of(RecusaMovimentacao.LIMITE_DIARIO_EXCEDIDO);
     return Optional.empty();
   }

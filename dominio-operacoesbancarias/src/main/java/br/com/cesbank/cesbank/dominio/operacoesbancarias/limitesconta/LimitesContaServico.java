@@ -11,7 +11,7 @@ import org.apache.commons.lang3.Validate;
 
 public final class LimitesContaServico extends AgregadoServicoAbstrato<
     LimitesContaIdentificador, LimitesConta, LimitesContaAutorizacoes>
-    implements ILimitesContaConsulta {
+    implements ILimitesContaConsulta, ILimitesContaInicializacao {
   public static final String IDENTIFICADOR_INEXISTENTE_MODELO = "Limites da conta inexistentes: %s";
   private final ILimitesContaRepositorio limites;
   private final Optional<ITetosLimitesConsulta> tetos;
@@ -39,6 +39,23 @@ public final class LimitesContaServico extends AgregadoServicoAbstrato<
     var agregado = limites.buscarPorConta(Objects.requireNonNull(conta));
     exigirCliente(agregado, Objects.requireNonNull(cliente));
     return agregado;
+  }
+
+  @Override
+  public LimitesConta inicializar(ContaBancariaIdentificador conta, ClienteLimites cliente,
+      ValoresLimites valores) {
+    Objects.requireNonNull(conta);
+    Objects.requireNonNull(cliente);
+    Objects.requireNonNull(valores);
+    try {
+      limites.buscarPorConta(conta);
+      throw new IllegalStateException("Limites da conta já inicializados: " + conta);
+    } catch (NoSuchElementException inexistente) {
+      var politica = tetos.orElseThrow(() -> new IllegalStateException(
+          "Integração de tetos e carência indisponível"));
+      validarTetos(valores, politica.consultar(cliente));
+      return limites.incluir(new LimitesConta(Optional.empty(), conta, cliente, valores, List.of()));
+    }
   }
 
   public LimitesConta solicitar(ContaBancariaIdentificador conta, ClienteLimites cliente,
