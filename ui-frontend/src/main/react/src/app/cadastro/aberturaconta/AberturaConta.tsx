@@ -4,7 +4,13 @@ import type { FieldPath } from 'react-hook-form';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { Link, useRouteError } from 'react-router';
 import { mensagemErro, clienteConsultas } from '../../../d5';
-import { consultaReferencias, enviarCadastro, cpfValido, lerAnexo } from './abertura-conta.api';
+import {
+  consultaReferencias,
+  consultaInformacoes,
+  enviarCadastro,
+  cpfValido,
+  lerAnexo,
+} from './abertura-conta.api';
 import type { DadosAbertura, ResultadoAbertura } from './abertura-conta.api';
 import { ResultadoAberturaConta } from './ResultadoAberturaConta';
 import estilos from './abertura-conta.module.css';
@@ -47,6 +53,7 @@ const ufs = [
 ];
 export function AberturaConta() {
   const { data: referencias } = useSuspenseQuery(consultaReferencias);
+  const { data: informacoes } = useSuspenseQuery(consultaInformacoes);
   const [etapa, setEtapa] = useState(0);
   const [erro, setErro] = useState('');
   const [resultado, setResultado] = useState<ResultadoAbertura>();
@@ -149,6 +156,13 @@ export function AberturaConta() {
         onSubmit={handleSubmit(
           (d) => {
             setErro('');
+            if (
+              informacoes.versaoTermos !== referencias.versaoTermos ||
+              informacoes.versaoPrivacidade !== referencias.versaoPrivacidade
+            ) {
+              setErro('Os termos foram atualizados. Recarregue a página e revise os novos textos.');
+              return;
+            }
             envio.mutate(d);
           },
           () => setErro('Revise os campos obrigatórios e os dois consentimentos.'),
@@ -385,12 +399,34 @@ export function AberturaConta() {
             </label>
             <label>
               Subtipo
-              <select {...register('subtipoConta')}>
-                <option value="INDIVIDUAL">Individual</option>
-                <option value="CONJUNTA_SIMPLES">Conjunta simples</option>
-                <option value="CONJUNTA_SOLIDARIA">Conjunta solidária</option>
+              <select
+                {...register('subtipoConta', {
+                  validate: (valor) => informacoes.subtiposDisponiveis.includes(valor),
+                })}
+              >
+                <option
+                  value="INDIVIDUAL"
+                  disabled={!informacoes.subtiposDisponiveis.includes('INDIVIDUAL')}
+                >
+                  Individual
+                </option>
+                <option
+                  value="CONJUNTA_SIMPLES"
+                  disabled={!informacoes.subtiposDisponiveis.includes('CONJUNTA_SIMPLES')}
+                >
+                  Conjunta simples
+                </option>
+                <option
+                  value="CONJUNTA_SOLIDARIA"
+                  disabled={!informacoes.subtiposDisponiveis.includes('CONJUNTA_SOLIDARIA')}
+                >
+                  Conjunta solidária
+                </option>
               </select>
             </label>
+            {informacoes.subtiposDisponiveis.length < 3 && (
+              <p role="status">{informacoes.avisoSubtipos}</p>
+            )}
           </>
         )}
         {etapa === 3 && (
@@ -431,6 +467,14 @@ export function AberturaConta() {
         )}
         {etapa === 4 && (
           <>
+            <details>
+              <summary>Termos de uso — versão {informacoes.versaoTermos}</summary>
+              <p>{informacoes.termosUso}</p>
+            </details>
+            <details>
+              <summary>Política de privacidade — versão {informacoes.versaoPrivacidade}</summary>
+              <p>{informacoes.privacidade}</p>
+            </details>
             <dl>
               <dt>Nome de exibição</dt>
               <dd>{watch('nomeSocial') || watch('nomeCivil')}</dd>

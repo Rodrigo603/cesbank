@@ -6,6 +6,22 @@ export interface ReferenciasCadastro {
   versaoTermos: string;
   versaoPrivacidade: string;
 }
+export interface InformacoesCadastro {
+  versaoTermos: string;
+  termosUso: string;
+  versaoPrivacidade: string;
+  privacidade: string;
+  subtiposDisponiveis: string[];
+  avisoSubtipos: string;
+}
+export const consultaInformacoes = queryOptions({
+  queryKey: ['F5', 'informacoes'],
+  queryFn: ({ signal }) =>
+    chamarApi<InformacoesCadastro>('/backend/cadastro/solicitacao-abertura-conta/informacoes', {
+      signal,
+    }),
+  retry: false,
+});
 export interface ResultadoAbertura {
   identificador: string;
   requisicao: string;
@@ -52,7 +68,11 @@ export const consultaReferencias = queryOptions({
   retry: false,
 });
 export async function loader() {
-  return clienteConsultas.ensureQueryData(consultaReferencias);
+  const [referencias] = await Promise.all([
+    clienteConsultas.ensureQueryData(consultaReferencias),
+    clienteConsultas.ensureQueryData(consultaInformacoes),
+  ]);
+  return referencias;
 }
 export function enviarCadastro(
   dados: DadosAbertura,
