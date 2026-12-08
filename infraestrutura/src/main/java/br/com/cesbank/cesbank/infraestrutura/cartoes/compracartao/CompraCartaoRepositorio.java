@@ -1,5 +1,9 @@
 package br.com.cesbank.cesbank.infraestrutura.cartoes.compracartao;
 
+import java.util.stream.Collectors;
+
+import java.util.Set;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
@@ -95,5 +99,12 @@ public class CompraCartaoRepositorio
 		Objects.requireNonNull(ciclo);
 		return repositorioJpa.pesquisarPorCiclo(cartaoCredito.toString(), ciclo.toString()).stream()
 				.map(this::paraAgregado).toList();
+	}
+
+	@Override
+	public Set<AutorizacaoCompraIdentificador> listarAutorizacoesDoCartao(CartaoCreditoIdentificador cartaoCredito) {
+		Objects.requireNonNull(cartaoCredito);
+		return repositorioJpa.listarAutorizacoesDoCartao(cartaoCredito.toString()).stream()
+				.map(AutorizacaoCompraIdentificador::new).collect(Collectors.toUnmodifiableSet());
 	}
 }
