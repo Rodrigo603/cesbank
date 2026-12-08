@@ -66,7 +66,7 @@ As tabelas `CLI_CLIENTE`, `CLC_CONTATO`, `SAC_SOLICITACAO`, `SCC_CONTATO` e `SCD
 | Contrato consumidor | Entrega necessária |
 |---|---|
 | `IAberturaContaIntegracao` | Provedor `AberturaContaAdaptador` já entregue por F2. F5 preserva referência, cliente, tipo/subtipo e quatro limites no pedido; aplicação operacional de subtipo/saque e identidade canônica seguem pendentes. Participação na transação e deduplicação continuam exigidas; a interface não autoriza criar mecanismo bancário em F5. |
-| `IReferenciasCadastrais` | Conectar a fonte adotada de CEP/IBGE, ocupações, versões dos termos e faixas iniciais. Os dados e parâmetros não foram fornecidos; os exemplos existem somente em testes. Esta fonte externa não foi atribuída a outro integrante pelo mapa. |
+| `IReferenciasCadastrais` | Implementada em ReferenciasCadastraisAdaptador, com consulta ViaCEP, catálogo institucional, textos/versionamento e faixas acadêmicas aprovadas em 08/12/2026. Não cria base geográfica nem mecanismo bancário. |
 | `IValidacaoCadastral` | Conectar evidência de documentos/número/CPF e restrições. A resposta é consultada no servidor; não é um campo de confiança enviado pelo navegador. Não há verificador fictício em produção. |
 | Identidade/acesso — integrante 6 | A segurança existente exige autenticação em `/backend/**`. Abertura anônima permanece indisponível até autorização/entrega dessa integração. Nenhuma configuração ou credencial foi alterada. |
 
@@ -114,3 +114,15 @@ Os commits são separados por funcionalidade e artefato. Publicações anteriore
 F5: pedido de abertura validado no teste HTTP com referência, cliente, tipo, subtipo e quatro limites distintos; demais asserções preservadas. Provedor F2 já existe, mas ignora subtipo/saque. Referências, validação documental, identidade canônica e acesso de novo cliente permanecem pendentes. Não houve alteração de produção em F5.
 
 Validação desta entrega: 574 testes Java em 84 suítes; 86 testes React em 21 arquivos; TypeScript e build aprovados. Testes não comprovam operação ponta a ponta com fontes reais ausentes. Relatório próprio: `integracao-integrante2.md`. Registro/PDF discriminam as pendências e paliativos não implementados. A declaração histórica de TDD parcial acima permanece válida.
+
+## Entrega aprovada de 08/12/2026 — base b673423
+
+As referências de produção e informações dos consentimentos agora existem. RendaInformada.mensalizada segue os fatores aprovados; OUTROS não tem frequência inventada e recebe limites iniciais zero. ConsultaCepViaCep valida município/UF/IBGE com o contrato público. AberturaConta mostra os dois textos, suas versões e a indisponibilidade de contas conjuntas. Regressões de Rua, CPF único e numeração de contatos permanecem.
+
+Antes do código novo, RendaInformadaTest falhou por ausência de mensalizada; os testes de adaptadores falharam por classes ausentes; os testes React falharam pelos textos/capacidades ausentes. O primeiro GET de referências e o novo GET informacoes preservam o contrato original de inclusão.
+
+A ausência de IValidacaoCadastral continua sendo indisponibilidade explícita, sem aprovação fictícia. Abertura para novo cliente, identidade canônica e contas conjuntas permanecem externas. A inicialização dos quatro limites já é encaminhada por F2/F7; o registro antigo de perda do saque foi superado.
+
+Validação conjunta: 632 testes Java em 97 suítes e 93 testes React em 23 arquivos; TypeScript e build aprovados. CML de cadastro validado pelo Context Mapper com mensagem de sucesso. A sintaxe não foi usada como prova de correspondência: o método mensalizada e seus testes foram conferidos com o modelo e a política aprovada. Inventário e limites completos no relatório próprio atualizado.
+
+Verificação HTTP real complementar: referências e informacoes responderam 200 com sessão; abertura anônima permaneceu 401. O adaptador consultou o ViaCEP público com sucesso. Executado em H2 isolado/porta local efêmera, sem alterar configuração ou banco existente. PDF de pendências atualizado em 08/12/2026, com quatro páginas inspecionadas. Detalhes no relatório próprio.
