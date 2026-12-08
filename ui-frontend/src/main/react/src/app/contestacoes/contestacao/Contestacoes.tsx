@@ -1,5 +1,5 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { mensagemErro } from '../../../d5';
 import { formatarData, formatarDataHora, formatarMoeda } from '../../cartoes/formatacao';
@@ -15,6 +15,8 @@ import {
   type TipoObjetoContestado,
 } from './contestacao.api';
 export { carregarContestacoes as loader } from './contestacao.api';
+
+const AVISOS_VISIVEIS = 2;
 
 const SITUACOES: Record<SituacaoContestacao, string> = {
   ABERTA: 'Aberta',
@@ -65,6 +67,14 @@ export function Contestacoes() {
   const [erro, definirErro] = useState('');
   const [aberta, definirAberta] = useState<Contestacao>();
   const [detalhadas, definirDetalhadas] = useState<string[]>([]);
+  const [todosAvisos, definirTodosAvisos] = useState(false);
+
+  useEffect(() => {
+    if (!todosAvisos) return;
+    const fecharComEsc = (e: KeyboardEvent) => e.key === 'Escape' && definirTodosAvisos(false);
+    window.addEventListener('keydown', fecharComEsc);
+    return () => window.removeEventListener('keydown', fecharComEsc);
+  }, [todosAvisos]);
 
   const contestacoes = lista.resultado.projecoes;
   const compra = tipo === 'COMPRA_CARTAO';
@@ -215,19 +225,52 @@ export function Contestacoes() {
           </div>
         </form>
 
-        <section className={estilos['cartao']} aria-label="Avisos">
-          <h2>Avisos</h2>
+        <section className={`${estilos['cartao']} ${estilos['cartaoAvisos']}`} aria-label="Avisos">
+          <div className={estilos['cabecalhoAvisos']}>
+            <h2>Avisos</h2>
+            {dados.notificacoes.length > AVISOS_VISIVEIS && (
+              <button
+                type="button"
+                className={estilos['mais']}
+                aria-label={`Ver todos os ${dados.notificacoes.length} avisos`}
+                title="Ver todos os avisos"
+                onClick={() => definirTodosAvisos(true)}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <circle cx="5" cy="12" r="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <circle cx="19" cy="12" r="2" />
+                </svg>
+              </button>
+            )}
+          </div>
           {dados.notificacoes.length === 0 ? (
             <div className={estilos['vazio']}>Nenhum aviso.</div>
           ) : (
             <ul className={estilos['avisos']}>
-              {dados.notificacoes.map((n, indice) => (
+              {dados.notificacoes.slice(0, AVISOS_VISIVEIS).map((n, indice) => (
                 <li key={indice}>
                   <time>{formatarDataHora(n.momento)}</time>
                   {n.mensagem}
                 </li>
               ))}
             </ul>
+          )}
+          {dados.notificacoes.length > AVISOS_VISIVEIS && (
+            <button
+              type="button"
+              className={estilos['verTodos']}
+              onClick={() => definirTodosAvisos(true)}
+            >
+              Ver mais {dados.notificacoes.length - AVISOS_VISIVEIS}{' '}
+              {dados.notificacoes.length - AVISOS_VISIVEIS === 1 ? 'aviso' : 'avisos'}
+            </button>
           )}
         </section>
       </div>
@@ -303,6 +346,50 @@ export function Contestacoes() {
           </div>
         )}
       </section>
+
+      {todosAvisos && (
+        <div className={estilos['fundoJanela']} onClick={() => definirTodosAvisos(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Todos os avisos"
+            className={estilos['janela']}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={estilos['cabecalhoAvisos']}>
+              <h2>Todos os avisos</h2>
+              <button
+                type="button"
+                className={estilos['mais']}
+                aria-label="Fechar"
+                autoFocus
+                onClick={() => definirTodosAvisos(false)}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <ul className={`${estilos['avisos']} ${estilos['avisosJanela']}`}>
+              {dados.notificacoes.map((n, indice) => (
+                <li key={indice}>
+                  <time>{formatarDataHora(n.momento)}</time>
+                  {n.mensagem}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       <Relogio />
     </main>

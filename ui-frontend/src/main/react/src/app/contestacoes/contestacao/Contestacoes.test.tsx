@@ -167,4 +167,42 @@ describe('F012 — contestações', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Compra do cartão' }));
     expect(screen.getByText(/Nenhuma compra nos últimos 80 dias/)).toBeInTheDocument();
   });
+
+  it('mostra só os avisos mais recentes e abre os outros numa janela', () => {
+    const aviso = (n: number) => ({
+      mensagem: `Contestação 2026-000000000${n} aberta.`,
+      momento: `2026-12-0${n}T10:00:00`,
+    });
+    clienteConsultas.setQueryData(consultaContestacoes.queryKey, {
+      contestaveis: [],
+      transacoes: [],
+      notificacoes: [aviso(3), aviso(2), aviso(1)],
+      hoje: '2026-12-03',
+      prazoContestacaoDias: 80,
+      prazoAnaliseDiasUteis: 10,
+    });
+    clienteConsultas.setQueryData(consultaMinhasContestacoes.queryKey, {
+      resultado: { total: 0, projecoes: [] },
+    });
+
+    render(
+      <QueryClientProvider client={clienteConsultas}>
+        <MemoryRouter>
+          <NotificacoesProvider>
+            <Contestacoes />
+          </NotificacoesProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('Contestação 2026-0000000003 aberta.')).toBeInTheDocument();
+    expect(screen.queryByText('Contestação 2026-0000000001 aberta.')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver mais 1 aviso' }));
+    const janela = screen.getByRole('dialog', { name: 'Todos os avisos' });
+    expect(janela).toHaveTextContent('Contestação 2026-0000000001 aberta.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });
