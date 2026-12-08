@@ -2,19 +2,21 @@
   max-width: 1200px;
   padding: 1rem;
   margin: 1.5rem auto;
-  color: #262626;
-  background: #f6f7f9;
+  color: var(--cb-tinta);
 }
 .tela h1 {
-  font-size: 1.65rem;
+  font-size: var(--cb-titulo);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
   margin-bottom: 0.35rem;
 }
 .tela h2 {
   font-size: 1.1rem;
 }
 .cartao {
-  border: 1px solid #d9dde3;
-  border-radius: 0.6rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-cartao);
   padding: 1.25rem;
   margin: 1rem 0;
   background: white;
@@ -32,13 +34,13 @@
 .campos input:not([type='checkbox']),
 .campos select {
   width: 100%;
-  border: 1px solid #b7bfca;
-  border-radius: 0.35rem;
+  border: 1px solid var(--cb-linha-forte);
+  border-radius: var(--cb-raio-campo);
   padding: 0.6rem;
 }
 .campos fieldset {
-  border: 1px solid #d9dde3;
-  border-radius: 0.35rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-campo);
   padding: 0.75rem;
 }
 .campos legend {
@@ -65,27 +67,28 @@
   gap: 0.4rem;
 }
 .tela button {
-  border: 1px solid #b7bfca;
-  border-radius: 0.35rem;
+  border: 1px solid var(--cb-linha-forte);
+  border-radius: var(--cb-raio-pilula);
   background: white;
-  color: #182332;
+  color: var(--cb-tinta);
   padding: 0.5rem 0.8rem;
 }
 .tela button:disabled {
   opacity: 0.6;
 }
 .tela button[type='submit'] {
-  background: #b84b00;
-  border-color: #a64200;
+  font-weight: 700;
+  background: var(--cb-laranja-tinta);
+  border-color: var(--cb-laranja-tinta);
   color: white;
 }
 .tela button:focus-visible,
 .tela a:focus-visible {
-  outline: 3px solid #262626;
+  outline: 3px solid var(--cb-tinta);
   outline-offset: 3px;
 }
 .rolagem th {
-  background: #f6f7f9;
+  background: var(--cb-superficie);
   font-weight: 500;
 }
 @media (max-width: 600px) {
@@ -97,7 +100,7 @@
   }
 }
 .tela a {
-  color: #a84100;
+  color: var(--cb-laranja-tinta);
 }
 .rolagem {
   overflow-x: auto;
@@ -113,7 +116,7 @@
   text-align: left;
   vertical-align: top;
   padding: 0.75rem;
-  border-bottom: 1px solid #e3e6eb;
+  border-bottom: 1px solid var(--cb-linha);
 }
 .tela small {
   display: block;
@@ -128,7 +131,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px solid #e3e6eb;
+  border-bottom: 1px solid var(--cb-linha);
   overflow-wrap: anywhere;
 }
 .tela dd {

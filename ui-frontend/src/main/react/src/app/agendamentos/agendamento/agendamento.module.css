@@ -2,11 +2,13 @@
   max-width: 1120px;
   margin: 2rem auto;
   padding: 1.5rem;
-  color: #262626;
-  background: #f6f7f9;
+  color: var(--cb-tinta);
 }
 .tela h1 {
-  font-size: 1.8rem;
+  font-size: var(--cb-titulo);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
   margin-bottom: 0.5rem;
 }
 .tela h2 {
@@ -14,8 +16,8 @@
 }
 .cadastro {
   background: white;
-  border: 1px solid #e4e0dc;
-  border-radius: 0.6rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-cartao);
   padding: 1.5rem;
   margin: 1.25rem 0;
 }
@@ -26,8 +28,8 @@
 }
 .cartao {
   background: white;
-  border: 1px solid #e4e0dc;
-  border-radius: 0.6rem;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-cartao);
   padding: 1.5rem;
   margin: 1.25rem 0;
 }
@@ -51,17 +53,18 @@
 .tela input,
 .tela select {
   padding: 0.6rem;
-  border: 1px solid #b8b3ae;
-  border-radius: 0.3rem;
+  border: 1px solid var(--cb-linha-forte);
+  border-radius: var(--cb-raio-campo);
   max-width: 100%;
   min-width: 0;
   background: white;
-  color: #262626;
+  color: var(--cb-tinta);
 }
 .tela button {
-  border: 1px solid #a64200;
-  border-radius: 0.3rem;
-  background: #b84b00;
+  border: 1px solid var(--cb-laranja-tinta);
+  border-radius: var(--cb-raio-pilula);
+  font-weight: 700;
+  background: var(--cb-laranja-tinta);
   color: white;
   padding: 0.55rem 0.85rem;
   cursor: pointer;
@@ -72,11 +75,11 @@
 }
 .tela button:focus-visible,
 .tela a:focus-visible {
-  outline: 3px solid #242424;
+  outline: 3px solid var(--cb-tinta);
   outline-offset: 3px;
 }
 .tela a {
-  color: #944000;
+  color: var(--cb-laranja-escuro);
 }
 .linha {
   display: flex !important;
@@ -84,7 +87,7 @@
   font-weight: normal !important;
 }
 .ajuda {
-  color: #5c5854;
+  color: var(--cb-suave);
   font-size: 0.9rem;
   margin: 0;
 }
@@ -112,12 +115,12 @@
 .tela td,
 .tela th {
   padding: 0.8rem;
-  border-bottom: 1px solid #e4e0dc;
+  border-bottom: 1px solid var(--cb-linha);
   text-align: left;
   vertical-align: top;
 }
 .tela th {
-  background: #faf7f3;
+  background: var(--cb-superficie);
 }
 .tela td small {
   display: block;
@@ -129,10 +132,10 @@
   margin-top: 0.6rem;
   background: transparent;
   border-color: transparent;
-  color: #a84100;
+  color: var(--cb-laranja-tinta);
 }
 .tela [role='alert'] {
-  color: #9a2118;
+  color: var(--cb-vermelho);
 }
 @media (max-width: 600px) {
   .cartao {

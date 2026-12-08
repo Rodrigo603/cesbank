@@ -1,16 +1,15 @@
-/* Estilos locais das telas de cartões (F011), na mesma estrutura das telas da F5 e da F9 e com as cores do protótipo. */
 .tela {
   max-width: 1100px;
   margin: 32px auto;
   padding: 28px;
-  color: #242323;
-  background: #f6f5f3;
-  border-radius: 10px;
-  font-size: 14px;
+  color: var(--cb-tinta);
+  font-size: 15px;
 }
 .tela h1 {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: var(--cb-titulo);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
   margin-bottom: 8px;
 }
 .tela h2 {
@@ -18,7 +17,7 @@
   margin: 0 0 18px;
 }
 .tela p {
-  color: #706e6a;
+  color: var(--cb-suave);
 }
 .navegacao {
   display: flex;
@@ -27,7 +26,7 @@
   margin: 18px 0 24px;
 }
 .navegacao a {
-  color: #b95121;
+  color: var(--cb-laranja-tinta);
 }
 .grade {
   display: grid;
@@ -36,22 +35,22 @@
   align-items: start;
 }
 .cartao {
-  border: 1px solid #e7e3df;
-  border-radius: 7px;
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-campo);
   padding: 24px;
   background: #fff;
   margin-bottom: 20px;
 }
 .limite {
-  border: 1px solid #ead3c4;
-  border-radius: 7px;
+  border: 1px solid var(--cb-laranja-borda);
+  border-radius: var(--cb-raio-campo);
   padding: 24px;
-  background: #fff8f3;
+  background: var(--cb-laranja-nevoa);
   margin-bottom: 22px;
 }
 .limite > span {
   font-size: 12px;
-  color: #706e6a;
+  color: var(--cb-suave);
 }
 .destaque {
   display: block;
@@ -69,7 +68,7 @@
 .composicao dt {
   font-size: 11px;
   font-weight: 400;
-  color: #706e6a;
+  color: var(--cb-suave);
 }
 .composicao dd {
   margin: 4px 0 0;
@@ -92,40 +91,40 @@
 }
 .tela input,
 .tela select {
-  border: 1px solid #d9d4ce;
-  border-radius: 5px;
+  border: 1px solid var(--cb-linha-forte);
+  border-radius: var(--cb-raio-campo);
   padding: 10px;
   width: 100%;
   font-weight: 400;
   background: #fff;
-  color: #242323;
+  color: var(--cb-tinta);
 }
 .tela input[type='radio'] {
   width: auto;
-  accent-color: #b95121;
+  accent-color: var(--cb-laranja-tinta);
 }
 .tela button {
-  background: #b95121;
+  background: var(--cb-laranja-tinta);
   color: white;
   font-weight: 600;
   border: 0;
   padding: 10px 16px;
-  border-radius: 5px;
+  border-radius: var(--cb-raio-pilula);
 }
 .tela button:hover:not(:disabled) {
-  background: #963f18;
+  background: var(--cb-laranja-escuro);
 }
 .tela button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
 .tela :focus-visible {
-  outline: 3px solid #e98e4d;
+  outline: 3px solid var(--cb-laranja);
   outline-offset: 3px;
 }
 .tela button.secundario {
-  background: #edebe8;
-  color: #3a3633;
+  background: var(--cb-superficie);
+  color: var(--cb-tinta);
 }
 .acoes {
   display: flex;
@@ -138,21 +137,21 @@
 .erro,
 .sucesso {
   padding: 12px 14px;
-  border-radius: 5px;
+  border-radius: var(--cb-raio-campo);
   margin: 16px 0;
 }
 .aviso {
-  background: #fff0e5;
-  color: #85501f;
+  background: var(--cb-laranja-nevoa);
+  color: var(--cb-ambar);
 }
 .erro {
-  background: #fff0ee;
-  color: #a02929;
-  border: 1px solid #edc7c3;
+  background: var(--cb-vermelho-nevoa);
+  color: var(--cb-vermelho);
+  border: 1px solid var(--cb-vermelho-borda);
 }
 .sucesso {
-  background: #edf8f1;
-  color: #24764b;
+  background: var(--cb-verde-nevoa);
+  color: var(--cb-verde);
 }
 .rolagem {
   overflow-x: auto;
@@ -165,11 +164,11 @@
 .tela td {
   padding: 11px 10px;
   text-align: left;
-  border-bottom: 1px solid #e7e3df;
+  border-bottom: 1px solid var(--cb-linha);
   white-space: nowrap;
 }
 .tela th {
-  background: #faf9f7;
+  background: var(--cb-superficie);
   font-size: 12px;
 }
 .tela td.numero,
@@ -177,30 +176,30 @@
   text-align: right;
 }
 .escolhida td {
-  background: #fff0e5;
+  background: var(--cb-laranja-nevoa);
 }
 .estado {
-  border-radius: 12px;
+  border-radius: var(--cb-raio-pilula);
   padding: 4px 10px;
   display: inline-block;
-  background: #f0ebe5;
-  color: #856136;
+  background: var(--cb-superficie);
+  color: var(--cb-ambar);
   font-size: 12px;
 }
 .estado.ativo {
-  background: #edf8f1;
-  color: #24764b;
+  background: var(--cb-verde-nevoa);
+  color: var(--cb-verde);
 }
 .estado.inativo {
-  background: #fff0ee;
-  color: #a02929;
+  background: var(--cb-vermelho-nevoa);
+  color: var(--cb-vermelho);
 }
 .vazio {
   padding: 30px;
   text-align: center;
-  border: 1px dashed #e7e3df;
-  border-radius: 7px;
-  color: #706e6a;
+  border: 1px dashed var(--cb-linha);
+  border-radius: var(--cb-raio-campo);
+  color: var(--cb-suave);
 }
 .parcelas {
   margin: 10px 0 0;
@@ -211,16 +210,16 @@
 }
 .tela button.ligacao {
   background: none;
-  color: #963f18;
+  color: var(--cb-laranja-escuro);
   padding: 0;
   text-decoration: underline;
 }
 .tela button.ligacao:hover:not(:disabled) {
   background: none;
-  color: #b95121;
+  color: var(--cb-laranja-tinta);
 }
 .detalhe > td {
-  background: #fbfaf8;
+  background: var(--cb-superficie);
   padding: 4px 10px 14px 30px;
   white-space: normal;
 }
@@ -256,12 +255,12 @@
 }
 .tela a.contestar {
   font-size: 12px;
-  color: #963f18;
+  color: var(--cb-laranja-escuro);
 }
 .historico {
   margin: 0;
   padding-left: 18px;
-  color: #706e6a;
+  color: var(--cb-suave);
 }
 .historico li {
   margin: 4px 0;

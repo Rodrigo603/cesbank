@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
-import { Button, Card, Form } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { entrar, mensagemErroAutenticacao, useNotificacoes } from '../../d5';
 
 interface Credenciais {
@@ -33,28 +33,36 @@ export function Login() {
   });
 
   return (
-    <div
-      className="d-flex justify-content-center align-items-center"
-      style={{ minHeight: '80vh' }}
-    >
-      <Card className="shadow-sm" style={{ width: '24rem' }}>
-        <Card.Body>
-          <h1 className="h4 mb-3 text-center">Entrar</h1>
-          <Form onSubmit={handleSubmit((credenciais) => mutate(credenciais))} noValidate>
-            <Form.Group className="mb-3" controlId="usuario">
-              <Form.Label>Usuário</Form.Label>
-              <Form.Control autoFocus {...register('usuario', { required: true })} />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="senha">
-              <Form.Label>Senha</Form.Label>
-              <Form.Control type="password" {...register('senha', { required: true })} />
-            </Form.Group>
-            <Button type="submit" className="w-100" disabled={!isValid || isPending}>
-              Entrar
-            </Button>
-          </Form>
-        </Card.Body>
-      </Card>
+    <div className="cb-entrada">
+      <section className="cb-entrada-cartao">
+        <h1>Entrar</h1>
+        <p className="cb-entrada-apoio">Acesse sua conta com seu usuário e senha.</p>
+        <Form onSubmit={handleSubmit((credenciais) => mutate(credenciais))} noValidate>
+          <Form.Group className="mb-3" controlId="usuario">
+            <Form.Label>Usuário</Form.Label>
+            <Form.Control
+              autoFocus
+              autoComplete="username"
+              {...register('usuario', { required: true })}
+            />
+          </Form.Group>
+          <Form.Group className="mb-4" controlId="senha">
+            <Form.Label>Senha</Form.Label>
+            <Form.Control
+              type="password"
+              autoComplete="current-password"
+              {...register('senha', { required: true })}
+            />
+          </Form.Group>
+          <Button type="submit" size="lg" className="w-100" disabled={!isValid || isPending}>
+            {isPending ? 'Entrando…' : 'Entrar'}
+          </Button>
+        </Form>
+        <p className="cb-entrada-rodape">
+          Ainda não é cliente?{' '}
+          <Link to="/cadastro/solicitacao-abertura-conta/inclusao">Abra sua conta</Link>
+        </p>
+      </section>
     </div>
   );
 }

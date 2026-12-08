@@ -1,19 +1,18 @@
-/* Bloco de demonstração no pé das telas, como as ferramentas de demonstração do protótipo. */
 .relogio {
-  border: 1px dashed #d9cdc0;
-  background: #f0ece7;
+  border: 1px dashed var(--cb-linha-forte);
+  background: var(--cb-superficie);
   padding: 16px 19px;
-  border-radius: 10px;
+  border-radius: var(--cb-raio-cartao);
   margin-top: 28px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 18px;
   font-size: 13px;
-  color: #706e6a;
+  color: var(--cb-suave);
 }
 .relogio strong {
-  color: #242323;
+  color: var(--cb-tinta);
 }
 .relogio .botoes {
   display: flex;
@@ -22,9 +21,9 @@
 }
 .relogio .botoes button {
   background: #fff;
-  color: #3a3633;
-  border: 1px solid #e7e3df;
-  border-radius: 5px;
+  color: var(--cb-tinta);
+  border: 1px solid var(--cb-linha);
+  border-radius: var(--cb-raio-pilula);
   padding: 6px 11px;
   font-weight: 600;
   font-size: 12px;
