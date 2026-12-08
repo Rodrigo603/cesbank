@@ -40,7 +40,7 @@ Table CEM_CONTRATO {
  CEM_VERSAO bigint [not null]
  CEM_CLIENTE text [not null]
  PCE_ID bigint [not null, unique, ref: > PCE_PROPOSTA.PCE_ID]
- CEM_CONTA text [not null]
+ CEM_CONTA text // Ausente antes da ativação; domínio exige vínculo nos estados financeiros.
  CEM_CONDICOES_VALOR decimal(17,2) [not null]
  CEM_CONDICOES_MESES integer [not null]
  CEM_CONDICOES_JUROSMENSAIS decimal(20,10) [not null]

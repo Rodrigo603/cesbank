@@ -72,6 +72,12 @@ BigDecimal anual
    }
    Service CalculoPrice { BigDecimal prestacao(BigDecimal valor, BigDecimal juros, int meses); }
    Service TributoCredito { BigDecimal calcular(@CondicoesEmprestimo condicoes); }
+   ValueObject CriteriosAnaliseCredito {
+int mesesHistorico
+def DateTime inicio(DateTime instante);
+def DateTime fim(DateTime instante);
+def BigDecimal media(BigDecimal totalCreditos);
+   }
    Service IParametrosCredito { @PoliticaCredito vigente(String cliente); }
    ValueObject Dados {
     BigDecimal rendaMensal
@@ -89,7 +95,7 @@ BigDecimal anual
     -ContratoEmprestimoIdentificador identificador key
 String cliente
 String proposta
-String conta
+nullable String conta
 -CondicoesEmprestimo condicoes
 -List<ParcelaEmprestimo> parcelas
 -List<HistoricoContrato> historico
@@ -99,6 +105,8 @@ BigDecimal moraMensal
 Collection<String> comandosProcessados
 BigDecimal amortizadoAntecipadamente
 Date dataUltimaAmortizacao
+def void decidirAnalise(@CondicoesEmprestimo condicoes, @DecisaoCredito decisao);
+def void vincularConta(String conta);
 def void ativar(String operacao, DateTime instante);
 def void registrarCobranca(int numero, String resultado, String operacao, DateTime instante);
 def @QuitacaoAntecipada simularQuitacao(@ModalidadeQuitacao modalidade, BigDecimal valor, Date data);
