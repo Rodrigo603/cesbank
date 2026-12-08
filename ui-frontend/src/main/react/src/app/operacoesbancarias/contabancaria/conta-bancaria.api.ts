@@ -10,6 +10,9 @@ export interface Limites {
 export const baseContaBancaria = '/operacoesbancarias/conta-bancaria';
 const api = '/backend' + baseContaBancaria;
 
+export const rotaLimitesConta = (conta: string) =>
+  '/operacoesbancarias/limites-conta/' + encodeURIComponent(conta) + '/visualizacao';
+
 export const consultaContas = queryOptions({
   queryKey: ['F002', 'contas'],
   queryFn: ({ signal }) =>
@@ -22,15 +25,4 @@ export const consultaContas = queryOptions({
     ]).then(([contas, tetos]) => ({ contas: contas.resultado.projecoes, tetos })),
   retry: false,
 });
-export const contaBancariaApi = {
-  configurarLimites: (id: string, limites: Limites) =>
-    chamarApi<void>(api + '/' + encodeURIComponent(id) + '/configurar-limites', {
-      method: 'POST',
-      corpo: {
-        diario: { valor: limites.diario, moeda: 'BRL' },
-        porTransacao: { valor: limites.porTransacao, moeda: 'BRL' },
-        noturno: { valor: limites.noturno, moeda: 'BRL' },
-      },
-    }),
-};
 export const atualizarContas = () => clienteConsultas.invalidateQueries({ queryKey: ['F002'] });

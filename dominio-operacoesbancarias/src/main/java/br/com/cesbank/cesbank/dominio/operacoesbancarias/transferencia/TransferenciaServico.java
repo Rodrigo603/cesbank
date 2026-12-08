@@ -33,6 +33,7 @@ public final class TransferenciaServico
   private final ILancamentoContaRepositorio lancamentos;
   private final Optional<IClienteOperacoesConsulta> identidade;
   private final Optional<IChavePixConsulta> chaves;
+  private final Optional<ILimitesVigentesConsulta> limites;
   private final RandomGenerator aleatorio = new SecureRandom();
 
   public TransferenciaServico(
@@ -41,7 +42,8 @@ public final class TransferenciaServico
       IContaBancariaRepositorio contas,
       ILancamentoContaRepositorio lancamentos,
       Optional<IClienteOperacoesConsulta> identidade,
-      Optional<IChavePixConsulta> chaves) {
+      Optional<IChavePixConsulta> chaves,
+      Optional<ILimitesVigentesConsulta> limites) {
     super(
         seguranca, transferencias, "Transferência existente: %s", IDENTIFICADOR_INEXISTENTE_MODELO);
     this.transferencias = Objects.requireNonNull(transferencias);
@@ -49,6 +51,7 @@ public final class TransferenciaServico
     this.lancamentos = Objects.requireNonNull(lancamentos);
     this.identidade = Objects.requireNonNull(identidade);
     this.chaves = Objects.requireNonNull(chaves);
+    this.limites = Objects.requireNonNull(limites);
   }
 
   public String clienteAutenticado() {
@@ -110,7 +113,11 @@ public final class TransferenciaServico
             instante);
     var recusa =
         destino.isAtiva()
-            ? origem.avaliarDebito(valor, transferidoNoDia(origemId, instante), isNoturno(instante))
+            ? origem.avaliarDebito(
+                valor,
+                debitadoNoDia(origemId, instante),
+                isNoturno(instante),
+                limitesVigentes(origem))
             : Optional.of(RecusaMovimentacao.CONTA_INEXISTENTE_OU_INATIVA);
     if (recusa.isPresent()) {
       transferencia.rejeitar(recusa.orElseThrow(), instante);
@@ -198,10 +205,30 @@ public final class TransferenciaServico
     throw new IllegalStateException("Não foi possível gerar identificador de ponta a ponta único");
   }
 
-  private Dinheiro transferidoNoDia(ContaBancariaIdentificador conta, Instant instante) {
+  public LimitesTransferencia limitesVigentes(ContaBancaria conta) {
+    Objects.requireNonNull(conta);
+    return limites.flatMap(consulta -> consulta.consultar(conta)).orElse(conta.getLimites());
+  }
+
+  public Dinheiro debitadoNoDia(ContaBancariaIdentificador conta, Instant instante) {
+    Objects.requireNonNull(conta);
+    Objects.requireNonNull(instante);
     var dia = instante.atZone(FUSO).toLocalDate();
-    return transferencias.somarTransferidoPorContaOrigem(
-        conta, dia.atStartOfDay(FUSO).toInstant(), dia.plusDays(1).atStartOfDay(FUSO).toInstant());
+    var inicio = dia.atStartOfDay(FUSO).toInstant();
+    var fim = dia.plusDays(1).atStartOfDay(FUSO).toInstant();
+    return transferencias
+        .somarTransferidoPorContaOrigem(conta, inicio, fim)
+        .somar(lancamentos.somarDebitosPorReferencia(
+                conta, LancamentoConta.PREFIXO_REFERENCIA_BOLETO, inicio, fim));
+  }
+
+  public Optional<RecusaMovimentacao> avaliarDebitoDiario(
+      ContaBancaria conta, Dinheiro valor, Instant instante) {
+    Objects.requireNonNull(conta);
+    Objects.requireNonNull(valor);
+    Objects.requireNonNull(instante);
+    return limitesVigentes(conta)
+        .avaliarDiario(valor, debitadoNoDia(conta.getIdentificador().orElseThrow(), instante));
   }
 
   private void registrarLancamentos(

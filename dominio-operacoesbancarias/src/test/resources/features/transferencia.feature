@@ -73,6 +73,26 @@ Funcionalidade: F002 — Iniciação de transferência
     Quando confirmo a transferência de "150.00" para a conta de destino às "14:00"
     Então a transferência fica "REJEITADA" com o código "LimiteDiarioExcedido"
 
+  @RN006 @F007
+  Cenário: Limites vigentes da configuração de limites prevalecem sobre os da conta
+    Dado que a configuração de limites define diário "300.00", por transação "200.00" e noturno "100.00"
+    Quando confirmo a transferência de "250.00" para a conta de destino às "14:00"
+    Então a transferência fica "REJEITADA" com o código "LimitePorTransacaoExcedido"
+
+  @RN006 @F003
+  Cenário: Pagamentos de boleto do dia contam no limite diário da transferência
+    Dado que a conta de origem tem limites diário "1000.00", por transação "800.00" e noturno "500.00"
+    E que a conta de origem já pagou "900.00" em boletos hoje
+    Quando confirmo a transferência de "150.00" para a conta de destino às "14:00"
+    Então a transferência fica "REJEITADA" com o código "LimiteDiarioExcedido"
+
+  @RN006 @F003
+  Cenário: Débito de boleto respeita o limite diário somado às transferências
+    Dado que a conta de origem tem limites diário "1000.00", por transação "800.00" e noturno "500.00"
+    E que a conta de origem já transferiu "600.00" hoje
+    E que a conta de origem já pagou "300.00" em boletos hoje
+    Então um débito de boleto de "150.00" às "14:00" é recusado com o código "LimiteDiarioExcedido"
+
   @RN007
   Cenário: Limite noturno restringe o valor entre 20h e 6h
     Quando confirmo a transferência de "1500.00" para a conta de destino às "22:30"

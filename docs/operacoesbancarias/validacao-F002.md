@@ -33,7 +33,7 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | RN003 Origem ≠ destino | `Transferencia` (construtor), `TransferenciaServico` | origem e destino iguais |
 | RN004 Prévia mascarada e confirmação | `PreviaTransferencia`, `Titular.nomeAbreviado/documentoMascarado`, `PedidoTransferencia.confirmado` | prévia, sem confirmação |
 | RN005 Saldo disponível | `ContaBancaria.getSaldoDisponivel/avaliarDebito` | saldo com bloqueio |
-| RN006 Limite diário | `LimitesTransferencia.avaliar`, `ITransferenciaRepositorio.somarTransferidoPorContaOrigem` | soma do dia |
+| RN006 Limite diário | `LimitesTransferencia.avaliar/avaliarDiario`, `TransferenciaServico.debitadoNoDia/limitesVigentes`, SPI `ILimitesVigentesConsulta` (`LimitesVigentesF7Adaptador`) | soma do dia, boletos do dia, limites vigentes da F007; `LimitesVigentesF7AdaptadorTest` |
 | RN007 Limite noturno | `LimitesTransferencia.isHorarioNoturno/avaliar` | 22h30 e 06h00 |
 | RN008 Valor mínimo e por transação | `PedidoTransferencia`, `LimitesTransferencia` | valor zero, acima do limite |
 | RN009 Débito e crédito atômicos | `TransferenciaServico` + transação do D5 por POST, bloqueio em ordem | débito e crédito com lançamentos |
@@ -43,9 +43,31 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | RN013 Valores exatos | `Dinheiro` | duas casas decimais |
 | RN014 Comprovante | `Comprovante`, `ParteComprovante` | comprovante por chave e por conta |
 | RN015 Configuração de limites | `LimitesTransferencia`, `ContaBancariaServico.configurarLimites` | até o teto, acima do teto |
-| RN016 Abertura pelo cadastro | `ContaBancariaServico.abrir`, `AberturaContaAdaptador` | abertura, abertura repetida |
+| RN016 Abertura pelo cadastro | `ContaBancariaServico.abrir`, `AberturaContaAdaptador`, `LimitesContaIniciais` | abertura, abertura repetida |
 | RN017 Movimentação por integração | `LancamentoContaServico.movimentar`, `OperacoesContaAdaptador` | sem saldo, mesma referência, crédito |
 | RN018 Consulta de conta para chaves | `ContaChavesPixAdaptador` | coberto pelo F001 |
+| RN019 Débito do boleto | `OperacoesContaBoletoAdaptador`, `TransferenciaServico.avaliarDebitoDiario`, `LancamentoConta.PREFIXO_REFERENCIA_BOLETO` | débito de boleto acima do limite diário; `OperacoesContaBoletoAdaptadorTest` |
+
+## Integração com os outros integrantes (07/12)
+
+| Arquivo | Alteração | Motivo |
+|---|---|---|
+| `dominio-operacoesbancarias/.../contabancaria/spi/ILimitesVigentesConsulta.java` | criado | Porta para ler os limites vigentes sem o domínio da F002 importar o pacote da F007, que já importa `contabancaria` |
+| `.../contabancaria/LimitesTransferencia.java` | `avaliarDiario` | Mesma regra de limite diário para transferência e boleto |
+| `.../contabancaria/ContaBancaria.java` | sobrecarga de `avaliarDebito` com os limites vigentes | A assinatura anterior continua e usa os limites da conta |
+| `.../lancamentoconta/LancamentoConta.java` | `PREFIXO_REFERENCIA_BOLETO` | Identificar os débitos de boleto (tipo `OUTROS`, referência `BOLETO:<pagamento>`); o catálogo de tipos não muda porque a F014 o verifica |
+| `.../lancamentoconta/spi/ILancamentoContaRepositorio.java` | `somarDebitosPorReferencia` | Somar os boletos do dia no limite diário |
+| `.../transferencia/TransferenciaServico.java` | parâmetro `Optional<ILimitesVigentesConsulta>`; `limitesVigentes`, `debitadoNoDia`, `avaliarDebitoDiario` | Usar os limites da F007 e somar boletos no limite diário |
+| `infraestrutura/.../lancamentoconta/ILancamentoContaRepositorioJpa.java` e `LancamentoContaRepositorio.java` | consulta `somar` | Implementar `somarDebitosPorReferencia` |
+| `infraestrutura/.../contabancaria/LimitesVigentesF7Adaptador.java` | criado | Ler `LimitesConta` da F007 pela conta e limitar aos tetos |
+| `infraestrutura/.../contabancaria/LimitesContaIniciais.java` | criado | Criar a configuração inicial da F007 quando ainda não existe |
+| `infraestrutura/.../contabancaria/AberturaContaAdaptador.java` | cria `LimitesConta` com o limite de saque da F005 | Pendência P03 do Integrante 2 |
+| `infraestrutura/.../contabancaria/ContasDemonstracao.java` | cria `LimitesConta` (saque R$ 1.000,00) | Tela da F007 funcionar com as contas de demonstração |
+| `infraestrutura/.../lancamentoconta/OperacoesContaBoletoAdaptador.java` | criado | Implementar `IOperacoesContaBoleto` da F003 |
+| `ui-frontend/.../contabancaria/ContasBancarias.tsx` e `conta-bancaria.api.ts` | formulário trocado por link para a F007 | Uma única tela de limites |
+| `ui-frontend/.../contabancaria/FormularioLimites.tsx` | removido | Sem uso após a troca |
+| `TransferenciaStepDefinitions.java`, `transferencia.feature` | construtor com o novo parâmetro; 3 cenários | Limites da F007 e boletos no limite diário |
+| `LimitesVigentesF7AdaptadorTest.java`, `OperacoesContaBoletoAdaptadorTest.java` | criados | Cobrir os adaptadores |
 
 ## Mapa de histórias
 

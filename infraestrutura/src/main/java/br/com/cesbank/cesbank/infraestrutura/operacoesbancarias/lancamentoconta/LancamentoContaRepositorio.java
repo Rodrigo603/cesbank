@@ -1,12 +1,15 @@
 package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.lancamentoconta;
 
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaIdentificador;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.lancamentoconta.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.lancamentoconta.spi.ILancamentoContaRepositorio;
 import br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.contabancaria.IContaBancariaRepositorioJpa;
 import dev.sauloaraujo.d5.framework.dominio.AgregadoInexistenteExcecao;
 import dev.sauloaraujo.d5.framework.infraestrutura.AgregadoRepositorioAbstrato;
+import java.time.Instant;
 import java.util.*;
+import org.apache.commons.lang3.Validate;
 
 public final class LancamentoContaRepositorio
     extends AgregadoRepositorioAbstrato<
@@ -57,6 +60,28 @@ public final class LancamentoContaRepositorio
         .findFirst()
         .map(id -> new LancamentoContaIdentificador(id.toString()))
         .orElseThrow(() -> new NoSuchElementException("Lançamento inexistente"));
+  }
+
+  @Override
+  public Dinheiro somarDebitosPorReferencia(
+      ContaBancariaIdentificador conta, String prefixoReferencia, Instant inicio, Instant fim) {
+    Objects.requireNonNull(conta);
+    Validate.notBlank(prefixoReferencia, "Prefixo da referência obrigatório");
+    Objects.requireNonNull(inicio);
+    Objects.requireNonNull(fim);
+    Long id;
+    try {
+      id = Long.valueOf(conta.toString());
+    } catch (NumberFormatException erro) {
+      return Dinheiro.zero(Dinheiro.REAL);
+    }
+    var padrao = semCuringas(prefixoReferencia) + "%";
+    return new Dinheiro(
+        jpa.somar(id, NaturezaLancamento.DEBITO, padrao, inicio, fim), Dinheiro.REAL);
+  }
+
+  private static String semCuringas(String prefixo) {
+    return prefixo.replace("%", "").replace("_", "");
   }
 
   private List<Long> buscarReferencias(

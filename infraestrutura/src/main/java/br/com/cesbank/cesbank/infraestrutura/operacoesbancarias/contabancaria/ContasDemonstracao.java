@@ -2,6 +2,7 @@ package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.contabancaria;
 
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaRepositorio;
 import java.util.*;
 import org.slf4j.*;
 import org.springframework.boot.*;
@@ -16,11 +17,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ConditionalOnProperty(name = "cesbank.demonstracao.ativa", havingValue = "true", matchIfMissing = true)
 public class ContasDemonstracao implements ApplicationRunner {
   private static final Logger LOG = LoggerFactory.getLogger(ContasDemonstracao.class);
+  static final Dinheiro SAQUE_DEMONSTRACAO = Dinheiro.reais("1000.00");
   private final IContaBancariaRepositorio contas;
+  private final ILimitesContaRepositorio limites;
   private final TransactionTemplate transacao;
 
-  public ContasDemonstracao(IContaBancariaRepositorio contas, PlatformTransactionManager gerente) {
+  public ContasDemonstracao(
+      IContaBancariaRepositorio contas,
+      ILimitesContaRepositorio limites,
+      PlatformTransactionManager gerente) {
     this.contas = Objects.requireNonNull(contas);
+    this.limites = Objects.requireNonNull(limites);
     this.transacao = new TransactionTemplate(Objects.requireNonNull(gerente));
   }
 
@@ -42,19 +49,25 @@ public class ContasDemonstracao implements ApplicationRunner {
   private void criar(
       String cliente, String numero, TipoConta tipo, String nome, String cpf, String saldo) {
     var dados = DadosBancarios.cesbank(ContaBancaria.AGENCIA_PADRAO, numero);
-    if (contas.existePorDadosBancarios(dados)) return;
-    contas.incluir(
-        new ContaBancaria(
-            Optional.empty(),
-            cliente,
-            dados,
-            tipo,
-            new Titular(nome, cpf),
-            true,
-            Dinheiro.reais(saldo),
-            Dinheiro.reais("0.00"),
-            LimitesTransferencia.maximos(),
-            Optional.empty()));
+    if (contas.existePorDadosBancarios(dados)) {
+      LimitesContaIniciais.garantir(
+          limites, contas.buscarPorDadosBancarios(dados), SAQUE_DEMONSTRACAO);
+      return;
+    }
+    var conta =
+        contas.incluir(
+            new ContaBancaria(
+                Optional.empty(),
+                cliente,
+                dados,
+                tipo,
+                new Titular(nome, cpf),
+                true,
+                Dinheiro.reais(saldo),
+                Dinheiro.reais("0.00"),
+                LimitesTransferencia.maximos(),
+                Optional.empty()));
+    LimitesContaIniciais.garantir(limites, conta, SAQUE_DEMONSTRACAO);
     LOG.info("Conta de demonstração {}/{} criada para o cliente {}", dados.agencia(), numero, cliente);
   }
 }
