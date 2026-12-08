@@ -36,3 +36,13 @@ Funcionalidade: F9 — Contrato de empréstimo
     Dado o contrato está liquidado
     Quando uma ativação é solicitada
     Então a transição é rejeitada e o histórico permanece preservado
+
+Cenário: Cancelar crédito aprovado antes da liberação
+    Dado um contrato em análise sem conta vinculada
+    Quando o crédito é aprovado e eu cancelo antes da liberação
+    Então o contrato está cancelado sem conta e não pode ser ativado
+
+  Cenário: Preservar a recusa no histórico do contrato
+    Dado um contrato em análise sem conta vinculada
+    Quando a análise recusa por restrição cadastral
+    Então o histórico registra análise e recusa com motivo e sem liberação
