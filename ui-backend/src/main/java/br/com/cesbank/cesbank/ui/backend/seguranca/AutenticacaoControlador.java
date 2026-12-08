@@ -8,7 +8,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoServico;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.FaturaServico;
+import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.VinculoChavePixServico;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ContestacaoServico;
+import br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente.DadosClienteServico;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.LimitesContaServico;
 
 import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
 import dev.sauloaraujo.d5.framework.ui.Backend;
@@ -20,13 +23,21 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 	private final CompraCartaoServico compraCartaoServico;
 	private final FaturaServico faturaServico;
 	private final ContestacaoServico contestacaoServico;
+	private final VinculoChavePixServico vinculoChavePixServico;
+	private final DadosClienteServico dadosClienteServico;
+	private final LimitesContaServico limitesContaServico;
 
 	public AutenticacaoControlador(ISegurancaServico segurancaServico, CompraCartaoServico compraCartaoServico,
-			FaturaServico faturaServico, ContestacaoServico contestacaoServico) {
+			FaturaServico faturaServico, ContestacaoServico contestacaoServico,
+			VinculoChavePixServico vinculoChavePixServico, DadosClienteServico dadosClienteServico,
+			LimitesContaServico limitesContaServico) {
 		super(segurancaServico);
 		this.compraCartaoServico = Objects.requireNonNull(compraCartaoServico);
 		this.faturaServico = Objects.requireNonNull(faturaServico);
 		this.contestacaoServico = Objects.requireNonNull(contestacaoServico);
+		this.vinculoChavePixServico = Objects.requireNonNull(vinculoChavePixServico);
+		this.dadosClienteServico = Objects.requireNonNull(dadosClienteServico);
+		this.limitesContaServico = Objects.requireNonNull(limitesContaServico);
 	}
 
 	@Override
@@ -34,6 +45,10 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 		var compraCartao = compraCartaoServico.criarAutorizacoes(Optional.empty());
 		var fatura = faturaServico.criarAutorizacoes(Optional.empty());
 		var contestacao = contestacaoServico.criarAutorizacoes(Optional.empty());
-		return new AutenticacaoRecurso(segurancaServico.getUsuario(), compraCartao, fatura, contestacao);
+		var vinculoChavePix = vinculoChavePixServico.criarAutorizacoes(Optional.empty());
+		var dadosCliente = dadosClienteServico.criarAutorizacoes(Optional.empty());
+		var limitesConta = limitesContaServico.criarAutorizacoes(Optional.empty());
+		return new AutenticacaoRecurso(segurancaServico.getUsuario(), compraCartao, fatura, contestacao,
+				vinculoChavePix, dadosCliente, limitesConta);
 	}
 }
