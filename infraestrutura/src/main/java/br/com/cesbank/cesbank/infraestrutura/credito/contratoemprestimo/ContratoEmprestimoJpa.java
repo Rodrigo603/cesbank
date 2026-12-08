@@ -32,9 +32,8 @@ public class ContratoEmprestimoJpa implements IAgregadoJpa<ContratoEmprestimo> {
   @JoinColumn(name = "PCE_ID", unique = true)
   private PropostaCreditoJpa proposta;
 
-  @NotNull
   @Column(name = "CEM_CONTA", columnDefinition = "text")
-  private String conta;
+  private @Nullable String conta;
 
   @Embedded private CondicoesEmprestimoDados condicoes;
 
@@ -91,7 +90,7 @@ public class ContratoEmprestimoJpa implements IAgregadoJpa<ContratoEmprestimo> {
       @Nullable Long identificador,
       String cliente,
       PropostaCreditoJpa proposta,
-      String conta,
+      @Nullable String conta,
       CondicoesEmprestimoDados condicoes,
       List<ParcelaEmprestimoDados> parcelas,
       List<HistoricoContratoDados> historico,
@@ -139,7 +138,7 @@ public class ContratoEmprestimoJpa implements IAgregadoJpa<ContratoEmprestimo> {
         c.getIdentificador().map(x -> Long.valueOf(x.toString())).orElse(null),
         c.getCliente(),
         proposta,
-        c.getConta(),
+        c.getContaVinculada().orElse(null),
         CondicoesEmprestimoDados.de(c.getCondicoes()),
         c.getParcelas().stream().map(ParcelaEmprestimoDados::de).toList(),
         c.getHistorico().stream().map(HistoricoContratoDados::de).toList(),
@@ -159,12 +158,12 @@ public class ContratoEmprestimoJpa implements IAgregadoJpa<ContratoEmprestimo> {
   }
 
   public ContratoEmprestimo paraDominio() {
-    return new ContratoEmprestimo(
+    return ContratoEmprestimo.reconstituir(
         Optional.of(
             new ContratoEmprestimoIdentificador(Objects.requireNonNull(identificador).toString())),
         cliente,
         Objects.requireNonNull(proposta.getIdentificador()).toString(),
-        conta,
+        Optional.ofNullable(conta),
         condicoes.paraDominio(),
         parcelas.stream().map(ParcelaEmprestimoDados::paraDominio).toList(),
         historico.stream().map(HistoricoContratoDados::paraDominio).toList(),
