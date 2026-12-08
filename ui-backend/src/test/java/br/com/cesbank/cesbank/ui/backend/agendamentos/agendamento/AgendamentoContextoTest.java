@@ -10,9 +10,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest(
     properties = {
-      "spring.datasource.url=jdbc:h2:mem:f004-contexto;DB_CLOSE_DELAY=-1",
-      "spring.datasource.username=sa",
-      "spring.datasource.password=",
+      "spring.datasource.url=${cesbank.test.datasource.url:jdbc:h2:mem:f004-contexto;DB_CLOSE_DELAY=-1}",
+      "spring.datasource.username=${cesbank.test.datasource.username:sa}",
+      "spring.datasource.password=${cesbank.test.datasource.password:}",
       "spring.jpa.hibernate.ddl-auto=create-drop",
       "cesbank.agendamentos.ativo=false"
     })

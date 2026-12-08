@@ -1,5 +1,43 @@
 # Integração do Integrante 5 — 05/12/2026
 
+## Reavaliação das pendências — 08/12/2026
+
+Base desta revisão: 496e6fa, árvore inicialmente limpa. Esta seção atualiza o estado das pendências; os resultados datados de 05/12 abaixo são históricos. A seção do integrante 2 foi preservada integralmente.
+
+- **Entregue parcialmente pelos colegas:** existe `OperacoesContaBoletoAdaptador`, que implementa `IOperacoesContaBoleto`, valida titularidade e coordena débito, limite diário e deduplicação. Não deve mais ser solicitado como se estivesse inteiramente ausente. A implementação ainda grava `TipoLancamento.OUTROS`; o catálogo não possui `BOLETO`. Não cabe à F004/F014 corrigir esse código ou reclassificar lançamentos por heurística.
+- **Ainda externo:** não há provedor de produção registrado para `IExecucaoPagamento`. A F002 continua exigindo cliente da sessão e retorna a transferência anterior pelo UUID, inclusive se rejeitada. Não criar sessão artificial, reimplementar débito ou trocar UUID para contornar a idempotência. Integrante 1 precisa publicar a entrada financeira adequada; integrante 3 precisa concluir a integração de boleto, incluindo a origem de cobrança `IRegistroCobrancaBoleto`.
+- **Tarefa futura nossa, condicionada às entregas:** adaptar/compor e registrar o provedor de execução nos arquivos de agendamentos, preservando os três tipos de pagamento, as transações, as novas tentativas e a deduplicação. Executar os testes do fluxo completo após receber os contratos. A ponta SPI existente continua disponível; não registrar o ramo de boleto sozinho como se atendesse todos os pagamentos.
+- **Segunda via de boleto:** `PagamentoBoleto` preserva data de liquidação e valores, mas não o instante nem o retrato completo das partes. `ComprovanteBoleto` também não publica esses dados. Integrante 3 precisa preservar/publicar o original requerido; depois adaptaremos a F014 nos nossos arquivos. A segunda via de transferência já consome o retrato disponível. Não reconstruir histórico com cadastros atuais nem inventar horário.
+- **Autenticação central:** o integrante 6 acrescentou permissões das suas funcionalidades, mas `agendamento`, `favorito` e `solicitacaoEmissao` continuam ausentes do recurso central. O responsável precisa publicar esses três campos; o menu próprio já os prioriza e mantém a consulta própria enquanto ausentes.
+- **Identidade:** o vínculo canônico login/cliente cadastrado continua dependência dos integrantes 1 e 6, conforme o registro P05 do integrante 2. Os nossos adaptadores usam o contrato operacional existente e não inventam conversão de identificadores. Validar a integração novamente quando o vínculo for disponibilizado.
+
+### Ajuste mínimo e validação desta etapa
+
+Os testes próprios `AgendamentoContextoTest`, `FavoritoContextoTest` e `DocumentoContextoTest` agora aceitam `cesbank.test.datasource.url`, `cesbank.test.datasource.username` e `cesbank.test.datasource.password`. H2 continua sendo o padrão. Nenhum teste novo, mudança de regra de negócio ou alteração na configuração da aplicação. A documentação de validação da F008 explica o uso.
+
+Para repetir em PostgreSQL, usar uma instância/banco exclusivamente de teste, pois esses contextos usam `create-drop` e dados fictícios. Executar `mvn -o -pl ui-backend -am test -Dtest=AgendamentoContextoTest,FavoritoContextoTest,DocumentoContextoTest -Dsurefire.failIfNoSpecifiedTests=false -Dcesbank.test.datasource.url=jdbc:postgresql://127.0.0.1:55435/postgres -Dcesbank.test.datasource.username=integrante5_test`, acrescentando as opções locais de cache/agente Mockito quando necessárias. A instância temporária usa porta 55435 e diretório externo ao repositório; não é o banco do serviço da equipe. Não reutilizar essas opções contra dados reais.
+
+### Resultados de 08/12/2026
+
+- Suíte Java completa: **594 testes em 88 suítes**, sem falhas, erros ou ignorados; compilação até ui-backend aprovada.
+- PostgreSQL **18.6 real, temporário e isolado**: **11 testes dos três contextos**, sem falhas ou erros. Os logs confirmam PostgreSQLDialect e conexão na porta 55435. O cenário HTTP usou serviços/repositórios financeiros reais, usuário de teste e dados fictícios; verificou cadastro de favorito, transferência, repetição sem débito duplicado e emissão/download de segunda via CSV. Agendamentos verificou persistência de aviso único e rollback conjunto de aviso/confirmação. A instância foi encerrada ao concluir.
+- Frontend: TypeScript aprovado; **90 testes em 23 arquivos**, todos aprovados; build aprovado com **509 módulos e 58 arquivos**. Nenhum arquivo React alterado nesta etapa.
+- Logs e resumos: `../tmp/integrante5-20261208-{java,postgres,frontend,build}.log` e `../tmp/integrante5-20261208-{java,postgres}-resumo.json`, fora do repositório. Reutilizados PostgreSQL, Java, Maven, Node e cache já instalados; nada baixado.
+
+A pendência de não ter executado nossos testes no PostgreSQL foi resolvida para os cenários acima. Isso não comprova ambiente de implantação final, navegador conectado ao backend real, todas as regras no PostgreSQL ou execução financeira automática ainda sem provedor. Os bloqueios financeiros não são eliminados por testes de banco ou por colaboradores simulados.
+
+### Arquivos alterados nesta etapa
+
+| Arquivo | Alteração e motivo |
+|---|---|
+| `ui-backend/src/test/java/br/com/cesbank/cesbank/ui/backend/agendamentos/agendamento/AgendamentoContextoTest.java` | Permitir banco de teste configurável, mantendo H2 como padrão e os cenários existentes. |
+| `ui-backend/src/test/java/br/com/cesbank/cesbank/ui/backend/favoritos/favorito/FavoritoContextoTest.java` | Executar os mesmos fluxos HTTP reais também no PostgreSQL, sem duplicar testes. |
+| `ui-backend/src/test/java/br/com/cesbank/cesbank/ui/backend/documentacaobancaria/solicitacaoemissao/DocumentoContextoTest.java` | Validar o contexto de documentos no banco configurado, preservando os testes existentes. |
+| `docs/favoritos/validacao-F008.md` | Explicar a configuração do banco descartável e registrar o resultado adicional. |
+| `docs/agendamentos/integracao-integrante5.md` | Corrigir o estado do adaptador de boleto, separar tarefas futuras nossas e externas e registrar evidências/limites. |
+
+Nenhum arquivo de produção, modelo CML/DBML, configuração compartilhada ou código de colega alterado. Não há alteração de regra, interface pública ou banco da equipe. A seção do integrante 2 foi comparada com HEAD e permanece integralmente preservada. Diff e status conferidos; sem stage, commit ou push.
+
 ## Escopo e autorização
 
 Base inicial: commit 125fa81, árvore de trabalho limpa. Funcionalidades F004, F008 e F014 do integrante 5. Exceção expressamente autorizada pelo usuário: registrar suas rotas em ui-frontend/src/main/react/src/app/rotas.tsx e seus itens de menu em ui-frontend/src/main/react/src/app/App.tsx. Nesses dois arquivos, somente adições de navegação. Nenhum POM ou outro arquivo de colega foi alterado. Sem commit, push ou instalação de dependência.
@@ -49,9 +87,9 @@ Logs e build ficam em ../tmp/integrante5-integracao-*.log e ../tmp/f004-build, f
 | Pendência | Responsável | O que precisa fornecer |
 |---|---|---|
 | Pix/transferência automática sem sessão | Integrante 1 (F002) | Entrada financeira adequada a execução agendada com cliente/origem explícitos e autorização interna apropriada. Preservar saldo, limites, bloqueios, transação do chamador e deduplicação de efeitos confirmados. Recusa temporária deve permitir reavaliar nova tentativa; simplesmente repetir a entrada atual retorna a rejeição já registrada. A ponta IExecucaoPagamento está definida e testada na F004; seu adaptador final poderá precisar de mapeamento após a publicação do contrato. |
-| Liquidação financeira de boleto | Integrantes 1 (movimentação/lançamentos), 3 (F003) e 6 (limites F007) | Atender IOperacoesContaBoleto com débito, limite diário e lançamento BOLETO atômicos; publicar o tipo apropriado no catálogo financeiro e conectar o registro de cobrança. ExecucaoBoletoAgendado já existe; não foi registrado como provedor único, pois não atende Pix/transferência e depende dessas integrações. |
+| Liquidação financeira de boleto | Integrantes 1 (movimentação/lançamentos), 3 (F003) e 6 (limites F007) | Atualização de 08/12: IOperacoesContaBoleto já possui OperacoesContaBoletoAdaptador com débito/limite diário; falta classificar o lançamento como BOLETO em vez de OUTROS, concluir o registro de cobrança e a composição com execução de transferências. Integração dos limites vigentes deve ser preservada. ExecucaoBoletoAgendado já existe; não foi registrado como provedor único, pois não atende Pix/transferência e depende dessas integrações. |
 | Comprovante de outros tipos de operação | Responsável pela operação (1/3 ou outro conforme origem) | Fonte do retrato original com os campos necessários. A F014 já emite os comprovantes disponíveis de transferência. Campos históricos que a origem não guardou não podem ser reconstruídos pelo adaptador; não inventar hora de boleto nem substituir por dados atuais. |
-| Validação no ambiente final | Equipe, com os adaptadores entregues | PostgreSQL real, execução automática financeira e canais adicionais caso sejam exigidos. O canal interno existente de notificações está integrado; não se declara envio por e-mail/SMS. |
+| Validação no ambiente final | Equipe, com os adaptadores entregues | Atualização de 08/12: os três contextos próprios passaram no PostgreSQL real isolado. Continuam pendentes o ambiente de implantação final, o fluxo de navegador com backend real e a execução automática financeira. Canais adicionais somente se exigidos; o canal interno existente está integrado, sem declaração de envio por e-mail/SMS. |
 
 O calendário consumido é o já adotado pela F003. Feriados locais adicionais dependem de política/dados definidos pelo grupo. Os anexos A.5/A.7 continuam ausentes; seguem os padrões anteriormente autorizados. A integração disponível está pronta; o fluxo financeiro automático completo não está concluído.
 

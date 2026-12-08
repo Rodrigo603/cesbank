@@ -1,5 +1,11 @@
 # F008 — Implementação, testes e pendências
 
+## Validação adicional — 08/12/2026
+
+Os três testes próprios de contexto (FavoritoContextoTest, AgendamentoContextoTest e DocumentoContextoTest) mantêm H2 como padrão e permitem configurar um banco descartável com `cesbank.test.datasource.url`, `cesbank.test.datasource.username` e `cesbank.test.datasource.password`. Reutilizam os cenários existentes, sem novos testes ou alteração das regras. O cenário HTTP de favoritos cobre transferência real, repetição sem débito duplicado e emissão/download de segunda via CSV. O contexto de agendamentos cobre persistência e avisos transacionais; isso não equivale à execução financeira automática pendente.
+
+Usar somente banco isolado e descartável: esses testes utilizam `create-drop` e dados fictícios. Não apontar para o banco da equipe. Execução aprovada no PostgreSQL 18.6 temporário: 11 testes dos três contextos, sem falhas ou erros. O fluxo financeiro agendado continua dependente dos contratos externos; resultados completos e limites estão no relatório de integração.
+
 ## Atualização de integração — 05/12/2026
 
 Estado atual, alterações por arquivo, validações e dependências estão no [relatório de integração do integrante 5](../agendamentos/integracao-integrante5.md). As seções anteriores à integração, preservadas abaixo, registram o estado histórico da entrega original; as pendências já resolvidas nesta integração são discriminadas no relatório atualizado.
