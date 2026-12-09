@@ -13,7 +13,11 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice(
-    assignableTypes = {AplicacaoControlador.class, ProdutoInvestimentoControlador.class})
+    assignableTypes = {
+      AplicacaoControlador.class,
+      ProdutoInvestimentoControlador.class,
+      br.com.cesbank.cesbank.ui.backend.investimentos.caixinha.CaixinhaControlador.class
+    })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class InvestimentoErroManipulador {
   private static final Pattern CODIGO = Pattern.compile("^([A-Z][A-Za-z]+): (.*)$");
