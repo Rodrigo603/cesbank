@@ -29,6 +29,9 @@ import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.MotivoOperacaoCh
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.TipoChavePix;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.VinculoChavePix;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.spi.IVinculoChavePixRepositorio;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoIdentificador;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IBoletoRepositorio;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancaria;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.DadosBancarios;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
@@ -37,6 +40,7 @@ import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutenticadoExcecao;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,6 +54,7 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -59,7 +64,8 @@ import org.springframework.web.context.WebApplicationContext;
       "spring.datasource.username=${cesbank.test.datasource.username:sa}",
       "spring.datasource.password=${cesbank.test.datasource.password:}",
       "spring.jpa.hibernate.ddl-auto=create-drop",
-      "cesbank.agendamentos.ativo=false"
+      "cesbank.agendamentos.ativo=false",
+      "cesbank.boleto.registro-arquivo=classpath:f003-integracao.csv"
     })
 class AgendamentoContextoTest {
   @Autowired PlatformTransactionManager transacoes;
@@ -72,6 +78,7 @@ class AgendamentoContextoTest {
   @Autowired ExecutorAgendamentos executor;
   @Autowired ScheduledTaskRegistrar agendadorAgendamentos;
   @Autowired IContaBancariaRepositorio contas;
+  @Autowired IBoletoRepositorio boletos;
   @Autowired IVinculoChavePixRepositorio chaves;
   @Autowired WebApplicationContext contexto;
 
@@ -128,6 +135,71 @@ class AgendamentoContextoTest {
       mvc.perform(get(base + "/" + id + "/visualizacao").with(httpBasic("a", "a")))
           .andExpect(status().isNotFound());
     }
+  }
+
+  @Test
+  void boletoSemSaldoEsgotaTentativasSemLiquidarEConfirmaUmUnicoAviso() throws Exception {
+    var mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+    var boleto = "31000000-0000-4000-8000-000000000003";
+    var modelo = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000001"));
+    var saldoZero = Dinheiro.zero(Dinheiro.REAL);
+    var conta = new TransactionTemplate(transacoes).execute(t -> contas.incluir(new ContaBancaria(
+        Optional.empty(), modelo.getCliente(), DadosBancarios.cesbank("0001", "1000000003"),
+        modelo.getTipoConta(), modelo.getTitular(), true, saldoZero, saldoZero,
+        modelo.getLimites(), Optional.empty())));
+    var contaId = conta.getIdentificador().orElseThrow();
+    var agora = Instant.parse("2026-12-09T13:00:00Z");
+    var primeira = Instant.parse("2026-12-10T13:00:00Z");
+    var segunda = primeira.plus(1, ChronoUnit.HOURS);
+    var terceira = segunda.plus(1, ChronoUnit.HOURS);
+    var totalAvisos = contarAvisos();
+
+    try (var relogio = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
+      relogio.when(Instant::now).thenReturn(agora);
+      var resposta = mvc.perform(post("/backend/operacoesbancarias/boleto/" + boleto + "/agendar")
+              .with(httpBasic("u", "u")).with(csrf()).contentType("application/json")
+              .content("""
+                  {"requisicao":"%s","conta":"%s","dataExecucao":"2026-12-10"}
+                  """.formatted(UUID.randomUUID(), contaId)))
+          .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("PROGRAMADO"))
+          .andReturn().getResponse().getContentAsString();
+      String id = JsonPath.read(resposta, "$.agendamento");
+
+      relogio.when(Instant::now).thenReturn(primeira);
+      executor.varrer();
+      executor.varrer();
+      verificarOcorrencia(mvc, id, 1, "PENDENTE", false);
+
+      relogio.when(Instant::now).thenReturn(segunda);
+      executor.varrer();
+      verificarOcorrencia(mvc, id, 2, "PENDENTE", false);
+      assertEquals(totalAvisos, contarAvisos());
+
+      relogio.when(Instant::now).thenReturn(terceira);
+      executor.varrer();
+      verificarOcorrencia(mvc, id, 3, "FALHADA", false);
+      executor.varrer();
+      executor.varrer();
+      verificarOcorrencia(mvc, id, 3, "FALHADA", true);
+      assertEquals(totalAvisos + 1, contarAvisos());
+      assertEquals(saldoZero, contas.buscarPorIdentificador(contaId).getSaldo());
+      assertTrue(boletos.buscarPorIdentificador(new BoletoIdentificador(boleto)).getPagamento().isEmpty());
+    }
+  }
+
+  private void verificarOcorrencia(MockMvc mvc, String id, int tentativas, String situacao,
+      boolean avisoConfirmado) throws Exception {
+    mvc.perform(get("/backend/agendamentos/agendamento/" + id + "/visualizacao")
+            .with(httpBasic("u", "u")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.ocorrencias[0].situacao").value(situacao))
+        .andExpect(jsonPath("$.ocorrencias[0].tentativas.length()").value(tentativas))
+        .andExpect(jsonPath("$.ocorrencias[0].transacao").doesNotExist())
+        .andExpect(jsonPath("$.ocorrencias[0].avisoConfirmado").value(avisoConfirmado));
+  }
+
+  private long contarAvisos() {
+    return jdbc.queryForObject("select count(*) from NCL_NOTIFICACAO_CLIENTE", Long.class);
   }
 
   @Test

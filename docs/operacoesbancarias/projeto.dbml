@@ -154,6 +154,9 @@ Table PAB_PAGAMENTO_BOLETO {
   PAB_DESCONTO numeric(17,2) [not null]
   PAB_DATA_LIQUIDACAO date [not null]
   PAB_CODIGO_AUTENTICACAO varchar(255) [not null, unique]
+  PAB_AGENCIA_ORIGINAL varchar(4)
+  PAB_NUMERO_CONTA_ORIGINAL varchar(20)
+  PAB_TITULAR_ORIGINAL varchar(200)
 }
 
 Table REB_REJEICAO_BOLETO {

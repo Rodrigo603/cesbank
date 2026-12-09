@@ -55,6 +55,8 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				-ValoresPagamentoBoleto valores
 				Date dataLiquidacao
 				String codigoAutenticacao
+				// Presente nas liquidações com retrato da conta pagadora.
+				-ContaOriginalPagamentoBoleto contaOriginal
 
 				Repository PagamentoBoletoRepository {
 					@PagamentoBoleto incluir(@PagamentoBoleto agregado);
@@ -72,6 +74,12 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				BigDecimal multa
 				BigDecimal juros
 				BigDecimal desconto
+			}
+
+			ValueObject ContaOriginalPagamentoBoleto {
+				String agencia
+				String numero
+				String titular
 			}
 
 			Service PagamentoBoletoServico {

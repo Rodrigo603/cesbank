@@ -229,8 +229,11 @@ public final class PagamentoBoletoServico extends
         var pagamento = new PagamentoBoleto(pagamentoId,
                 boleto.getIdentificador().orElseThrow(), conta, previa.valores(), previa.dataLiquidacao(),
                 UUID.randomUUID().toString());
-        contas.orElseThrow(() -> new IntegracaoBoletoIndisponivelExcecao(
-                "Integração de débito e lançamento indisponível para boletos.")).debitar(pagamento);
+        var operacoes = contas.orElseThrow(() -> new IntegracaoBoletoIndisponivelExcecao(
+                "Integração de débito e lançamento indisponível para boletos."));
+        operacoes.debitar(pagamento);
+        var contaOriginal = operacoes.contaOriginal(conta);
+        if (contaOriginal.isPresent()) pagamento = pagamento.comContaOriginal(contaOriginal.orElseThrow());
         pagamentos.incluir(pagamento);
         if (rejeicao.isPresent()) {
             var recorrida = rejeicao.orElseThrow();

@@ -2,6 +2,7 @@ package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.pagamentoboleto
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
@@ -70,6 +71,15 @@ public class PagamentoBoletoJpa implements IAgregadoJpa<PagamentoBoleto> {
     @Size(max = 255)
     private String codigoAutenticacao;
 
+    @Column(name = "PAB_AGENCIA_ORIGINAL", length = 4, updatable = false)
+    private @Nullable String agenciaOriginal;
+
+    @Column(name = "PAB_NUMERO_CONTA_ORIGINAL", length = 20, updatable = false)
+    private @Nullable String numeroContaOriginal;
+
+    @Column(name = "PAB_TITULAR_ORIGINAL", length = 200, updatable = false)
+    private @Nullable String titularOriginal;
+
     protected PagamentoBoletoJpa() {
     }
 
@@ -85,11 +95,19 @@ public class PagamentoBoletoJpa implements IAgregadoJpa<PagamentoBoleto> {
         desconto = valores.desconto();
         dataLiquidacao = pagamento.getDataLiquidacao();
         codigoAutenticacao = pagamento.getCodigoAutenticacao();
+        pagamento.getContaOriginal().ifPresent(conta -> {
+            agenciaOriginal = conta.agencia();
+            numeroContaOriginal = conta.numero();
+            titularOriginal = conta.titular();
+        });
     }
 
     PagamentoBoleto paraDominio() {
+        var original = agenciaOriginal == null || numeroContaOriginal == null || titularOriginal == null
+                ? Optional.<PagamentoBoleto.ContaOriginal>empty()
+                : Optional.of(new PagamentoBoleto.ContaOriginal(agenciaOriginal, numeroContaOriginal, titularOriginal));
         return new PagamentoBoleto(new PagamentoBoletoIdentificador(identificador),
                 new BoletoIdentificador(boleto.getIdentificador()), contaPagadora,
-                new PagamentoBoleto.Valores(nominal, multa, juros, desconto), dataLiquidacao, codigoAutenticacao);
+                new PagamentoBoleto.Valores(nominal, multa, juros, desconto), dataLiquidacao, codigoAutenticacao, original);
     }
 }

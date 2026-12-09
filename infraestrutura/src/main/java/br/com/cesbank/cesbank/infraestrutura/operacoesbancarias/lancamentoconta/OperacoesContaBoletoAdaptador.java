@@ -74,6 +74,14 @@ public class OperacoesContaBoletoAdaptador implements IOperacoesContaBoleto {
     }
   }
 
+  @Override
+  public Optional<PagamentoBoleto.ContaOriginal> contaOriginal(String conta) {
+    var original = buscar(conta);
+    var dados = original.getDadosBancarios();
+    return Optional.of(new PagamentoBoleto.ContaOriginal(
+        dados.agencia(), dados.numero(), original.getTitular().nome()));
+  }
+
   private ContaBancaria buscar(String conta) {
     try {
       return contas.buscarPorIdentificador(new ContaBancariaIdentificador(conta));

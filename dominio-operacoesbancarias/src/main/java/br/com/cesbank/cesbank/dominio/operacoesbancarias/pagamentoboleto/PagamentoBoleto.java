@@ -15,6 +15,14 @@ import dev.sauloaraujo.d5.framework.dominio.IObjetoValor;
 
 /** Registro de uma liquidação confirmada. O débito é coordenado pelo caso de uso. */
 public final class PagamentoBoleto implements IAgregado<PagamentoBoletoIdentificador> {
+    public record ContaOriginal(String agencia, String numero, String titular) implements IObjetoValor {
+        public ContaOriginal {
+            Validate.notBlank(agencia, "Informe a agência original.");
+            Validate.notBlank(numero, "Informe o número da conta original.");
+            Validate.notBlank(titular, "Informe o titular original.");
+        }
+    }
+
     public record Valores(BigDecimal nominal, BigDecimal multa, BigDecimal juros, BigDecimal desconto)
             implements IObjetoValor {
         public Valores {
@@ -44,15 +52,23 @@ public final class PagamentoBoleto implements IAgregado<PagamentoBoletoIdentific
     private final Valores valores;
     private final LocalDate dataLiquidacao;
     private final String codigoAutenticacao;
+    private final Optional<ContaOriginal> contaOriginal;
 
     public PagamentoBoleto(PagamentoBoletoIdentificador identificador, BoletoIdentificador boleto,
             String contaPagadora, Valores valores, LocalDate dataLiquidacao, String codigoAutenticacao) {
+        this(identificador, boleto, contaPagadora, valores, dataLiquidacao, codigoAutenticacao, Optional.empty());
+    }
+
+    public PagamentoBoleto(PagamentoBoletoIdentificador identificador, BoletoIdentificador boleto,
+            String contaPagadora, Valores valores, LocalDate dataLiquidacao, String codigoAutenticacao,
+            Optional<ContaOriginal> contaOriginal) {
         this.identificador = requireNonNull(identificador);
         this.boleto = requireNonNull(boleto);
         this.contaPagadora = Validate.notBlank(contaPagadora, "Informe a conta pagadora.");
         this.valores = requireNonNull(valores);
         this.dataLiquidacao = requireNonNull(dataLiquidacao);
         this.codigoAutenticacao = Validate.notBlank(codigoAutenticacao, "Informe o código de autenticação.");
+        this.contaOriginal = requireNonNull(contaOriginal);
     }
 
     @Override
@@ -67,4 +83,10 @@ public final class PagamentoBoleto implements IAgregado<PagamentoBoletoIdentific
     public BigDecimal getValorPago() { return valores.total(); }
     public LocalDate getDataLiquidacao() { return dataLiquidacao; }
     public String getCodigoAutenticacao() { return codigoAutenticacao; }
+    public Optional<ContaOriginal> getContaOriginal() { return contaOriginal; }
+
+    PagamentoBoleto comContaOriginal(ContaOriginal conta) {
+        return new PagamentoBoleto(identificador, boleto, contaPagadora, valores, dataLiquidacao,
+                codigoAutenticacao, Optional.of(conta));
+    }
 }
