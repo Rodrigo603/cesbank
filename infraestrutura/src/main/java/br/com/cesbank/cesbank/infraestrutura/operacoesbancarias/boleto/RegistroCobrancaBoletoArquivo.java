@@ -69,6 +69,12 @@ public class RegistroCobrancaBoletoArquivo implements IRegistroCobrancaBoleto, A
     }
 
     @Override
+    public List<BoletoIdentificador> listarComoBeneficiario(String cliente) {
+        return titulos.entrySet().stream().filter(titulo -> titulo.getValue().beneficiario().equals(cliente))
+                .map(Map.Entry::getKey).toList();
+    }
+
+    @Override
     public void validarPagador(BoletoIdentificador boleto, String cliente) {
         if (!titulo(boleto).pagador().equals(cliente)) {
             throw new NaoAutorizadoExcecao("O cliente não é o pagador registrado para este boleto.");
@@ -77,9 +83,13 @@ public class RegistroCobrancaBoletoArquivo implements IRegistroCobrancaBoleto, A
 
     @Override
     public void validarBeneficiario(BoletoIdentificador boleto, String beneficiario) {
-        if (!titulo(boleto).beneficiario().equals(beneficiario)) {
+        if (!beneficiarioRegistrado(boleto).equals(beneficiario)) {
             throw new NaoAutorizadoExcecao("O cliente não é o beneficiário registrado para este boleto.");
         }
+    }
+
+    String beneficiarioRegistrado(BoletoIdentificador boleto) {
+        return titulo(boleto).beneficiario();
     }
 
     private Titulo titulo(BoletoIdentificador boleto) {

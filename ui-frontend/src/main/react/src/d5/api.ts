@@ -33,7 +33,7 @@ export function mensagemErro(erro: unknown): string {
 
 export interface OpcoesApi {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
-  /** Serializado como JSON. */
+  /** FormData é enviado diretamente. Os demais valores são serializados como JSON. */
   corpo?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
@@ -70,9 +70,11 @@ function lerCookie(nome: string): string | null {
 async function enviar<T>(caminho: string, opcoes: OpcoesApi): Promise<T> {
   const ehBackend = caminho.startsWith(PREFIXO_BACKEND);
   const headers: Record<string, string> = { Accept: 'application/json', ...opcoes.headers };
-  let body: string | undefined;
+  let body: string | FormData | undefined;
 
-  if (opcoes.corpo !== undefined) {
+  if (opcoes.corpo instanceof FormData) {
+    body = opcoes.corpo;
+  } else if (opcoes.corpo !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(opcoes.corpo);
   }

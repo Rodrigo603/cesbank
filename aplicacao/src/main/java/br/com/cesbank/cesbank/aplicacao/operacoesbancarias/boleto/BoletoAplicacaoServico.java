@@ -80,6 +80,18 @@ public final class BoletoAplicacaoServico extends
                 .toList();
     }
 
+    public List<BoletoProjecao> listarRecursosPendentes() {
+        return registro().listarComoBeneficiario(clienteAutenticado()).stream()
+                .distinct()
+                .map(boletos::buscarPorIdentificador)
+                .filter(boleto -> boleto.getSituacao() == Boleto.Situacao.REJEITADO)
+                .filter(boleto -> boleto.getRejeicao().map(rejeicoes::buscarPorIdentificador)
+                        .filter(rejeicao -> rejeicao.getSituacao() == RejeicaoBoleto.Situacao.AGUARDANDO_RECURSO)
+                        .isPresent())
+                .map(boleto -> projetar(boleto, false))
+                .toList();
+    }
+
     private List<BoletoIdentificador> identificadoresVinculados() {
         String cliente = clienteAutenticado();
         return registro().listarVinculados(cliente);

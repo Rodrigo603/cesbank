@@ -3,10 +3,15 @@ package br.com.cesbank.cesbank.ui.backend.operacoesbancarias.boleto;
 import static java.util.Objects.requireNonNull;
 
 import java.math.BigDecimal;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,6 +19,9 @@ import org.apache.commons.lang3.Validate;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,10 +32,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoAplicacaoServico;
 import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoConsulta;
 import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoProjecao;
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.spi.IArquivosRecursoBoleto;
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.spi.IArquivosRecursoBoleto.Arquivo;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.Boleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoAutorizacoes;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoServico;
@@ -106,10 +117,11 @@ public class BoletoControlador extends
     private final RejeicaoBoletoServico rejeicoes;
     private final PoliticaLiquidacaoBoleto politica;
     private final int prazoRecursoDias;
+    private final IArquivosRecursoBoleto arquivos;
 
     public BoletoControlador(BoletoServico boleto, BoletoAplicacaoServico aplicacao, IBoletoRepositorio boletos,
             PagamentoBoletoServico pagamentos, RejeicaoBoletoServico rejeicoes, PoliticaLiquidacaoBoleto politica,
-            @Value("${cesbank.boleto.prazo-recurso-dias:0}") int prazoRecursoDias) {
+            @Value("${cesbank.boleto.prazo-recurso-dias:5}") int prazoRecursoDias, IArquivosRecursoBoleto arquivos) {
         super(boleto, aplicacao);
         this.boletos = requireNonNull(boletos);
         this.aplicacao = requireNonNull(aplicacao);
@@ -117,12 +129,18 @@ public class BoletoControlador extends
         this.rejeicoes = requireNonNull(rejeicoes);
         this.politica = requireNonNull(politica);
         this.prazoRecursoDias = prazoRecursoDias;
+        this.arquivos = requireNonNull(arquivos);
     }
 
     /** Mantém a resposta usada pela tela atual. Consultas com parâmetros usam a paginação D5. */
     @GetMapping(value = "pesquisa", params = {"!indicePagina", "!tamanhoPagina", "!ordenacao", "!descendente"})
     public List<BoletoProjecao> listar() {
         return aplicacao.listar();
+    }
+
+    @GetMapping("/recursos-pendentes")
+    public List<BoletoProjecao> listarRecursosPendentes() {
+        return aplicacao.listarRecursosPendentes();
     }
 
     @Override
@@ -210,6 +228,40 @@ public class BoletoControlador extends
         var recurso = new RecursoBeneficiario(requisicao.justificativa(), requisicao.anexos(),
                 politica.dataLocal(Instant.now()));
         rejeicoes.recorrer(identificador, beneficiario, recurso);
+    }
+
+    @PostMapping(value = "/{identificador}/recorrer", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void recorrerComArquivos(@PathVariable BoletoIdentificador identificador,
+            @RequestParam String justificativa, @RequestParam List<MultipartFile> anexos) {
+        String beneficiario = aplicacao.clienteAutenticado();
+        aplicacao.registro().validarBeneficiario(identificador, beneficiario);
+        var referencias = new ArrayList<String>();
+        try {
+            for (var anexo : anexos) {
+                var nome = Validate.notBlank(Optional.ofNullable(anexo.getOriginalFilename()).orElse(""),
+                        "Informe o nome do anexo.");
+                referencias.add(arquivos.incluir(new Arquivo(nome, anexo.getBytes())).toString());
+            }
+        } catch (IOException erro) {
+            throw new UncheckedIOException("Não foi possível ler os anexos do recurso.", erro);
+        }
+        var recurso = new RecursoBeneficiario(justificativa, referencias, politica.dataLocal(Instant.now()));
+        rejeicoes.recorrer(identificador, beneficiario, recurso);
+    }
+
+    @GetMapping("/{identificador}/recurso/anexo/{anexo}")
+    public ResponseEntity<byte[]> baixarAnexo(@PathVariable BoletoIdentificador identificador, @PathVariable UUID anexo) {
+        var recurso = rejeicoes.consultarEvidencias(identificador, aplicacao.clienteAutenticado());
+        if (!recurso.anexos().contains(anexo.toString())) {
+            throw new NoSuchElementException("Anexo não encontrado neste recurso.");
+        }
+        var arquivo = arquivos.buscar(anexo);
+        var disposicao = ContentDisposition.attachment().filename(arquivo.nome(), StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposicao.toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(arquivo.conteudo());
     }
 
     @PostMapping("/{identificador}/manter")

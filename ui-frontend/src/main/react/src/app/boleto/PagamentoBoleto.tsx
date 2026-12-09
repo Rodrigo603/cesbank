@@ -5,9 +5,11 @@ import { Alert, Button, Form } from 'react-bootstrap';
 import { useNotificacoes } from '../../d5';
 import { mensagemErro } from '../../d5/api';
 import { clienteConsultas } from '../../d5/cliente-consultas';
+import { atualizarContas, consultaContas } from '../operacoesbancarias/contabancaria/conta-bancaria.api';
 import {
   agendarBoleto,
   cancelarAgendamento,
+  caminhoAnexo,
   confirmarBoleto,
   consultaBoletos,
   consultaComprovante,
@@ -24,7 +26,11 @@ interface FormularioPagamento {
   dataExecucao: string;
 }
 
-export function PagamentoBoleto({ boleto, aoManter }: { boleto: Boleto; aoManter: () => void }) {
+export function PagamentoBoleto({ boleto, aoManter, aoLiquidar }: {
+  boleto: Boleto;
+  aoManter: () => void;
+  aoLiquidar: () => void;
+}) {
   const { publicar } = useNotificacoes();
   const [aceitouRecurso, aceitarRecurso] = useState(false);
   const [resultado, registrarResultado] = useState<Resultado | null>(null);
@@ -35,10 +41,12 @@ export function PagamentoBoleto({ boleto, aoManter }: { boleto: Boleto; aoManter
   const possuiRecurso = situacao === 'REJEITADO_RECORRIDO';
   const evidencias = useQuery({ ...consultaEvidencias(identificador), enabled: possuiRecurso });
   const podePagar = situacao === 'EM_ABERTO' || (possuiRecurso && aceitouRecurso);
+  const contas = useQuery({ ...consultaContas, enabled: podePagar && resultado === null });
+  const contasAtivas = contas.data?.contas.filter((conta) => conta.ativa && conta.moeda === 'BRL') ?? [];
   const previa = useQuery({ ...consultaPrevia(boleto), enabled: podePagar && resultado === null });
   const comprovante = useQuery({
     ...consultaComprovante(identificador),
-    enabled: resultado?.situacao === 'LIQUIDADO',
+    enabled: resultado?.situacao === 'LIQUIDADO' || situacao === 'LIQUIDADO',
   });
   const exibirErro = (erro: unknown) => publicar('erro', mensagemErro(erro));
   const atualizarLista = () =>
@@ -54,6 +62,10 @@ export function PagamentoBoleto({ boleto, aoManter }: { boleto: Boleto; aoManter
     },
     onSuccess: async (resposta) => {
       registrarResultado(resposta);
+      if (resposta.situacao === 'LIQUIDADO') {
+        aoLiquidar();
+        await atualizarContas();
+      }
       await atualizarLista();
     },
     onError: (erro) => {
@@ -75,8 +87,8 @@ export function PagamentoBoleto({ boleto, aoManter }: { boleto: Boleto; aoManter
     onError: exibirErro,
   });
 
-  if (resultado) {
-    if (resultado.situacao === 'PROGRAMADO') {
+  if (resultado || situacao === 'LIQUIDADO') {
+    if (resultado?.situacao === 'PROGRAMADO') {
       return (
         <Alert variant={cancelado ? 'secondary' : 'success'} className="mb-0">
           {cancelado ? 'Agendamento cancelado.' : `Agendado para ${exibirData(resultado.data)}.`}
@@ -98,7 +110,11 @@ export function PagamentoBoleto({ boleto, aoManter }: { boleto: Boleto; aoManter
     }
     return (
       <>
-        <Alert variant="success">Pagamento efetuado em {exibirData(resultado.data)}.</Alert>
+        <Alert variant="success">
+          {comprovante.data
+            ? `Pagamento efetuado em ${exibirData(comprovante.data.dataLiquidacao)}.`
+            : 'Boleto liquidado.'}
+        </Alert>
         {comprovante.isError && <Alert variant="danger">{mensagemErro(comprovante.error)}</Alert>}
         {comprovante.data && (
           <section>
@@ -136,7 +152,13 @@ export function PagamentoBoleto({ boleto, aoManter }: { boleto: Boleto; aoManter
               <p>{evidencias.data.justificativa}</p>
               <ul>
                 {evidencias.data.anexos.map((anexo, indice) => (
-                  <li key={indice}>{anexo}</li>
+                  <li key={anexo}>
+                    {/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(anexo) ? (
+                      <a href={caminhoAnexo(identificador, anexo)}>Baixar anexo {indice + 1}</a>
+                    ) : (
+                      anexo
+                    )}
+                  </li>
                 ))}
               </ul>
               <div className="d-flex flex-wrap gap-2 mb-3">
@@ -207,14 +229,25 @@ export function PagamentoBoleto({ boleto, aoManter }: { boleto: Boleto; aoManter
             </Form.Group>
           )}
           <Form.Group className="mb-3" controlId="boleto-conta">
-            <Form.Label>Identificador da conta pagadora</Form.Label>
-            <Form.Control required {...register('conta', { required: true })} />
+            <Form.Label>Conta pagadora</Form.Label>
+            <Form.Select required disabled={contasAtivas.length === 0} {...register('conta', { required: true })}>
+              <option value="">Selecione uma conta</option>
+              {contasAtivas.map((conta) => (
+                <option key={conta.identificador} value={conta.identificador}>
+                  {conta.agencia} / {conta.numero}
+                </option>
+              ))}
+            </Form.Select>
           </Form.Group>
+          {contas.isPending && <p>Carregando contas…</p>}
+          {contas.isError && <Alert variant="danger">{mensagemErro(contas.error)}</Alert>}
+          {contas.isSuccess && contasAtivas.length === 0 && <p>Nenhuma conta ativa em reais.</p>}
           <Button
             type="submit"
             disabled={
               manter.isPending ||
               pagamento.isPending ||
+              contasAtivas.length === 0 ||
               (modo === 'pagamento' && (!previa.data || previa.isFetching || previa.isError))
             }
           >

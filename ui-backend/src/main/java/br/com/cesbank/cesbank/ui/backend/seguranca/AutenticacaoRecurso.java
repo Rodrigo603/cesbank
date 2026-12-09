@@ -11,6 +11,8 @@ import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.ContratoEmprest
 import br.com.cesbank.cesbank.dominio.credito.propostacredito.PropostaCredito;
 import br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente.DadosClienteAutorizacoes;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.LimitesContaAutorizacoes;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.Boleto;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoAutorizacoes;
 
 import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoAutorizacoes;
 import dev.sauloaraujo.d5.framework.ui.seguranca.AutenticacaoRecursoAbstrato;
@@ -25,13 +27,14 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 	private final AgregadoAutorizacoes<SolicitacaoAberturaConta> solicitacaoAberturaConta;
 	private final AgregadoAutorizacoes<PropostaCredito> propostaCredito;
 	private final AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo;
+	private final BoletoAutorizacoes<Boleto> boleto;
 
 	public AutenticacaoRecurso(String usuario, CompraCartaoAutorizacoes compraCartao, FaturaAutorizacoes fatura,
 			ContestacaoAutorizacoes contestacao, VinculoChavePixAutorizacoes vinculoChavePix,
 			DadosClienteAutorizacoes dadosCliente, LimitesContaAutorizacoes limitesConta,
 			AgregadoAutorizacoes<SolicitacaoAberturaConta> solicitacaoAberturaConta,
 			AgregadoAutorizacoes<PropostaCredito> propostaCredito,
-			AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo) {
+			AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo, BoletoAutorizacoes<Boleto> boleto) {
 		super(usuario);
 		this.compraCartao = Objects.requireNonNull(compraCartao);
 		this.fatura = Objects.requireNonNull(fatura);
@@ -42,6 +45,7 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 		this.solicitacaoAberturaConta = Objects.requireNonNull(solicitacaoAberturaConta);
 		this.propostaCredito = Objects.requireNonNull(propostaCredito);
 		this.contratoEmprestimo = Objects.requireNonNull(contratoEmprestimo);
+		this.boleto = Objects.requireNonNull(boleto);
 	}
 
 	public ContestacaoAutorizacoes getContestacao() {
@@ -78,5 +82,9 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 
 	public AgregadoAutorizacoes<ContratoEmprestimo> getContratoEmprestimo() {
 		return contratoEmprestimo;
+	}
+
+	public BoletoAutorizacoes<Boleto> getBoleto() {
+		return boleto;
 	}
 }

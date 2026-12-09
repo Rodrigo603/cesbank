@@ -9,14 +9,7 @@ import { chaveBoletos, recorrerBoleto } from './boleto-api';
 
 interface FormularioRecurso {
   justificativa: string;
-  anexos: string;
-}
-
-function referencias(texto: string) {
-  return texto
-    .split(/\r?\n/)
-    .map((linha) => linha.trim())
-    .filter(Boolean);
+  anexos: FileList;
 }
 
 export function InterposicaoRecurso() {
@@ -25,7 +18,7 @@ export function InterposicaoRecurso() {
   const { register, handleSubmit, formState } = useForm<FormularioRecurso>();
   const recurso = useMutation({
     mutationFn: ({ justificativa, anexos }: FormularioRecurso) =>
-      recorrerBoleto(identificador, justificativa.trim(), referencias(anexos)),
+      recorrerBoleto(identificador, justificativa.trim(), Array.from(anexos)),
     onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: chaveBoletos }),
     onError: (erro) => publicar('erro', mensagemErro(erro)),
   });
@@ -53,18 +46,17 @@ export function InterposicaoRecurso() {
                     />
                   </Form.Group>
                   <Form.Group className="mb-3" controlId="recurso-anexos">
-                    <Form.Label>Referências dos anexos</Form.Label>
+                    <Form.Label>Anexos</Form.Label>
                     <Form.Control
-                      as="textarea"
-                      rows={3}
+                      type="file"
+                      multiple
                       required
                       isInvalid={Boolean(formState.errors.anexos)}
                       {...register('anexos', {
-                        validate: (texto) =>
-                          referencias(texto).length > 0 || 'Informe pelo menos uma referência.',
+                        validate: (arquivos) =>
+                          arquivos.length > 0 || 'Envie pelo menos um anexo.',
                       })}
                     />
-                    <Form.Text>Informe uma referência por linha.</Form.Text>
                     <Form.Control.Feedback type="invalid">
                       {formState.errors.anexos?.message}
                     </Form.Control.Feedback>

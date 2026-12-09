@@ -1,5 +1,6 @@
 package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.boleto;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,6 +34,12 @@ public interface IBoletoRepositorioJpa extends JpaRepository<BoletoJpa, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from BoletoJpa b where b.identificador = :identificador")
     Optional<BoletoJpa> bloquear(@Param("identificador") String identificador);
+
+    @Query("""
+            select b.identificador from BoletoJpa b join b.rejeicao r
+            where r.situacao = AGUARDANDO_RECURSO and r.prazoRecurso < :hoje
+            """)
+    List<String> comPrazoDeRecursoEncerrado(LocalDate hoje);
     @Query("""
             select new br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoProjecao(
                 b.identificador, b.linhaDigitavel, b.beneficiario, b.valorNominal, b.vencimento,

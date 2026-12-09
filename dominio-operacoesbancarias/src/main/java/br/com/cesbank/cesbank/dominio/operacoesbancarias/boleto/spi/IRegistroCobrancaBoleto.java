@@ -8,6 +8,10 @@ import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.Condico
 public interface IRegistroCobrancaBoleto {
     List<BoletoIdentificador> listarVinculados(String cliente);
 
+    default List<BoletoIdentificador> listarComoBeneficiario(String cliente) {
+        return List.of();
+    }
+
     CondicoesCobrancaBoleto consultarCondicoes(BoletoIdentificador boleto);
 
     void validarPagador(BoletoIdentificador boleto, String cliente);

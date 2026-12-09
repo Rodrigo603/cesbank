@@ -176,3 +176,9 @@ Table ARB_ANEXO_RECURSO_BOLETO {
     (REB_ID, ARB_INDICE) [pk]
   }
 }
+
+Table ARB_ARQUIVO_RECURSO {
+  ARB_UUID uuid [pk]
+  ARB_NOME varchar(255) [not null]
+  ARB_CONTEUDO bytea [not null]
+}

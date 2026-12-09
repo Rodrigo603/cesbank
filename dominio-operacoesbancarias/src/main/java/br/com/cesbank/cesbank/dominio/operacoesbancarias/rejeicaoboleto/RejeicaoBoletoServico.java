@@ -107,8 +107,11 @@ public final class RejeicaoBoletoServico extends
         requireNonNull(identificador);
         return transacao.executar(() -> {
             var rejeicao = buscarRejeicao(boletos.bloquearPorIdentificador(identificador));
-            rejeicao.encerrarPrazo(referencia);
-            rejeicoes.alterar(rejeicao);
+            if (rejeicao.getSituacao() == RejeicaoBoleto.Situacao.AGUARDANDO_RECURSO
+                    && referencia.isAfter(rejeicao.getPrazoRecurso())) {
+                rejeicao.encerrarPrazo(referencia);
+                rejeicoes.alterar(rejeicao);
+            }
             return rejeicao;
         });
     }

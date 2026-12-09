@@ -73,6 +73,13 @@ export function App() {
                       icone="transferencia"
                       texto="Transferências"
                     />
+                    {autorizacoesDe('boleto')?.buscar && (
+                      <ItemMenu
+                        para="/operacoesbancarias/boleto/pesquisa"
+                        icone="fatura"
+                        texto="Boletos"
+                      />
+                    )}
                   </ul>
                 </section>
                 <section className="cb-menu-grupo">
