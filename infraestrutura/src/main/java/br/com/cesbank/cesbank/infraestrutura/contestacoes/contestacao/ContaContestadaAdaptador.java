@@ -74,7 +74,7 @@ public class ContaContestadaAdaptador implements IContaContestada {
 		var destino = comBloqueado(destinoTravado,
 				semNegativo(destinoTravado.getBloqueado(), new Dinheiro(valorBloqueado.setScale(2), Dinheiro.REAL)));
 		var origem = contas.buscarPorIdentificador(transferencia.getContaOrigem());
-		destino.debitar(dinheiro);
+		destino.debitar(dinheiro,"Devolução "+transacao+" | "+motivo);
 		origem.creditar(dinheiro);
 
 		contas.alterar(destino);
@@ -117,8 +117,6 @@ public class ContaContestadaAdaptador implements IContaContestada {
 	}
 
 	private static ContaBancaria comBloqueado(ContaBancaria conta, Dinheiro bloqueado) {
-		return new ContaBancaria(conta.getIdentificador(), conta.getCliente(), conta.getDadosBancarios(),
-				conta.getTipoConta(), conta.getTitular(), conta.isAtiva(), conta.getSaldo(), bloqueado,
-				conta.getLimites(), conta.getReferenciaAbertura());
+		return conta.comBloqueado(bloqueado);
 	}
 }

@@ -34,6 +34,10 @@ class AberturaContaIntegracaoHttpTest {
   @MockitoBean IReferenciasCadastrais referencias;
   @MockitoBean IValidacaoCadastral validacao;
 
+  @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+  br.com.cesbank.cesbank.aplicacao.cadastro.solicitacaoaberturaconta.spi.IAberturaContaIntegracao
+      abertura;
+
   @BeforeEach
   void prepararFontesDeTeste() {
     when(referencias.vigentes())
@@ -97,10 +101,15 @@ class AberturaContaIntegracaoHttpTest {
 
   @Test
   void falhaOperacionalDesfazSolicitacaoClienteContaELimites() throws Exception {
+    // Conjuntas agora são suportadas. Induz a falha operacional real sem usar a antiga
+    // indisponibilidade como fixture.
+    doThrow(new IllegalStateException("Integração pendente: falha operacional induzida no teste"))
+        .when(abertura)
+        .abrir(any());
     var cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
     try (var http = HttpClient.newBuilder().cookieHandler(cookies).build()) {
       get(http, "cadastro/solicitacao-abertura-conta/inclusao");
-      var resposta = post(http, envio("11144477735", "CONJUNTA_SIMPLES"), token(cookies));
+      var resposta = post(http, envio("11144477735", "INDIVIDUAL"), token(cookies));
       assertEquals(503, resposta.statusCode(), resposta.body());
       assertEquals(
           0L,

@@ -46,7 +46,7 @@ public interface ICartaoCreditoRepositorioJpa extends JpaRepository<CartaoCredit
 	@Query("""
 			select c.identificador
 			  from ContaBancariaJpa c
-			 where c.cliente = :cliente and c.ativa = true
+			 where (c.cliente = :cliente or exists (select t.cliente from c.titulares t where t.cliente=:cliente)) and c.ativa = true
 			 order by case when c.tipoConta = br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.TipoConta.CACC
 			               then 0 else 1 end, c.identificador
 			""")

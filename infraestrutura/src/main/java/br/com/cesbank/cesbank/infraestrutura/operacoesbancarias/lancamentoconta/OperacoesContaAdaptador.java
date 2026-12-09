@@ -24,7 +24,7 @@ public class OperacoesContaAdaptador implements IOperacoesContaIntegracao {
   public Conta consultarConta(String conta) {
     var c = contas.buscarPorIdentificador(new ContaBancariaIdentificador(conta));
     return new Conta(
-        conta, Set.of(c.getCliente()), c.isAtiva(), c.getDadosBancarios().isCesbank());
+        conta, c.clientesTitulares(), c.isAtiva(), c.getDadosBancarios().isCesbank());
   }
 
   @Override

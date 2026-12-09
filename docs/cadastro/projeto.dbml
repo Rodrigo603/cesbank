@@ -118,3 +118,23 @@ Table ACS_ACESSO_CADASTRO {
  CLI_ID bigint [not null, unique, ref: > CLI_CLIENTE.CLI_ID]
 }
 // Credencial e histórico permanecem em DCL_DADOS_CLIENTE (modelo identidadeacesso).
+
+
+// Cotitulares convidados e consentimento individual autenticado da F005.
+Table CPS_COTITULAR_SOLICITADO {
+ SAC_ID bigint [not null, ref: > SAC_SOLICITACAO.SAC_ID]
+ CPS_INDICE integer [not null]
+ CPS_CPF varchar(255) [not null]
+ indexes { (SAC_ID,CPS_INDICE) [pk] }
+}
+Table ACT_ACEITE_COTITULAR {
+ SAC_ID bigint [not null, ref: > SAC_SOLICITACAO.SAC_ID]
+ ACT_INDICE integer [not null]
+ ACT_CPF varchar(255) [not null]
+ ACT_CLIENTE varchar(255) [not null]
+ ACT_USUARIO varchar(255) [not null]
+ ACT_INSTANTE timestamptz [not null]
+ ACT_TERMOS varchar(255) [not null]
+ ACT_PRIVACIDADE varchar(255) [not null]
+ indexes { (SAC_ID,ACT_INDICE) [pk] }
+}

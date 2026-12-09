@@ -209,7 +209,7 @@ public final class PagamentoBoletoServico extends
             return;
         }
         var conta = contasBancarias.buscarPorIdentificador(new ContaBancariaIdentificador(identificadorConta));
-        if (!conta.getCliente().equals(cliente)) {
+        if (!conta.getCliente().equals(cliente) && !conta.pertenceAo(cliente)) {
             throw new NoSuchElementException("Conta pagadora não encontrada.");
         }
     }

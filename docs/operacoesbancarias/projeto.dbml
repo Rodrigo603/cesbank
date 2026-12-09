@@ -1,4 +1,5 @@
 Table CBA_CONTA_BANCARIA {
+  CBA_SUBTIPO varchar(255) // Ausente nas contas legadas: INDIVIDUAL.
  CBA_ID bigint [pk, increment]
  CBA_VERSAO bigint [not null]
  CBA_CLIENTE text [not null]
@@ -184,4 +185,42 @@ Table ARB_ARQUIVO_RECURSO {
   ARB_UUID uuid [pk]
   ARB_NOME varchar(255) [not null]
   ARB_CONTEUDO bytea [not null]
+}
+
+
+Table CTB_COTITULAR_BANCARIO {
+ CBA_ID bigint [not null, ref: > CBA_CONTA_BANCARIA.CBA_ID]
+ CTB_INDICE integer [not null]
+ CTB_CLIENTE varchar(255) [not null]
+ CTB_NOME varchar(255) [not null]
+ CTB_DOCUMENTO varchar(255) [not null]
+ indexes { (CBA_ID,CTB_INDICE) [pk]
+ (CBA_ID,CTB_CLIENTE) [unique]
+ (CBA_ID,CTB_DOCUMENTO) [unique] }
+}
+// Fila de comandos: referência histórica validada pelo agregado, independente da transação
+// financeira recusada. Não usa FK para não bloquear o registro REQUIRES_NEW sob lock do saldo.
+// O consumo da aprovação e o saldo pertencem à mesma transação. A conta não admite exclusão.
+Table ADC_APROVACAO_DEBITO_CONJUNTO {
+ ADC_ID varchar(64) [pk]
+ ADC_VERSAO bigint [not null]
+ ADC_CONTA varchar(255) [not null]
+ ADC_REFERENCIA text [not null]
+ ADC_ASSINATURA text [not null]
+ ADC_SOLICITANTE text [not null]
+ ADC_CAMINHO text [not null]
+ ADC_VALOR numeric(17,2) [not null]
+ ADC_MOEDA varchar(3) [not null]
+ ADC_CONSUMIDA boolean [not null]
+}
+Table ADT_TITULAR_DEBITO {
+ ADC_ID varchar(64) [not null,ref: > ADC_APROVACAO_DEBITO_CONJUNTO.ADC_ID]
+ ADT_CLIENTE varchar(255) [not null]
+ indexes { (ADC_ID,ADT_CLIENTE) [pk] }
+}
+Table ADA_ASSINATURA_DEBITO {
+ ADC_ID varchar(64) [not null,ref: > ADC_APROVACAO_DEBITO_CONJUNTO.ADC_ID]
+ ADA_CLIENTE varchar(255) [not null]
+ ADA_EVIDENCIA varchar(255) [not null]
+ indexes { (ADC_ID,ADA_CLIENTE) [pk] }
 }

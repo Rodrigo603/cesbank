@@ -30,7 +30,7 @@ public interface IDocumentoLancamentoLeituraJpa extends Repository<LancamentoCon
   }
 
   @Query(
-      "select l from LancamentoContaJpa l where l.conta.cliente=:cliente"
+      "select l from LancamentoContaJpa l where (l.conta.cliente=:cliente or exists (select t.cliente from l.conta.titulares t where t.cliente=:cliente))"
           + " and l.conta.identificador=:conta and l.instante>=:inicio and l.instante<:fim"
           + " order by l.instante,l.identificador")
   List<LancamentoContaJpa> extrato(String cliente, Long conta, Instant inicio, Instant fim);

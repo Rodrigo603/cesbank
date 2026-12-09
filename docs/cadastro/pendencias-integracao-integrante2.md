@@ -111,3 +111,8 @@ Contrato, exemplos, validação e roteiro para os consumidores estão em `passag
 P01/P04/P05 atendidas e validadas; P03 já implementada, agora comprovada com quatro limites no H2; P06 previamente entregue pelo responsável. P07 atendida pela fonte interna auditada escolhida por decisão delegada, sem alegação de serviço oficial. P02/I1-INT-009 permanece parcial: conjuntas indisponíveis. I1-INT-008 tem vínculo/provisionamento reais para novos clientes; I1-INT-005 preserva consulta de qualificação, sem assumir tetos/carência F7. A autorização atual substitui as antigas restrições de autoria. Não remeter aos colegas os ajustes técnicos já executados.
 
 Resultado final: 643 testes Java/101 suítes, 99 testes React/26 arquivos, package/TypeScript/Vite aprovados. Comandos, critérios de fechamento, inventário e limitações estão na seção base 5bac93e do [relatório de integração](integracao-integrante2.md). Afirmações anteriores incompatíveis são históricas. Mantido o registro de TDD parcial; nenhum teste de colega removido ou enfraquecido.
+
+
+## Atualização de 09/12/2026 — cotitularidade F005
+
+RN11/P02/I1-INT-009 passou a ter suporte a contas individuais, conjuntas simples e conjuntas solidárias, com os titulares persistidos, aceites autenticados e o guardião de débitos da simples. A política foi aprovada pelo usuário. A situação antiga de conjuntas indisponíveis é histórica. Implementação, roteiro, testes HTTP/H2, evidências do navegador e limites estão na seção Conclusão da cotitularidade F005 do [relatório de integração](integracao-integrante2.md). O limite anterior de recuperação da sessão inicial e a ausência de homologação PostgreSQL não foram omitidos nem tratados como resolvidos.

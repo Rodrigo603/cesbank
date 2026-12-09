@@ -25,9 +25,8 @@ public final class SolicitacaoAberturaContaRepositorio
     Objects.requireNonNull(c);
     var e = SolicitacaoAberturaContaJpa.de(c);
     c.getIdentificador()
-        .ifPresent(
-            id ->
-                e.definirVersao(jpa.findById(paraIdentificadorJpa(id)).orElseThrow().getVersao()));
+        .ifPresent(id ->
+            e.definirVersao(jpa.findById(paraIdentificadorJpa(id)).orElseThrow().getVersao()));
     return e;
   }
 
@@ -52,6 +51,16 @@ public final class SolicitacaoAberturaContaRepositorio
     } catch (AgregadoInexistenteExcecao e) {
       return false;
     }
+  }
+
+  @Override
+  public void bloquear(SolicitacaoAberturaContaIdentificador id) {
+    jpa.bloquear(paraIdentificadorJpa(id)).orElseThrow();
+  }
+
+  @Override
+  public java.util.List<SolicitacaoAberturaConta> doTitular(String cpf) {
+    return jpa.doTitular(cpf).stream().map(SolicitacaoAberturaContaJpa::paraDominio).toList();
   }
 
   @Override

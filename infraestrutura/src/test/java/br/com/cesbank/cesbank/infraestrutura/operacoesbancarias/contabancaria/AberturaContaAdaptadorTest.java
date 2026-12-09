@@ -144,14 +144,30 @@ class AberturaContaAdaptadorTest {
   @EnumSource(
       value = SubtipoContaSolicitada.class,
       names = {"CONJUNTA_SIMPLES", "CONJUNTA_SOLIDARIA"})
-  void contaConjuntaERecusadaComoIntegracaoPendenteSemGravarNada(SubtipoContaSolicitada subtipo) {
+  void contaConjuntaSemCotitularesERecusadaSemGravarNada(SubtipoContaSolicitada subtipo) {
     var referencia = UUID.randomUUID().toString();
     var erro =
         assertThrows(
-            IllegalStateException.class, () -> adaptador.abrir(pedido(referencia, subtipo)));
-    assertEquals(AberturaContaAdaptador.CONTA_CONJUNTA_INDISPONIVEL, erro.getMessage());
-    assertTrue(erro.getMessage().startsWith("Integração pendente"));
+            IllegalArgumentException.class, () -> adaptador.abrir(pedido(referencia, subtipo)));
+    assertTrue(erro.getMessage().contains("titulares"));
     assertFalse(contaGravada(referencia));
     verifyNoInteractions(CLIENTES, LIMITES, INICIALIZACAO);
+  }
+
+  @ParameterizedTest
+  @EnumSource(value=SubtipoContaSolicitada.class,names={"CONJUNTA_SIMPLES","CONJUNTA_SOLIDARIA"})
+  void conjuntaPersisteSubtipoTitularesELimitesSemDuplicar(SubtipoContaSolicitada subtipo) {
+    var segundo=mock(Cliente.class);
+    when(segundo.nomeExibido()).thenReturn("Outra titular");when(segundo.getCpf()).thenReturn(new Cpf("11144477735"));
+    when(CLIENTES.buscarPorIdentificador(new ClienteIdentificador("2"))).thenReturn(segundo);
+    when(INICIALIZACAO.inicializar(any(),any(),any())).thenReturn(mock(LimitesConta.class));
+    var original=pedido(UUID.randomUUID().toString());
+    var conjunto=new Pedido(original.referencia(),original.cliente(),original.tipo(),subtipo,original.qualificacao(),original.limites(),original.saldoInicial(),List.of("1","2"));
+    var id=adaptador.abrir(conjunto);
+    var conta=new ContaBancariaRepositorio(contasJpa,em).buscarPorReferenciaAbertura(original.referencia());
+    assertEquals(subtipo.name(),conta.getSubtipo().name());assertEquals(Set.of("1","2"),conta.clientesTitulares());
+    assertEquals(0,conta.getSaldo().valor().signum());
+    reset(LIMITES);when(LIMITES.buscarPorConta(any())).thenReturn(mock(LimitesConta.class));
+    assertEquals(id,adaptador.abrir(conjunto));verify(INICIALIZACAO,times(1)).inicializar(any(),any(),any());
   }
 }

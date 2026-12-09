@@ -85,3 +85,12 @@ Funcionalidade: F5 — Abertura de conta
     Dado a qualificação tem renda mensal de "3000.00"
     Quando o cadastro é aprovado
     Então a solicitação preserva a qualificação para definir limites iniciais
+
+
+@RN011
+Cenário: Abertura conjunta depende de todos os aceites
+  Dado uma solicitação conjunta aprovada com dois titulares
+  Quando apenas o solicitante aceita a cotitularidade
+  Então a criação da conta ainda aguarda o outro titular
+  Quando o outro titular aceita a cotitularidade
+  Então todos os aceites da abertura estão registrados

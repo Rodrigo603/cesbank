@@ -9,7 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice(assignableTypes = AgendamentoControlador.class)
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class AgendamentoErroManipulador {
   @ExceptionHandler(Exception.class)
   public ResponseEntity<Map<String, Object>> tratar(Exception erro) {

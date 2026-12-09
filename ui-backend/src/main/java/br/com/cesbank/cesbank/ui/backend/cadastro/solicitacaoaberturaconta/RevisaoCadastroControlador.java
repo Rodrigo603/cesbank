@@ -98,7 +98,8 @@ public class RevisaoCadastroControlador {
       HttpServletRequest pedido) {
     var s = propria(requisicao, pedido);
     Validate.validState(
-        s.getSituacao() == SituacaoSolicitacao.CONTA_CONFIRMADA,
+        s.getSituacao() == SituacaoSolicitacao.CONTA_CONFIRMADA
+            || (s.conjunta() && s.getSituacao() == SituacaoSolicitacao.APROVADA),
         "Aguarde a aprovação e a criação da conta");
     var fonte = acesso.getIfAvailable();
     if (fonte == null)

@@ -39,7 +39,11 @@ export const rotas = [
         path: 'cadastro/solicitacao-abertura-conta/:requisicao/acompanhamento',
         lazy: async () => {
           const pagina = await import('./cadastro/aberturaconta/AcompanhamentoAberturaConta');
-          return { Component: pagina.AcompanhamentoAberturaConta, loader: pagina.loader, ErrorBoundary: ErroRota };
+          return {
+            Component: pagina.AcompanhamentoAberturaConta,
+            loader: pagina.loader,
+            ErrorBoundary: ErroRota,
+          };
         },
       },
       {
@@ -49,6 +53,13 @@ export const rotas = [
         ErrorBoundary: ErroRota,
         loader: exigirAutenticacao,
         children: [
+          {
+            path: 'cadastro/conta-conjunta/pesquisa',
+            lazy: async () => {
+              const p = await import('./cadastro/aberturaconta/ContasConjuntas');
+              return { Component: p.ContasConjuntas, loader: p.loader };
+            },
+          },
           ...rotasBoleto,
           ...rotasCartaoCredito,
           {

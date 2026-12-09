@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
       ProdutoInvestimentoControlador.class,
       br.com.cesbank.cesbank.ui.backend.investimentos.caixinha.CaixinhaControlador.class
     })
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class InvestimentoErroManipulador {
   private static final Pattern CODIGO = Pattern.compile("^([A-Z][A-Za-z]+): (.*)$");
 

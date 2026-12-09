@@ -135,7 +135,11 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 
 		Aggregate ContaBancaria {
 			Entity ContaBancaria {
-				aggregateRoot
+    aggregateRoot
+            String subtipo
+            -List<TitularConta> titulares
+
+
 				-ContaBancariaIdentificador identificador key
 				String cliente
 				-DadosBancarios dadosBancarios
@@ -146,7 +150,9 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				-Dinheiro bloqueado
 				-LimitesTransferencia limites
 				nullable String referenciaAbertura
-				def @Dinheiro getSaldoDisponivel();
+				def boolean pertenceAo(String cliente);
+def void debitar(@Dinheiro valor, String referencia);
+def @Dinheiro getSaldoDisponivel();
 				def @RecusaMovimentacao avaliarDebito(@Dinheiro valor, @Dinheiro transferidoNoDia, boolean noturno);
 				def void debitar(@Dinheiro valor);
 				def void creditar(@Dinheiro valor);
@@ -404,5 +410,26 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				@RecusaMovimentacao avaliarDebitoDiario(@ContaBancaria conta, @Dinheiro valor, DateTime instante);
 			}
 		}
+        Aggregate Cotitularidade {
+          ValueObject TitularConta { String cliente -Titular titular }
+          Entity AprovacaoDebitoConjunto {
+            aggregateRoot
+            String identificador key
+            String conta
+            String referencia
+            String assinatura
+            String solicitante
+            String caminho
+            BigDecimal valor
+            String moeda
+            List<String> titulares
+            List<String> aprovadores
+            boolean consumida
+            def void aprovar(String cliente, String usuario, DateTime instante);
+            def boolean todosAprovaram();
+            def void consumir();
+          }
+        }
+
 	}
 }

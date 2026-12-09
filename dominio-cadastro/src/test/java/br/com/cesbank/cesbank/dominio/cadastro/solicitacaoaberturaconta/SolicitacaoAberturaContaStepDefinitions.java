@@ -181,4 +181,66 @@ public class SolicitacaoAberturaContaStepDefinitions {
   public void verificarPasso(String texto) {
     verificar(texto);
   }
+
+  @Dado("uma solicitação conjunta aprovada com dois titulares")
+  public void conjuntaAprovada() {
+    // Reutiliza a construção de dados válidos do cenário de abertura.
+    var c = clienteValidoConjunta();
+    solicitacao =
+        new SolicitacaoAberturaConta(
+            Optional.empty(),
+            UUID.randomUUID().toString(),
+            c,
+            List.of(),
+            new AceiteTermos("1", "1", Instant.parse("2026-12-09T12:00:00Z"), "teste"),
+            TipoContaSolicitada.CONTA_DEPOSITO_A_VISTA,
+            SubtipoContaSolicitada.CONJUNTA_SOLIDARIA,
+            SituacaoSolicitacao.APROVADA,
+            Optional.of(
+                new DecisaoCadastro(
+                    true, "Aprovado", "cadastro", Instant.parse("2026-12-09T12:00:00Z"))),
+            Optional.empty(),
+            List.of("11144477735"),
+            List.of());
+  }
+
+  private Cliente clienteValidoConjunta() {
+    return new Cliente(
+        Optional.empty(),
+        new Cpf("52998224725"),
+        "Maria",
+        Optional.empty(),
+        LocalDate.of(1990, 1, 1),
+        LocalDate.of(2026, 12, 9),
+        new Endereco("Rua A", "Centro", "São Paulo", "SP", "01001000", "3550308"),
+        List.of(
+            new Contato("TELEFONE", "MOVEL", "11", "999999999", true),
+            new Contato("EMAIL", "EMAIL", "", "maria@exemplo.com", true)),
+        new QualificacaoCliente(
+            "1",
+            new RendaInformada(
+                new BigDecimal("5000.00"), "MENSAL", LocalDate.of(2026, 12, 9), Optional.empty())));
+  }
+
+  @Quando("apenas o solicitante aceita a cotitularidade")
+  public void aceitaSolicitante() {
+    solicitacao.aceitarCotitular(
+        new AceiteCotitular("52998224725", "1", "maria", Instant.now(), "1", "1"));
+  }
+
+  @Entao("a criação da conta ainda aguarda o outro titular")
+  public void aguardaCotitular() {
+    assertFalse(solicitacao.todosAceitaram());
+  }
+
+  @Quando("o outro titular aceita a cotitularidade")
+  public void aceitaOutro() {
+    solicitacao.aceitarCotitular(
+        new AceiteCotitular("11144477735", "2", "joao", Instant.now(), "1", "1"));
+  }
+
+  @Entao("todos os aceites da abertura estão registrados")
+  public void todosAceites() {
+    assertTrue(solicitacao.todosAceitaram());
+  }
 }

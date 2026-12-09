@@ -32,7 +32,7 @@ public class AgendamentoIntegracaoConfiguracao {
     Objects.requireNonNull(contas);
     return (cliente, identificador) -> {
       var conta = contas.buscarPorIdentificador(new ContaBancariaIdentificador(identificador));
-      if (!conta.getCliente().equals(Objects.requireNonNull(cliente)))
+      if (!conta.pertenceAo(Objects.requireNonNull(cliente)))
         throw new NoSuchElementException("Conta inexistente");
       Validate.validState(conta.isAtiva(), "Conta de origem inativa");
     };

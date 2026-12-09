@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice(
     assignableTypes = {TransferenciaControlador.class, ContaBancariaControlador.class})
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class TransferenciaErroManipulador {
   public static final String ATRIBUTO_ID_REQUISICAO = "cesbank.transferencia.idRequisicao";
   private static final Pattern CODIGO = Pattern.compile("^([A-Z][A-Za-z]+): (.*)$");

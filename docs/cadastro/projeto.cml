@@ -75,6 +75,10 @@ String ocupacao
   Aggregate SolicitacaoAberturaConta {
    Entity SolicitacaoAberturaConta {
     aggregateRoot
+List<String> cpfsCotitulares
+-List<AceiteCotitular> aceitesCotitulares
+
+
     -SolicitacaoAberturaContaIdentificador identificador key
 String requisicao
 -DadosCadastrais dadosCadastrais
@@ -85,6 +89,8 @@ String requisicao
 -SituacaoSolicitacao situacao
 nullable -DecisaoCadastro decisao
 nullable String contaCriada
+def boolean todosAceitaram();
+def void aceitarCotitular(@AceiteCotitular aceite);
 def void decidir(@DecisaoCadastro decisao);
 def void confirmarConta(String conta);
 def @Cliente criarCliente();
@@ -154,6 +160,10 @@ DateTime instante
     @SolicitacaoAberturaConta buscar(@SolicitacaoAberturaContaIdentificador identificador);
    }
   }
+  Aggregate AceitesAbertura {
+   ValueObject AceiteCotitular { String cpf String cliente String usuario DateTime instante String versaoTermos String versaoPrivacidade }
+  }
+
  }
 }
 // Contas, saldo, limites operacionais e lançamentos são dependências externas por interfaces.

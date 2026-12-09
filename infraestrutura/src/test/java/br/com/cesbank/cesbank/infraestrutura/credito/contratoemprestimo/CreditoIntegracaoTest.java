@@ -25,7 +25,7 @@ class CreditoIntegracaoTest {
     var contas = mock(IContaBancariaRepositorio.class);
     var conta = mock(ContaBancaria.class);
     when(contas.buscarPorIdentificador(new ContaBancariaIdentificador("42"))).thenReturn(conta);
-    when(conta.getCliente()).thenReturn("cliente.login");
+    when(conta.clientesTitulares()).thenReturn(java.util.Set.of("cliente.login"));
     when(conta.isAtiva()).thenReturn(true);
     when(conta.getDadosBancarios()).thenReturn(DadosBancarios.cesbank("0001", "9876543210"));
     var lancamentos = mock(LancamentoContaServico.class);

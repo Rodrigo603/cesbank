@@ -55,6 +55,10 @@ public final class ExecutorAgendamentos {
         try {
           transacoes.executeWithoutResult(s -> servico.processar(id, Instant.now()));
         } catch (ProcessamentoAgendamentoServico.FalhaPagamentoExcecao erro) {
+          if (erro.getCause() instanceof br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.DebitoConjuntoPendenteExcecao) {
+            LOG.info("F004: ocorrência {} aguarda os aceites dos cotitulares, sem consumir tentativa técnica", id);
+            continue;
+          }
           try {
             transacoes.executeWithoutResult(s -> servico.registrarFalhaTecnica(id, Instant.now()));
           } catch (RuntimeException falha) {

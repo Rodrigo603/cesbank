@@ -197,13 +197,13 @@ public final class AplicacaoServico
     } catch (NoSuchElementException erro) {
       throw new NoSuchElementException(CONTA_INEXISTENTE);
     }
-    if (!conta.getCliente().equals(cliente)) throw new NoSuchElementException(CONTA_INEXISTENTE);
+    if (!conta.pertenceAo(cliente)) throw new NoSuchElementException(CONTA_INEXISTENTE);
     return conta;
   }
 
   private void debitar(
       ContaBancaria conta, Dinheiro valor, ProdutoInvestimento produto, Instant instante) {
-    conta.debitar(valor);
+    conta.debitar(valor,"Aplicação no produto "+produto.getIdentificador().orElseThrow()+" em "+instante);
     contas.alterar(conta);
     lancamentos.incluir(
         lancamento(conta, NaturezaLancamento.DEBITO, valor, "Aplicação em ", produto, instante));

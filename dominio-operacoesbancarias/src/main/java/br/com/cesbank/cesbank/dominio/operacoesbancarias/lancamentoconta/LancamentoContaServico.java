@@ -61,7 +61,7 @@ public final class LancamentoContaServico
     if (natureza == NaturezaLancamento.DEBITO) {
       if (valor.maiorQue(contaBancaria.getSaldoDisponivel()))
         return ResultadoMovimentacao.recusado(SituacaoMovimentacao.SALDO_INSUFICIENTE);
-      contaBancaria.debitar(valor);
+      contaBancaria.debitar(valor,descricao+" | "+referencia);
     } else contaBancaria.creditar(valor);
     contas.alterar(contaBancaria);
     var lancamento =

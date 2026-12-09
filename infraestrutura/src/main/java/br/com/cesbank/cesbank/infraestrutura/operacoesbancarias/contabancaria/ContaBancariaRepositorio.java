@@ -13,11 +13,27 @@ public final class ContaBancariaRepositorio
     implements IContaBancariaRepositorio {
   private final IContaBancariaRepositorioJpa jpa;
   private final EntityManager em;
+  private final Optional<
+          br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi
+              .IAutorizacaoDebitoConjunto>
+      aprovador;
 
   public ContaBancariaRepositorio(IContaBancariaRepositorioJpa jpa, EntityManager em) {
+    this(jpa, em, Optional.empty());
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  public ContaBancariaRepositorio(
+      IContaBancariaRepositorioJpa jpa,
+      EntityManager em,
+      Optional<
+              br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi
+                  .IAutorizacaoDebitoConjunto>
+          aprovador) {
     super(jpa, ContaBancariaServico.IDENTIFICADOR_INEXISTENTE_MODELO);
     this.jpa = Objects.requireNonNull(jpa);
     this.em = Objects.requireNonNull(em);
+    this.aprovador = Objects.requireNonNull(aprovador);
   }
 
   @Override
@@ -25,15 +41,16 @@ public final class ContaBancariaRepositorio
     var j = ContaBancariaJpa.de(Objects.requireNonNull(conta));
     conta
         .getIdentificador()
-        .ifPresent(
-            id ->
-                j.definirVersao(jpa.findById(paraIdentificadorJpa(id)).orElseThrow().getVersao()));
+        .ifPresent(id ->
+            j.definirVersao(jpa.findById(paraIdentificadorJpa(id)).orElseThrow().getVersao()));
     return j;
   }
 
   @Override
   protected ContaBancaria paraAgregado(ContaBancariaJpa j) {
-    return Objects.requireNonNull(j).paraDominio();
+    var conta = Objects.requireNonNull(j).paraDominio();
+    aprovador.ifPresent(conta::vincularAutorizador);
+    return conta;
   }
 
   @Override
@@ -60,7 +77,7 @@ public final class ContaBancariaRepositorio
     Objects.requireNonNull(dados);
     return jpa.findByInstituicaoAndAgenciaAndNumero(
             dados.instituicao(), dados.agencia(), dados.numero())
-        .map(ContaBancariaJpa::paraDominio)
+        .map(this::paraAgregado)
         .orElseThrow(() -> new NoSuchElementException("Conta bancária inexistente"));
   }
 
@@ -79,7 +96,7 @@ public final class ContaBancariaRepositorio
   @Override
   public ContaBancaria buscarPorReferenciaAbertura(String referencia) {
     return jpa.findByReferenciaAbertura(Objects.requireNonNull(referencia))
-        .map(ContaBancariaJpa::paraDominio)
+        .map(this::paraAgregado)
         .orElseThrow(() -> new NoSuchElementException("Conta bancária inexistente"));
   }
 
@@ -89,10 +106,9 @@ public final class ContaBancariaRepositorio
     em.flush();
     var entidade =
         jpa.findById(paraIdentificadorJpa(id))
-            .orElseThrow(
-                () ->
-                    new AgregadoInexistenteExcecao(
-                        ContaBancariaServico.IDENTIFICADOR_INEXISTENTE_MODELO.formatted(id)));
+            .orElseThrow(() ->
+                new AgregadoInexistenteExcecao(
+                    ContaBancariaServico.IDENTIFICADOR_INEXISTENTE_MODELO.formatted(id)));
     em.refresh(entidade, LockModeType.PESSIMISTIC_WRITE);
   }
 }

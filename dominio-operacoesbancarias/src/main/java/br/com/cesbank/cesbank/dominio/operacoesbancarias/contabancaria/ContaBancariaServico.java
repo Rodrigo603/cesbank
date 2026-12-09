@@ -40,7 +40,7 @@ public final class ContaBancariaServico
             || getSegurancaServico().possuiAutorizacao(Autorizacao.ADMINISTRADOR.name());
     if (permitido && id.isPresent()) {
       var conta = contas.buscarPorIdentificador(id.orElseThrow());
-      if (!conta.getCliente().equals(clienteAutenticado()))
+      if (!conta.pertenceAo(clienteAutenticado()))
         throw new NoSuchElementException("Conta bancária inexistente");
     }
     return new ContaBancariaAutorizacoes(permitido);
@@ -66,6 +66,24 @@ public final class ContaBancariaServico
       TipoConta tipoConta,
       Titular titular,
       LimitesTransferencia limites) {
+    return abrir(
+        referencia,
+        cliente,
+        tipoConta,
+        titular,
+        limites,
+        SubtipoConta.INDIVIDUAL,
+        List.of(new TitularConta(cliente, titular)));
+  }
+
+  public ContaBancaria abrir(
+      String referencia,
+      String cliente,
+      TipoConta tipoConta,
+      Titular titular,
+      LimitesTransferencia limites,
+      SubtipoConta subtipo,
+      List<TitularConta> titulares) {
     Validate.notBlank(referencia, "Referência de abertura obrigatória");
     Validate.notBlank(cliente, "Cliente obrigatório");
     Objects.requireNonNull(tipoConta);
@@ -74,14 +92,36 @@ public final class ContaBancariaServico
     if (contas.existePorReferenciaAbertura(referencia)) {
       var existente = contas.buscarPorReferenciaAbertura(referencia);
       Validate.validState(
-          existente.getCliente().equals(cliente), "Referência de abertura usada por outro cliente");
+          existente.getCliente().equals(cliente)
+              && existente.getSubtipo() == subtipo
+              && (subtipo == SubtipoConta.INDIVIDUAL
+                  || (existente.getTipoConta() == tipoConta
+                      && existente
+                          .clientesTitulares()
+                          .equals(
+                              titulares.stream()
+                                  .map(TitularConta::cliente)
+                                  .collect(java.util.stream.Collectors.toSet())))),
+          "Referência de abertura usada com outros dados");
       return existente;
     }
     for (int i = 0; i < TENTATIVAS_NUMERO; i++) {
       var dados = DadosBancarios.cesbank(ContaBancaria.AGENCIA_PADRAO, gerarNumero());
       if (!contas.existePorDadosBancarios(dados))
         return contas.incluir(
-            ContaBancaria.abrir(referencia, cliente, dados, tipoConta, titular, limites));
+            new ContaBancaria(
+                Optional.empty(),
+                cliente,
+                dados,
+                tipoConta,
+                titular,
+                true,
+                Dinheiro.zero(Dinheiro.REAL),
+                Dinheiro.zero(Dinheiro.REAL),
+                limites,
+                Optional.of(referencia),
+                subtipo,
+                titulares));
     }
     throw new IllegalStateException("Não foi possível gerar número de conta único");
   }

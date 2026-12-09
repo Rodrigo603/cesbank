@@ -44,6 +44,11 @@ public final class SolicitacaoAberturaContaAplicacaoServico {
           anterior.mesmaEntrada(entrada), "Requisição repetida com dados diferentes");
       return anterior;
     }
+    if (entrada.conjunta()) {
+      org.apache.commons.lang3.Validate.isTrue(
+          !entrada.getCpfsCotitulares().isEmpty(), "Informe ao menos um cotitular");
+      for (var cpf : entrada.getCpfsCotitulares()) rc.buscarPorCpf(new Cpf(cpf));
+    }
     var s = solicitacoes.incluir(entrada);
     if (validacao.aguardaAnalise(s.criarCliente().getCpf(), s.getDocumentos())) return s;
     return concluir(s, instante);
@@ -68,6 +73,45 @@ public final class SolicitacaoAberturaContaAplicacaoServico {
     rs.alterar(s);
     if (!decisao.aprovada()) return s;
     var cliente = clientes.incluir(s.criarCliente());
+    if (s.conjunta()) return s;
+    criarConta(s, cliente);
+    return s;
+  }
+
+  public SolicitacaoAberturaConta aceitarConjunta(
+      SolicitacaoAberturaContaIdentificador id,
+      String clienteId,
+      String usuario,
+      Instant instante,
+      String versaoTermos,
+      String versaoPrivacidade) {
+    rs.bloquear(Objects.requireNonNull(id));
+    var s = rs.buscarPorIdentificador(id);
+    Cliente cliente;
+    try {
+      cliente = rc.buscarPorIdentificador(new ClienteIdentificador(clienteId));
+    } catch (IllegalArgumentException | NoSuchElementException ausente) {
+      throw new SecurityException("Solicitação não pertence ao titular");
+    }
+    s.aceitarCotitular(
+        new AceiteCotitular(
+            cliente.getCpf().toString(),
+            clienteId,
+            usuario,
+            instante,
+            versaoTermos,
+            versaoPrivacidade));
+    if (s.getSituacao() != SituacaoSolicitacao.CONTA_CONFIRMADA && s.todosAceitaram())
+      criarConta(s, rc.buscarPorCpf(s.criarCliente().getCpf()));
+    rs.alterar(s);
+    return s;
+  }
+
+  private void criarConta(SolicitacaoAberturaConta s, Cliente cliente) {
+    var ids = new ArrayList<String>();
+    ids.add(cliente.getIdentificador().orElseThrow().toString());
+    for (var cpf : s.getCpfsCotitulares())
+      ids.add(rc.buscarPorCpf(new Cpf(cpf)).getIdentificador().orElseThrow().toString());
     var limites = referencias.limitesPara(cliente.getQualificacao());
     var conta =
         abertura.abrir(
@@ -78,9 +122,9 @@ public final class SolicitacaoAberturaContaAplicacaoServico {
                 s.getSubtipoConta(),
                 cliente.getQualificacao(),
                 limites,
-                BigDecimal.ZERO));
+                BigDecimal.ZERO,
+                ids));
     s.confirmarConta(conta);
     rs.alterar(s);
-    return s;
   }
 }

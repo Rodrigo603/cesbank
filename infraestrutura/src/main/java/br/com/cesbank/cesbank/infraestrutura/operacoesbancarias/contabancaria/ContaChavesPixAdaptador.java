@@ -19,14 +19,16 @@ public class ContaChavesPixAdaptador implements IContaChavesPixConsulta {
   public TitularContaChavePix consultar(String cliente, String conta) {
     Objects.requireNonNull(cliente);
     var c = contas.buscarPorIdentificador(new ContaBancariaIdentificador(conta));
-    var documento = c.getTitular().documento();
+    var titular=c.getTitulares().stream().filter(t->t.cliente().equals(cliente)).findFirst()
+      .orElseThrow(()->new java.util.NoSuchElementException("Conta inexistente")).titular();
+    var documento = titular.documento();
     boolean abertaPeloCadastro = c.getReferenciaAbertura().isPresent();
     return new TitularContaChavePix(
-        c.getCliente(),
+        cliente,
         conta,
         documento.length() == 11 ? TipoPessoa.PF : TipoPessoa.PJ,
         documento,
-        c.getTitular().nome(),
+        titular.nome(),
         c.isAtiva(),
         abertaPeloCadastro,
         abertaPeloCadastro);

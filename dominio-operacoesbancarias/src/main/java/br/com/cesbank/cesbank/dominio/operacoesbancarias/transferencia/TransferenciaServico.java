@@ -66,7 +66,7 @@ public final class TransferenciaServico
             || getSegurancaServico().possuiAutorizacao(Autorizacao.ADMINISTRADOR.name());
     if (permitido && id.isPresent()) {
       var transferencia = transferencias.buscarPorIdentificador(id.orElseThrow());
-      if (!transferencia.getCliente().equals(clienteAutenticado()))
+      if (!transferencia.getCliente().equals(clienteAutenticado()) && !contas.buscarPorIdentificador(transferencia.getContaOrigem()).pertenceAo(clienteAutenticado()))
         throw new NoSuchElementException("Transferência inexistente");
     }
     return new TransferenciaAutorizacoes(permitido);
@@ -137,7 +137,7 @@ public final class TransferenciaServico
       return registrarRecusa ? transferencias.incluir(transferencia) : transferencia;
     }
 
-    origem.debitar(valor);
+    origem.debitar(valor,"Transferência "+pedido.idRequisicao()+" para conta "+destinoId);
     destino.creditar(valor);
     contas.alterar(origem);
     contas.alterar(destino);
@@ -172,7 +172,7 @@ public final class TransferenciaServico
     } catch (NoSuchElementException erro) {
       throw new NoSuchElementException(ORIGEM_INEXISTENTE);
     }
-    if (!conta.getCliente().equals(cliente)) throw new NoSuchElementException(ORIGEM_INEXISTENTE);
+    if (!conta.pertenceAo(cliente)) throw new NoSuchElementException(ORIGEM_INEXISTENTE);
     return conta;
   }
 

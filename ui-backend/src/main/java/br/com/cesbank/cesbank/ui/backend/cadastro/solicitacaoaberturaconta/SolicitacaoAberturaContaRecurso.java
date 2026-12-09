@@ -41,7 +41,8 @@ public final class SolicitacaoAberturaContaRecurso {
       String versaoTermos,
       String versaoPrivacidade,
       TipoContaSolicitada tipoConta,
-      SubtipoContaSolicitada subtipoConta) {
+      SubtipoContaSolicitada subtipoConta,
+      @org.jspecify.annotations.Nullable List<String> cpfsCotitulares) {
     public Envio {
       Objects.requireNonNull(requisicao);
       Objects.requireNonNull(cpf);
@@ -83,7 +84,9 @@ public final class SolicitacaoAberturaContaRecurso {
           subtipoConta,
           SituacaoSolicitacao.EM_ANALISE,
           Optional.empty(),
-          Optional.empty());
+          Optional.empty(),
+          cpfsCotitulares == null ? List.of() : cpfsCotitulares,
+          List.of());
     }
   }
 }

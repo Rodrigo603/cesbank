@@ -414,3 +414,149 @@ Após solicitação explícita de push, a entrega de 59 caminhos foi registrada 
 Regressão repetida sobre a versão combinada: **699 testes Java em 109 suítes, zero falhas/erros/ignorados**, package dos 17 projetos aprovado; **102 testes React em 27 arquivos**, TypeScript e Vite aprovados. Mesmos comandos da seção anterior, logs externos entrega-i2-pos-merge-java.log, entrega-i2-pos-merge-front.log e entrega-i2-pos-merge-build.log em ../tmp/. Sem nova rodada visual ou PostgreSQL nesta publicação; as evidências visuais anteriores permanecem limitadas à base indicada. As ressalvas de RN11 e recuperação entre sessões continuam válidas. O fluxo F5/F9 de HTTP/H2 passou também com a nova inicialização de limites F7 recebida.
 
 A anotação anterior de “nenhum commit” descreve o estado antes do pedido de publicação e foi substituída pela autorização explícita atual. Este adendo altera somente este relatório próprio; não modifica os relatórios dos colegas.
+
+
+## Conclusão da cotitularidade F005 — 09/12/2026, base ee7994e
+
+Esta seção substitui a situação anterior de RN11/P02/I1-INT-009. A árvore estava limpa na base ee7994e. O usuário autorizou implementar a pendência da F005 preservando os fluxos, aprovou expressamente a política abaixo e autorizou commit, push e merge após comprovar o funcionamento. As alterações se limitam à abertura conjunta e às integrações necessárias de titularidade e débito; os relatórios anteriores foram preservados.
+
+### Política aprovada e resultado
+
+Todos os titulares têm cadastro aprovado e aceitam a abertura autenticados. O solicitante indica os CPFs dos demais titulares; não pode repetir CPF nem incluir a si próprio como cotitular adicional. O solicitante novo passa pelas mesmas cinco etapas, anexos, revisão administrativa, decisão e ativação de acesso. Para a conjunta, APROVADA significa aguardar os aceites; permite ativar o acesso pela sessão autora, mas não representa uma conta criada. O último aceite, sob bloqueio da solicitação, cria uma única conta com saldo zero e os quatro limites da qualificação do solicitante. Os aceites persistem CPF, cliente canônico, login, instante e versões dos termos. As demais regras RN001–RN010/RN012 e o caminho individual são preservados.
+
+Conta conjunta solidária: qualquer titular pode movimentar. Conta conjunta simples: cada débito exige aprovação autenticada de todos os titulares para aquela operação e aquele valor. A titularidade é um conjunto canônico, persistido junto do subtipo; consultas, seleção de conta, Pix, transferências, boletos, extratos, crédito, cartões e investimentos consomem esse vínculo, preservando as regras dos respectivos domínios. O retrato histórico de comprovantes continua independente do nome atual do titular.
+
+O guardião de débito é aplicado no próprio agregado ContaBancaria: a assinatura antiga debitar(valor) não permite débito de conta simples. Os caminhos financeiros fornecem referências de negócio e recebem o guardião pelo repositório. Para comandos HTTP, uma UUID v4, o hash do método/caminho/corpo exatos, o solicitante e o valor impedem reaproveitar aprovações em outra operação. Alteração de corpo ou valor é recusada. O consumo é único e pertence à mesma transação do saldo e dos lançamentos; rollback desfaz também o consumo. Idempotência financeira preexistente continua evitando efeitos repetidos.
+
+A intenção de débito é registrada em transação independente, sem confirmar dinheiro, para continuar consultável após o rollback causado pela falta de aceites. ADC_CONTA é referência histórica textual, validada a partir da conta carregada, sem FK física: uma FK nesse registro independente poderia bloquear sob o lock da transação de saldo suspensa. A conta não oferece exclusão pública. Assinaturas e titulares da aprovação têm tabelas filhas com FK. Rotinas usam referência estável e geram nova aprovação se o valor devido mudar; nenhuma autorização de valor antigo permite cobrar valor diferente. A F004 não consome tentativa técnica por falta de aceites; a cobrança F009 não deixa uma conjunta pendente interromper as outras contas.
+
+### Interface e API
+
+- Na etapa Qualificação e conta, escolher individual, conjunta simples ou conjunta solidária. Para conjunta, informar os CPFs distintos dos outros clientes já aprovados.
+- Após revisão e aprovação, criar o acesso, entrar e abrir Conta → Contas conjuntas. Cada titular lê os termos e confirma seu próprio aceite. Um terceiro não vê nem assina a solicitação. O último aceite cria conta/limites automaticamente.
+- Todos os titulares encontram a mesma conta em Contas e nas seleções dos fluxos consumidores. A tela de cotitularidade mostra agência/número e valores monetários formatados.
+- Na simples, um débito retorna HTTP 428 sem efeito financeiro até todos aprovarem em Contas conjuntas. O solicitante retoma o pedido exato pela ação Retomar operação aprovada. O corpo e o identificador ficam em sessionStorage da sessão solicitante, sem armazenar credenciais ou cabeçalhos de autenticação; são removidos após sucesso ou saída. Isso não oferece retomada do comando em outro dispositivo ou após sair; nesse caso é necessária uma nova operação e novos aceites. Na solidária, os fluxos financeiros habituais funcionam diretamente.
+- GET /backend/cadastro/conta-conjunta/pesquisa: convites e aprovações apenas do titular autenticado. POST /backend/cadastro/conta-conjunta/{id}/aceitar: dois consentimentos e versões, identidade determinada pelo servidor. POST /backend/cadastro/conta-conjunta/debito/{id}/aprovar: aprovação pelo titular autenticado. CSRF e autenticação existentes foram mantidos. Usuários legados sem cadastro não recebem convites alheios.
+- A fila de aprovação das rotinas é durável. Uma nova execução usa a mesma referência e consome a aprovação quando completa; sem aceites não confirma débito nem pagamento. Prazos e regras de negócio das funcionalidades consumidoras continuam válidos; não se promete executar agendamento depois de seu prazo original.
+
+### Evidências funcionais
+
+ContaConjuntaPontaAPontaTest usa servidor HTTP, sessões/cookies/CSRF separados, revisão interna, credenciais, conta, limites e banco H2 reais. Só a geografia externa é simulada. Comprova individual, simples e solidária; nenhuma conta antes dos aceites; repetição e concorrência no último aceite; os dois titulares consultando a mesma conta; terceiro negado; débito sem aprovações e com apenas uma sem efeito; pedido alterado recusado; execução após todos aprovarem; reenvio sem duplicação; consulta de transferência pelo cotitular; débito automático; rollback após consumir aceites; consumo financeiro concorrente; movimentação da solidária pelo outro titular.
+
+No navegador, sem interceptar respostas, foram observados login como ana.qa, primeiro aceite mantendo espera, login como bia.qa, segundo aceite criando a conta, consulta da mesma conta pelos dois e débito automático de QA de R$ 10,00. O saldo fictício permaneceu R$ 100,00 com um aceite e só passou a R$ 90,00 depois do segundo; persistiu após recarregar. Console sem erros nessa rodada. O servidor e a carga de QA ficam fora do checkout, com H2 descartável e dados explicitamente fictícios; não são recursos de produção. A apresentação final da conta usa agência/número, não o identificador do banco.
+
+CotitularidadeTest e AprovacaoDebitoConjuntoTest cobrem pertencimento, bloqueio de débito simples pelo método legado, isolamento de terceiro, consentimento de todos e uso único. Cucumber acrescenta a RN011 de aceites. Os testes React cobrem consentimento obrigatório e retomada com corpo/UUID preservados, negada após trocar a identidade. O teste de cobrança primeiro falhou por interromper as outras contas e, após a correção, integra a regressão final.
+
+Os testes antigos que tratavam conjunta como integração ausente foram atualizados para a política aprovada: agora verificam persistência de ambos os subtipos e dos dois titulares, mantendo a rejeição de pedido sem cotitulares e a verificação de rollback. A falha HTTP de abertura é induzida explicitamente no provedor financeiro, preservando suas asserções de rollback; não usa mais a indisponibilidade removida como fixture. Os mocks de titularidade de agendamentos/crédito foram adaptados ao novo contrato de conjunto de titulares, mantendo suas asserções de isolamento, atividade e saldo. Nenhum teste foi removido ou ignorado.
+
+### Limites da conclusão
+
+RN11/P02 está implementada conforme a política acadêmica aprovada e validada nos níveis indicados. Isso não afirma homologação bancária nem certificação de ausência de defeitos. PostgreSQL não estava instalado/disponível neste ambiente: a validação relacional desta execução é H2, incluindo locks, concorrência e rollback. A validação documental permanece a revisão interna auditada já aprovada, sem alegar serviço oficial externo. A recuperação do cadastro inicial após perder a sessão autora permanece fora desta correção; seu limite anterior continua válido. Não se refez retroativamente toda a sequência TDD do código existente. Foram seguidas as skills locais aplicáveis, com novos testes de domínio escritos antes das classes e teste vermelho da cobrança; não se declara TDD integral.
+
+
+### Resultado final das verificações automatizadas
+
+Regressão completa: **722 testes Java em 112 suítes, zero falhas, erros ou ignorados**, e package dos 17 projetos aprovado. **106 testes React em 29 arquivos**, TypeScript e Vite aprovados. CML de cadastro e operações bancárias: `has been validated without errors`. DBML conferido contra os mapeamentos JPA; sem alegação de validador automático de DBML. `git diff --check` aprovado. A regressão completa final inclui os campos de erro HTTP 428 do Anexo A e a consulta GET dos limites pelos dois titulares.
+
+Comandos na raiz: JDK25, `mvn -o -B -pl '!ui-frontend' package '-DargLine=-javaagent:C:/Users/andre/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar'`. No frontend: `node node_modules/vitest/vitest.mjs run`, `node node_modules/typescript/bin/tsc -b`, `node node_modules/vite/bin/vite.js build`. Para a integração isolada, acrescentar `-Dtest=ContaConjuntaPontaAPontaTest -Dsurefire.failIfNoSpecifiedTests=false`. Validação CML conforme a skill local.
+
+Evidências locais fora do checkout: `../tmp/f005-regressao-entrega.log`, `f005-final-front.log`, `f005-final-build.log`, `f005-cml-cadastro2.log`, `f005-final-cml.log` e `f005-payload-final.log`. A consulta GET de limites do segundo titular também foi acrescentada ao teste integrado; sua falha lazy foi corrigida por consulta de pertencimento escalar, sem depender de coleção fora da transação. A tentativa de package com o cache alternativo tmp/m2 não encontrou o plugin de jar em modo offline; reutilizado o cache padrão já completo, sem baixar dependências. As falhas reais de carregamento lazy, compatibilidade dos mocks e consistência do nome do titular foram corrigidas e suas suítes passaram. A UI foi conferida contra backend e H2, sem mocks de resposta: abertura com dois aceites, débito simples aguardando ambos, saldo de 100 para 90 após autorização e consulta dos quatro limites pelo segundo titular. A consulta visual final dos limites passou após a correção escalar, sem erros no console. Não houve homologação PostgreSQL nem teste visual de cada tela de todos os colegas.
+
+### Inventário desta correção
+
+Todos os arquivos abaixo pertencem à correção autorizada. Arquivos de colegas foram ajustados somente para usar a titularidade compartilhada ou o guardião de débito, com regressão integral; handlers apenas dão prioridade à resposta 428 específica. Não houve refatoração global, exclusão de testes ou alteração dos cálculos de juros/limites.
+
+| Arquivo | Responsabilidade e motivo |
+|---|---|
+| `README.md` | Compartilhado: roteiro da abertura conjunta. |
+| `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaAplicacaoServico.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/cadastro/solicitacaoaberturaconta/spi/IAberturaContaIntegracao.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/cadastro/solicitacaoaberturaconta/spi/IAprovacoesConjuntas.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/credito/contratoemprestimo/CobrancaParcelasServico.java` | I2/F009: espera por aceites sem interromper outras cobranças. |
+| `aplicacao/src/test/java/br/com/cesbank/cesbank/aplicacao/credito/contratoemprestimo/CobrancaParcelasServicoTest.java` | I2/F009: espera por aceites sem interromper outras cobranças. |
+| `docs/cadastro/funcionalidades/F005.md` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `docs/cadastro/integracao-integrante2.md` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `docs/cadastro/pendencias-integracao-integrante2.md` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `docs/cadastro/projeto.cml` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `docs/cadastro/projeto.dbml` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `docs/cadastro/validacao-F005.md` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `docs/operacoesbancarias/projeto.cml` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `docs/operacoesbancarias/projeto.dbml` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `docs/pendencias-integracao-grupo.md` | Documentação: política, modelos, estado de RN11/P02 e evidências. |
+| `dominio-cadastro/src/main/java/br/com/cesbank/cesbank/dominio/cadastro/solicitacaoaberturaconta/AceiteCotitular.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `dominio-cadastro/src/main/java/br/com/cesbank/cesbank/dominio/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaConta.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `dominio-cadastro/src/main/java/br/com/cesbank/cesbank/dominio/cadastro/solicitacaoaberturaconta/spi/ISolicitacaoAberturaContaRepositorio.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `dominio-cadastro/src/test/java/br/com/cesbank/cesbank/dominio/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaStepDefinitions.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `dominio-cadastro/src/test/resources/features/solicitacao-abertura-conta.feature` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `dominio-investimentos/src/main/java/br/com/cesbank/cesbank/dominio/investimentos/aplicacao/AplicacaoServico.java` | Integração F013: titularidade e referência de débito protegido. |
+| `dominio-investimentos/src/main/java/br/com/cesbank/cesbank/dominio/investimentos/caixinha/CaixinhaServico.java` | Integração F013: titularidade e referência de débito protegido. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/AprovacaoDebitoConjunto.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/AprovacaoDebitoIdentificador.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/ContaBancaria.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/ContaBancariaServico.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/DebitoConjuntoPendenteExcecao.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/SubtipoConta.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/TitularConta.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/spi/IAutorizacaoDebitoConjunto.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/spi/IContextoDebitoConjunto.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/lancamentoconta/LancamentoContaServico.java` | Integração F002/F003/F009: titularidade, referência de débito e histórico. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/limitesconta/LimitesContaServico.java` | Integração F007: consulta/autorização pelos cotitulares, tetos preservados. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/limitesconta/spi/ILimitesContaRepositorio.java` | Integração F007: consulta/autorização pelos cotitulares, tetos preservados. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/transferencia/TransferenciaServico.java` | Integração F002/F003/F009: titularidade, referência de débito e histórico. |
+| `dominio-operacoesbancarias/src/test/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/AprovacaoDebitoConjuntoTest.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `dominio-operacoesbancarias/src/test/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/contabancaria/CotitularidadeTest.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/agendamentos/agendamento/AgendamentoIntegracaoConfiguracao.java` | Integração F004: conta própria por conjunto de titulares; espera não consome tentativa técnica. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/solicitacaoaberturaconta/ISolicitacaoAberturaContaRepositorioJpa.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/solicitacaoaberturaconta/ReferenciasCadastraisAdaptador.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaJpa.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaRepositorio.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cartoes/cartaocredito/ICartaoCreditoRepositorioJpa.java` | Integração F010/F011: seleção de conta e perfil do titular que solicitou. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cartoes/cartaocredito/PerfilCartaoConsulta.java` | Integração F010/F011: seleção de conta e perfil do titular que solicitou. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/contestacoes/contestacao/ContaContestadaAdaptador.java` | Integração F012: preservar cotitularidade/guardião ao copiar saldo bloqueado. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/credito/propostacredito/IHistoricoMovimentacaoCreditoJpa.java` | Integração F009: titularidade compartilhada nos dados da análise. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/documentacaobancaria/solicitacaoemissao/DocumentoIntegracaoConfiguracao.java` | Integração F014: consulta do extrato e comprovante pelos titulares. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/documentacaobancaria/solicitacaoemissao/IDocumentoLancamentoLeituraJpa.java` | Integração F014: consulta do extrato e comprovante pelos titulares. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/AberturaContaAdaptador.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/AprovacaoDebitoConjuntoJpa.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/AutorizacaoDebitoConjuntoAdaptador.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/ContaBancariaJpa.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/ContaBancariaRepositorio.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/ContaChavesPixAdaptador.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/IAprovacaoDebitoConjuntoRepositorioJpa.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/IContaBancariaRepositorioJpa.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/lancamentoconta/OperacoesContaAdaptador.java` | Integração F002/F003/F009: titularidade, referência de débito e histórico. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/lancamentoconta/OperacoesContaBoletoAdaptador.java` | Integração F002/F003/F009: titularidade, referência de débito e histórico. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/limitesconta/LimitesContaRepositorio.java` | Integração F007: consulta/autorização pelos cotitulares, tetos preservados. |
+| `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/transferencia/ITransferenciaRepositorioJpa.java` | Integração F002/F003/F009: titularidade, referência de débito e histórico. |
+| `infraestrutura/src/test/java/br/com/cesbank/cesbank/infraestrutura/agendamentos/agendamento/AgendamentoIntegracaoTest.java` | Integração F004: conta própria por conjunto de titulares; espera não consome tentativa técnica. |
+| `infraestrutura/src/test/java/br/com/cesbank/cesbank/infraestrutura/cadastro/solicitacaoaberturaconta/ReferenciasCadastraisAdaptadorTest.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `infraestrutura/src/test/java/br/com/cesbank/cesbank/infraestrutura/credito/contratoemprestimo/CreditoIntegracaoTest.java` | Integração F009: titularidade compartilhada nos dados da análise. |
+| `infraestrutura/src/test/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/AberturaContaAdaptadorTest.java` | F002/compartilhado: subtipo, titulares, aprovações e consistência do débito. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/agendamentos/agendamento/AgendamentoErroManipulador.java` | Compartilhado: preservar erro específico da aprovação conjunta. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/agendamentos/agendamento/ExecutorAgendamentos.java` | Integração F004: conta própria por conjunto de titulares; espera não consome tentativa técnica. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/CadastroErroManipulador.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/CotitularidadeControlador.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/DebitoConjuntoErroManipulador.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/RevisaoCadastroControlador.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaRecurso.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/chavespix/vinculochavepix/VinculoChavePixErroManipulador.java` | Compartilhado: preservar erro específico da aprovação conjunta. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/credito/contratoemprestimo/ContratoEmprestimoErroManipulador.java` | Compartilhado: preservar erro específico da aprovação conjunta. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/credito/propostacredito/PropostaCreditoErroManipulador.java` | Compartilhado: preservar erro específico da aprovação conjunta. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/documentacaobancaria/solicitacaoemissao/DocumentoErroManipulador.java` | Compartilhado: preservar erro específico da aprovação conjunta. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/favoritos/favorito/FavoritoErroManipulador.java` | Compartilhado: preservar erro específico da aprovação conjunta. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/investimentos/aplicacao/InvestimentoErroManipulador.java` | Compartilhado: preservar erro específico da aprovação conjunta. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/operacoesbancarias/transferencia/TransferenciaErroManipulador.java` | Compartilhado: preservar erro específico da aprovação conjunta. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/seguranca/ContextoDebitoConjunto.java` | Compartilhado: contexto da operação, navegação ou retomada segura; testes correspondentes. |
+| `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/seguranca/CorpoOperacaoConjuntaFiltro.java` | Compartilhado: contexto da operação, navegação ou retomada segura; testes correspondentes. |
+| `ui-backend/src/test/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/AberturaContaIntegracaoHttpTest.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-backend/src/test/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/ContaConjuntaPontaAPontaTest.java` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-frontend/src/main/react/src/app/App.tsx` | Compartilhado: contexto da operação, navegação ou retomada segura; testes correspondentes. |
+| `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/AberturaConta.tsx` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/ContasConjuntas.test.tsx` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/ContasConjuntas.tsx` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/ResultadoAberturaConta.tsx` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/abertura-conta.api.ts` | I2/F005: dados, aceites, persistência, API, interface ou testes da abertura. |
+| `ui-frontend/src/main/react/src/app/rotas.tsx` | Compartilhado: contexto da operação, navegação ou retomada segura; testes correspondentes. |
+| `ui-frontend/src/main/react/src/d5/api.ts` | Compartilhado: contexto da operação, navegação ou retomada segura; testes correspondentes. |
+| `ui-frontend/src/main/react/src/d5/operacao-conjunta.test.ts` | Compartilhado: contexto da operação, navegação ou retomada segura; testes correspondentes. |
+| `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/pagamentoboleto/PagamentoBoletoServico.java` | Integração F003: pertencimento por cotitularidade também no provedor padrão de domínio. |

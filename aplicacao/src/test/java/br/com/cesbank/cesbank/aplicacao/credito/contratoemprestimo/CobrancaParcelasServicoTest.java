@@ -126,4 +126,20 @@ public class CobrancaParcelasServicoTest {
     assertEquals(0, new CobrancaParcelasServico(r, op).processar(Instant.EPOCH));
     verifyNoInteractions(op);
   }
+
+  @Test void aceitePendenteDaConjuntaNaoInterrompeACobrancaDasDemaisContas() {
+    var conjunta=spy(contrato());var individual=spy(contrato());
+    when(individual.getIdentificador()).thenReturn(Optional.of(new ContratoEmprestimoIdentificador("2")));
+    when(individual.getConta()).thenReturn("conta2");
+    var repositorio=mock(IContratoEmprestimoRepositorio.class);var operacoes=mock(IOperacoesContaIntegracao.class);
+    when(repositorio.comParcelasVencidas(any())).thenReturn(List.of(conjunta,individual));
+    when(repositorio.buscarPorIdentificador(new ContratoEmprestimoIdentificador("1"))).thenReturn(conjunta);
+    when(repositorio.buscarPorIdentificador(new ContratoEmprestimoIdentificador("2"))).thenReturn(individual);
+    when(operacoes.debitar(eq("conta1"),any(),anyString())).thenThrow(new br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.DebitoConjuntoPendenteExcecao("pendente"));
+    when(operacoes.debitar(eq("conta2"),any(),anyString())).thenReturn(new IOperacoesContaIntegracao.Resultado("EFETIVADO","debito2"));
+    assertEquals(1,new CobrancaParcelasServico(repositorio,operacoes).processar(Instant.parse("2026-11-28T12:00:00Z")));
+    assertNotEquals(SituacaoParcela.PAGA,conjunta.getParcelas().getFirst().situacao());
+    assertEquals(SituacaoParcela.PAGA,individual.getParcelas().getFirst().situacao());
+    verify(repositorio,never()).alterar(conjunta);
+  }
 }

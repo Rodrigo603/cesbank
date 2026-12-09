@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice(
     assignableTypes = {FavoritoControlador.class, TransferenciaFavoritoControlador.class})
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class FavoritoErroManipulador {
   @ExceptionHandler(Exception.class)
   public ResponseEntity<Map<String, Object>> tratar(Exception erro) {

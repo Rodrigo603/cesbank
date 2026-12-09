@@ -27,8 +27,13 @@ public final class CobrancaParcelasServico {
       var c = contratos.buscarPorIdentificador(id);
       for (var p : c.getParcelas())
         if (p.pendente() && !p.vencimento().isAfter(data)) {
-          var r =
-              new CobrancaParcelaEmprestimo(contratos, operacoes, p.numero()).executar(c, instante);
+          IOperacoesContaIntegracao.Resultado r;
+          try {
+            r = new CobrancaParcelaEmprestimo(contratos, operacoes, p.numero()).executar(c, instante);
+          } catch (br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.DebitoConjuntoPendenteExcecao pendente) {
+            // O débito não ocorreu; outras contas continuam sendo processadas normalmente.
+            break;
+          }
           processadas++;
           if (!r.situacao().equals("EFETIVADO")) break;
         }

@@ -57,6 +57,7 @@ export function AberturaConta() {
   const { data: informacoes } = useSuspenseQuery(consultaInformacoes);
   const [etapa, setEtapa] = useState(0);
   const [erro, setErro] = useState('');
+  const [cpfsConjunta, setCpfsConjunta] = useState('');
   const [resultado, setResultado] = useState<ResultadoAbertura>();
   const [requisicao, setRequisicao] = useState(() => crypto.randomUUID());
   const formulario = useForm<DadosAbertura>({
@@ -83,6 +84,7 @@ export function AberturaConta() {
       })),
       tipoConta: 'CONTA_DEPOSITO_A_VISTA',
       subtipoConta: 'INDIVIDUAL',
+      cpfsCotitulares: [],
       aceitouTermos: false,
       aceitouPrivacidade: false,
     },
@@ -105,12 +107,26 @@ export function AberturaConta() {
   const campos: FieldPath<DadosAbertura>[][] = [
     ['nomeCivil', 'nomeSocial', 'cpf', 'nascimento'],
     ['endereco', 'contatos'],
-    ['qualificacao', 'tipoConta', 'subtipoConta'],
+    ['qualificacao', 'tipoConta', 'subtipoConta', 'cpfsCotitulares'],
     ['documentos'],
     ['aceitouTermos', 'aceitouPrivacidade'],
   ];
   async function continuar() {
     setErro('');
+    if (etapa === 2 && getValues('subtipoConta') !== 'INDIVIDUAL') {
+      const cpfs = cpfsConjunta.split(/[\s,;]+/).filter(Boolean);
+      if (
+        cpfs.length === 0 ||
+        cpfs.some((c) => !cpfValido(c) || c === getValues('cpf')) ||
+        new Set(cpfs).size !== cpfs.length
+      ) {
+        setErro(
+          'Informe os CPFs válidos e distintos dos outros titulares, que já devem ter cadastro aprovado.',
+        );
+        return;
+      }
+      setValue('cpfsCotitulares', cpfs);
+    } else if (etapa === 2) setValue('cpfsCotitulares', []);
     if (await trigger(campos[etapa])) setEtapa((e) => Math.min(4, e + 1));
     else setErro('Preencha corretamente os campos desta etapa.');
   }
@@ -433,6 +449,16 @@ export function AberturaConta() {
               <p role="status">{informacoes.avisoSubtipos}</p>
             )}
           </>
+        )}
+        {etapa === 2 && watch('subtipoConta') !== 'INDIVIDUAL' && (
+          <label>
+            CPFs dos outros titulares (separados por espaço)
+            <textarea value={cpfsConjunta} onChange={(e) => setCpfsConjunta(e.target.value)} />
+            <span>
+              Todos precisam de cadastro aprovado e aceitar a abertura após entrar com seu próprio
+              acesso.
+            </span>
+          </label>
         )}
         {etapa === 3 && (
           <>

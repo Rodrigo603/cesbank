@@ -33,8 +33,7 @@ class ReferenciasCadastraisAdaptadorTest {
     assertFalse(
         refs.enderecoCompativel(
             new Endereco("Rua A", "Centro", "Recife", "PE", "50000000", "1234567")));
-    assertEquals(
-        Set.of(SubtipoContaSolicitada.INDIVIDUAL), refs.informacoes().subtiposDisponiveis());
+    assertEquals(Set.of(SubtipoContaSolicitada.values()), refs.informacoes().subtiposDisponiveis());
     assertFalse(refs.informacoes().termosUso().isBlank());
     assertEquals(refs.vigentes().versaoTermos(), refs.informacoes().versaoTermos());
     assertEquals(

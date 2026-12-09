@@ -48,6 +48,48 @@ public class ContaBancariaJpa implements IAgregadoJpa<ContaBancaria> {
   @Column(name = "CBA_TIPO_CONTA", length = 4)
   private TipoConta tipoConta;
 
+  @Column(name = "CBA_SUBTIPO")
+  private @Nullable String subtipo;
+
+  @ElementCollection
+  @CollectionTable(
+      name = "CTB_COTITULAR_BANCARIO",
+      joinColumns = @JoinColumn(name = "CBA_ID"),
+      uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"CBA_ID", "CTB_CLIENTE"}),
+        @UniqueConstraint(columnNames = {"CBA_ID", "CTB_DOCUMENTO"})
+      })
+  @OrderColumn(name = "CTB_INDICE")
+  private List<TitularContaDados> titulares = new ArrayList<>();
+
+  @Embeddable
+  public static class TitularContaDados {
+    @NotNull
+    @Column(name = "CTB_CLIENTE")
+    private String cliente;
+
+    @NotNull
+    @Column(name = "CTB_NOME")
+    private String nome;
+
+    @NotNull
+    @Column(name = "CTB_DOCUMENTO")
+    private String documento;
+
+    @SuppressWarnings("NullAway.Init")
+    protected TitularContaDados() {}
+
+    TitularContaDados(TitularConta t) {
+      cliente = t.cliente();
+      nome = t.titular().nome();
+      documento = t.titular().documento();
+    }
+
+    TitularConta paraDominio() {
+      return new TitularConta(cliente, new Titular(nome, documento));
+    }
+  }
+
   @NotNull
   @Size(max = Titular.TAMANHO_NOME)
   @Column(name = "CBA_TITULAR_NOME")
@@ -98,6 +140,8 @@ public class ContaBancariaJpa implements IAgregadoJpa<ContaBancaria> {
     var j = new ContaBancariaJpa();
     j.identificador = c.getIdentificador().map(i -> Long.valueOf(i.toString())).orElse(null);
     j.cliente = c.getCliente();
+    j.subtipo = c.getSubtipo().name();
+    j.titulares = new ArrayList<>(c.getTitulares().stream().map(TitularContaDados::new).toList());
     j.instituicao = c.getDadosBancarios().instituicao();
     j.agencia = c.getDadosBancarios().agencia();
     j.numero = c.getDadosBancarios().numero();
@@ -129,7 +173,17 @@ public class ContaBancariaJpa implements IAgregadoJpa<ContaBancaria> {
             new Dinheiro(limiteDiario, moeda),
             new Dinheiro(limitePorTransacao, moeda),
             new Dinheiro(limiteNoturno, moeda)),
-        Optional.ofNullable(referenciaAbertura));
+        Optional.ofNullable(referenciaAbertura),
+        subtipo == null ? SubtipoConta.INDIVIDUAL : SubtipoConta.valueOf(subtipo),
+        titulares.isEmpty()
+            ? List.of(new TitularConta(cliente, new Titular(titularNome, titularDocumento)))
+            : titulares.stream()
+                .map(TitularContaDados::paraDominio)
+                .map(t ->
+                    t.cliente().equals(cliente)
+                        ? new TitularConta(cliente, new Titular(titularNome, titularDocumento))
+                        : t)
+                .toList());
   }
 
   public @Nullable Long getIdentificador() {

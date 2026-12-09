@@ -35,7 +35,7 @@ public final class PerfilCartaoConsulta implements IPerfilCartaoConsulta {
     @Override
     public List<Conta> listarContas(String titular) {
         return entidades.createQuery("""
-                select c from ContaBancariaJpa c where c.cliente = :titular
+                select c from ContaBancariaJpa c where (c.cliente = :titular or exists (select t.cliente from c.titulares t where t.cliente=:titular))
                     and c.ativa = true and c.moeda = 'BRL' order by c.identificador
                 """, ContaBancariaJpa.class).setParameter("titular", titular).getResultList().stream()
                 .map(ContaBancariaJpa::paraDominio)
@@ -51,7 +51,8 @@ public final class PerfilCartaoConsulta implements IPerfilCartaoConsulta {
     @Override
     public Perfil consultar(String titular, String conta, ZonedDateTime agora) {
         var contaBancaria = buscarConta(titular, conta, LockModeType.NONE);
-        var cliente = clientes.buscarPorCpf(new Cpf(contaBancaria.getTitular().documento()));
+        var titularDaAnalise = contaBancaria.getTitulares().stream().filter(t -> t.cliente().equals(titular)).findFirst().orElseThrow();
+        var cliente = clientes.buscarPorCpf(new Cpf(titularDaAnalise.titular().documento()));
         var qualificacao = cliente.getQualificacao();
         LocalDate hoje = agora.toLocalDate();
         Instant inicio = hoje.minusDays(DIAS - 1).atStartOfDay(agora.getZone()).toInstant();
@@ -99,7 +100,7 @@ public final class PerfilCartaoConsulta implements IPerfilCartaoConsulta {
             throw new NoSuchElementException("Conta bancária não encontrada.");
         }
         var dominio = registro.paraDominio();
-        if (!dominio.getCliente().equals(titular) || !dominio.isAtiva() || !dominio.getSaldo().moeda().equals("BRL")) {
+        if (!dominio.pertenceAo(titular) || !dominio.isAtiva() || !dominio.getSaldo().moeda().equals("BRL")) {
             throw new NoSuchElementException("Conta ativa em reais não encontrada para o titular.");
         }
         return dominio;

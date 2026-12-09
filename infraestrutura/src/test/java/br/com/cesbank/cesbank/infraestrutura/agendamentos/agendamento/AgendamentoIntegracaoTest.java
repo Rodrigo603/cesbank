@@ -27,7 +27,7 @@ class AgendamentoIntegracaoTest {
     var contas = mock(IContaBancariaRepositorio.class);
     var conta = mock(ContaBancaria.class);
     when(contas.buscarPorIdentificador(new ContaBancariaIdentificador("1"))).thenReturn(conta);
-    when(conta.getCliente()).thenReturn("u");
+    when(conta.pertenceAo("u")).thenReturn(true);
     when(conta.isAtiva()).thenReturn(true);
     var adaptador = new AgendamentoIntegracaoConfiguracao().contaAgendamento(contas);
     adaptador.validarContaPropriaAtiva("u", "1");

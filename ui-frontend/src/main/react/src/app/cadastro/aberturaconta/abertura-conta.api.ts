@@ -58,6 +58,7 @@ export interface DadosAbertura {
   aceitouPrivacidade: boolean;
   tipoConta: string;
   subtipoConta: string;
+  cpfsCotitulares?: string[];
 }
 export const consultaReferencias = queryOptions({
   queryKey: ['F5', 'referencias'],

@@ -95,7 +95,7 @@ public final class CaixinhaServico
     var caixinha = bloquear(id, instante, CaixinhaAutorizacoes::getGuardar);
     var conta = contaPropria(caixinha.getConta(), caixinha.getCliente());
     caixinha.guardar(valor, instante);
-    conta.debitar(valor);
+    conta.debitar(valor,"Guardar na caixinha "+id+" em "+instante);
     contas.alterar(conta);
     lancamentos.incluir(lancamento(conta, NaturezaLancamento.DEBITO, valor, "Caixinha ", caixinha, instante));
     caixinhas.alterar(caixinha);
@@ -157,7 +157,7 @@ public final class CaixinhaServico
     } catch (NoSuchElementException erro) {
       throw new NoSuchElementException(AplicacaoServico.CONTA_INEXISTENTE);
     }
-    if (!conta.getCliente().equals(cliente))
+    if (!conta.pertenceAo(cliente))
       throw new NoSuchElementException(AplicacaoServico.CONTA_INEXISTENTE);
     return conta;
   }

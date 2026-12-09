@@ -46,8 +46,7 @@ public class AberturaContaAdaptador implements IAberturaContaIntegracao {
   }
 
   public static void exigirSubtipoSuportado(SubtipoContaSolicitada subtipo) {
-    if (Objects.requireNonNull(subtipo) != SubtipoContaSolicitada.INDIVIDUAL)
-      throw new IllegalStateException(CONTA_CONJUNTA_INDISPONIVEL);
+    Objects.requireNonNull(subtipo);
   }
 
   @Override
@@ -64,7 +63,11 @@ public class AberturaContaAdaptador implements IAberturaContaIntegracao {
             tipoOperacional(pedido.tipo()),
             new Titular(cliente.nomeExibido(), cliente.getCpf().toString()),
             LimitesTransferencia.limitadosAosTetos(
-                limites.diario(), limites.porTransacao(), limites.noturno()));
+                limites.diario(), limites.porTransacao(), limites.noturno()),
+            SubtipoConta.valueOf(pedido.subtipo().name()),pedido.titulares().stream().map(idTitular->{
+              var c=clientes.buscarPorIdentificador(new ClienteIdentificador(idTitular));
+              return new TitularConta(idTitular,new Titular(c.nomeExibido(),c.getCpf().toString()));
+            }).toList());
     var id = conta.getIdentificador().orElseThrow();
     if (!possuiLimites(id)) {
       var vigentes = conta.getLimites();

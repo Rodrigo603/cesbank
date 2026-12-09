@@ -25,6 +25,6 @@ public interface ITransferenciaRepositorioJpa extends JpaRepository<Transferenci
           + " br.com.cesbank.cesbank.aplicacao.operacoesbancarias.transferencia.TransferenciaProjecao("
           + "t.identificador,t.criadaEm,t.valor,t.moeda,t.situacao,t.recusa,t.forma,t.chave,"
           + "t.destinoAgencia,t.destinoNumero,t.cmpRecebedorNome)"
-          + " from TransferenciaJpa t where t.cliente=:cliente")
+          + " from TransferenciaJpa t where t.cliente=:cliente or exists (select c.cliente from t.contaOrigem.titulares c where c.cliente=:cliente)")
   Page<TransferenciaProjecao> pesquisar(String cliente, Pageable pageable);
 }

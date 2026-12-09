@@ -67,7 +67,9 @@ public final class ReferenciasCadastraisAdaptador
               referencias.versaoPrivacidade(),
               privacidade,
               suportados,
-              "Contas conjuntas ainda não estão disponíveis.");
+              "Contas conjuntas exigem cadastro aprovado e aceite autenticado de todos os"
+                  + " titulares. Na simples, todos aprovam cada débito; na solidária, qualquer"
+                  + " titular movimenta.");
       List<Faixa> lista = new ArrayList<>();
       for (var item : lista(raiz, "faixas")) {
         var f = mapa(Objects.requireNonNull(item));

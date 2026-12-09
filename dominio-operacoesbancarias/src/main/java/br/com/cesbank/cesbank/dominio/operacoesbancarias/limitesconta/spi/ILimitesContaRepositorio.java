@@ -8,5 +8,6 @@ import java.util.List;
 public interface ILimitesContaRepositorio
     extends IAgregadoRepositorio<LimitesContaIdentificador, LimitesConta> {
   LimitesConta buscarPorConta(ContaBancariaIdentificador conta);
+  default boolean pertenceAo(ContaBancariaIdentificador conta,ClienteLimites cliente) {return buscarPorConta(conta).getCliente().equals(cliente);}
   List<AlteracaoLimites> listarAlteracoes(ContaBancariaIdentificador conta);
 }

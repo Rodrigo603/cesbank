@@ -65,6 +65,12 @@ export function ResultadoAberturaConta({
                 ? 'Cadastro recebido. Aguarde a revisão dos documentos pelo banco.'
                 : 'Cadastro aprovado; a criação da conta ainda não foi confirmada.'}
         </p>
+        {resultado.situacao === 'APROVADA' && (
+          <p>
+            Cadastro aprovado. Crie seu acesso, entre e abra Contas conjuntas para aceitar os
+            termos. A conta será criada quando todos os titulares aceitarem.
+          </p>
+        )}
         <dl>
           <dt>Protocolo</dt>
           <dd>{resultado.identificador}</dd>
@@ -95,37 +101,38 @@ export function ResultadoAberturaConta({
             </button>
           </p>
         )}
-        {resultado.situacao === 'CONTA_CONFIRMADA' && !acessoCriado && (
-          <form onSubmit={handleSubmit((d) => acesso.mutate(d))}>
-            <h2>Crie seu acesso</h2>
-            <p>
-              A senha deve seguir as regras do banco: letras e números, ao menos 8 caracteres, sem
-              sequências, repetições, CPF ou nascimento.
-            </p>
-            <label>
-              Login
-              <input
-                autoComplete="username"
-                {...register('login', { required: true, pattern: /^[a-z][a-z0-9._-]{2,49}$/ })}
-              />
-            </label>
-            <label>
-              Senha
-              <input
-                type="password"
-                autoComplete="new-password"
-                {...register('senha', { required: true, minLength: 8 })}
-              />
-            </label>
-            {Object.keys(errors).length > 0 && (
-              <p role="alert">Informe um login válido de 3 a 50 caracteres e a senha.</p>
-            )}
-            {acesso.isError && <p role="alert">{mensagemErro(acesso.error)}</p>}
-            <button disabled={acesso.isPending} type="submit">
-              {acesso.isPending ? 'Criando acesso…' : 'Criar acesso'}
-            </button>
-          </form>
-        )}
+        {(resultado.situacao === 'CONTA_CONFIRMADA' || resultado.situacao === 'APROVADA') &&
+          !acessoCriado && (
+            <form onSubmit={handleSubmit((d) => acesso.mutate(d))}>
+              <h2>Crie seu acesso</h2>
+              <p>
+                A senha deve seguir as regras do banco: letras e números, ao menos 8 caracteres, sem
+                sequências, repetições, CPF ou nascimento.
+              </p>
+              <label>
+                Login
+                <input
+                  autoComplete="username"
+                  {...register('login', { required: true, pattern: /^[a-z][a-z0-9._-]{2,49}$/ })}
+                />
+              </label>
+              <label>
+                Senha
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  {...register('senha', { required: true, minLength: 8 })}
+                />
+              </label>
+              {Object.keys(errors).length > 0 && (
+                <p role="alert">Informe um login válido de 3 a 50 caracteres e a senha.</p>
+              )}
+              {acesso.isError && <p role="alert">{mensagemErro(acesso.error)}</p>}
+              <button disabled={acesso.isPending} type="submit">
+                {acesso.isPending ? 'Criando acesso…' : 'Criar acesso'}
+              </button>
+            </form>
+          )}
         {acessoCriado && (
           <p role="status">
             Acesso criado. <Link to="/login">Entrar na conta</Link>

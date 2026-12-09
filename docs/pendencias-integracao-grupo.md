@@ -145,3 +145,8 @@ Tarefas independentes podem avançar em paralelo. Este relatório não autoriza 
 - [Registro recente das integrações do integrante 4][PL4].
 
 Quando uma fonte antiga diverge de uma entrega identificada no código atual, essa diferença está explícita acima. Mock ou fonte de reserva não deve ser apresentado como comprovação de provedor real.
+
+
+## Atualização específica da F005 — 09/12/2026
+
+G08/P02/I1-INT-009: a indisponibilidade descrita na base histórica foi substituída pelo suporte a cotitularidade aprovado pelo usuário. Conta persiste subtipo e titulares, abertura espera todos os aceites autenticados e débitos da simples exigem aprovação de todos para a operação exata. Os quatro limites continuam seguindo a qualificação do solicitante. A integração e seus níveis de validação estão na seção Conclusão da cotitularidade F005 de [integracao-integrante2.md](cadastro/integracao-integrante2.md). Esta atualização não encerra outras pendências deste documento nem afirma homologação PostgreSQL.

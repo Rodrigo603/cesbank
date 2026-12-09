@@ -21,6 +21,13 @@ public final class LimitesContaRepositorio extends AgregadoRepositorioAbstrato<
     this.jpa = Objects.requireNonNull(jpa); this.em = Objects.requireNonNull(em);
     this.contaEntityManager = em;
   }
+  @Override public boolean pertenceAo(ContaBancariaIdentificador conta,ClienteLimites cliente) {
+    return contaEntityManager.createQuery(
+        "select count(c) from ContaBancariaJpa c where c.identificador=:conta and "
+        + "(c.cliente=:cliente or exists (select t.cliente from c.titulares t where t.cliente=:cliente))", Long.class)
+        .setParameter("conta",Long.valueOf(conta.toString()))
+        .setParameter("cliente",cliente.identificador()).getSingleResult()>0;
+  }
   @Override protected LimitesContaJpa paraJpa(LimitesConta a) {
     var id = a.getConta().toString();
     var conta = contaEntityManager.getReference(ContaBancariaJpa.class, Long.valueOf(id));

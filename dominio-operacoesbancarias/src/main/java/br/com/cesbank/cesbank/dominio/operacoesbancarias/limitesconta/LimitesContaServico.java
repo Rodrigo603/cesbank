@@ -67,9 +67,9 @@ public final class LimitesContaServico extends AgregadoServicoAbstrato<
     var agregado = consultar(conta, cliente);
     var politica = tetos.orElseThrow(() -> new IllegalStateException(
         "Integração de tetos e carência indisponível"));
-    validarTetos(valores, politica.consultar(cliente));
+    validarTetos(valores, politica.consultar(agregado.getCliente()));
     agregado.solicitar(Objects.requireNonNull(valores), instante,
-        instante.plusHours(politica.consultarCarenciaHoras(cliente)));
+        instante.plusHours(politica.consultarCarenciaHoras(agregado.getCliente())));
     limites.alterar(agregado);
     return agregado;
   }
@@ -108,8 +108,8 @@ public final class LimitesContaServico extends AgregadoServicoAbstrato<
     return List.copyOf(itens.subList(inicio, fim));
   }
 
-  private static void exigirCliente(LimitesConta agregado, ClienteLimites cliente) {
-    if (!agregado.getCliente().equals(cliente)) throw new NoSuchElementException("Conta inexistente");
+  private void exigirCliente(LimitesConta agregado, ClienteLimites cliente) {
+    if (!agregado.getCliente().equals(cliente) && !limites.pertenceAo(agregado.getConta(),cliente)) throw new NoSuchElementException("Conta inexistente");
   }
 
   private static void validarTetos(ValoresLimites valores, TetosLimites tetos) {

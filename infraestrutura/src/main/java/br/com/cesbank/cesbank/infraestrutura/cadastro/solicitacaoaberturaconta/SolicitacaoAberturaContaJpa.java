@@ -65,6 +65,54 @@ public class SolicitacaoAberturaContaJpa implements IAgregadoJpa<SolicitacaoAber
 
   @Embedded private AceiteTermosDados aceite;
 
+  @ElementCollection
+  @CollectionTable(name = "CPS_COTITULAR_SOLICITADO", joinColumns = @JoinColumn(name = "SAC_ID"))
+  @OrderColumn(name = "CPS_INDICE")
+  @Column(name = "CPS_CPF")
+  private List<String> cpfsCotitulares = new ArrayList<>();
+
+  @ElementCollection
+  @CollectionTable(name = "ACT_ACEITE_COTITULAR", joinColumns = @JoinColumn(name = "SAC_ID"))
+  @OrderColumn(name = "ACT_INDICE")
+  private List<AceiteCotitularDados> aceitesCotitulares = new ArrayList<>();
+
+  @Embeddable
+  public static class AceiteCotitularDados {
+    @Column(name = "ACT_CPF")
+    private String cpf;
+
+    @Column(name = "ACT_CLIENTE")
+    private String cliente;
+
+    @Column(name = "ACT_USUARIO")
+    private String usuario;
+
+    @Column(name = "ACT_INSTANTE")
+    private Instant instante;
+
+    @Column(name = "ACT_TERMOS")
+    private String termos;
+
+    @Column(name = "ACT_PRIVACIDADE")
+    private String privacidade;
+
+    @SuppressWarnings("NullAway.Init")
+    protected AceiteCotitularDados() {}
+
+    AceiteCotitularDados(AceiteCotitular a) {
+      cpf = a.cpf();
+      cliente = a.cliente();
+      usuario = a.usuario();
+      instante = a.instante();
+      termos = a.versaoTermos();
+      privacidade = a.versaoPrivacidade();
+    }
+
+    AceiteCotitular paraDominio() {
+      return new AceiteCotitular(cpf, cliente, usuario, instante, termos, privacidade);
+    }
+  }
+
   @NotNull
   @Column(name = "SAC_TIPOCONTA", columnDefinition = "text")
   private String tipoConta;
@@ -135,24 +183,29 @@ public class SolicitacaoAberturaContaJpa implements IAgregadoJpa<SolicitacaoAber
   }
 
   public static SolicitacaoAberturaContaJpa de(SolicitacaoAberturaConta c) {
-    return new SolicitacaoAberturaContaJpa(
-        c.getIdentificador().map(x -> Long.valueOf(x.toString())).orElse(null),
-        c.getRequisicao(),
-        c.criarCliente().getCpf().toString(),
-        c.criarCliente().getNomeCivil(),
-        c.criarCliente().getNomeSocial().orElse(null),
-        c.criarCliente().getNascimento(),
-        c.criarCliente().getDataCadastro(),
-        EnderecoDados.de(c.criarCliente().getEndereco()),
-        c.criarCliente().getContatos().stream().map(ContatoDados::de).toList(),
-        QualificacaoClienteDados.de(c.criarCliente().getQualificacao()),
-        c.getDocumentos().stream().map(DocumentoCadastralDados::de).toList(),
-        AceiteTermosDados.de(c.getAceite()),
-        c.getTipoConta().name(),
-        c.getSubtipoConta().name(),
-        c.getSituacao().name(),
-        c.getDecisao().map(DecisaoCadastroDados::de).orElse(null),
-        c.getContaCriada().orElse(null));
+    var entidade =
+        new SolicitacaoAberturaContaJpa(
+            c.getIdentificador().map(x -> Long.valueOf(x.toString())).orElse(null),
+            c.getRequisicao(),
+            c.criarCliente().getCpf().toString(),
+            c.criarCliente().getNomeCivil(),
+            c.criarCliente().getNomeSocial().orElse(null),
+            c.criarCliente().getNascimento(),
+            c.criarCliente().getDataCadastro(),
+            EnderecoDados.de(c.criarCliente().getEndereco()),
+            c.criarCliente().getContatos().stream().map(ContatoDados::de).toList(),
+            QualificacaoClienteDados.de(c.criarCliente().getQualificacao()),
+            c.getDocumentos().stream().map(DocumentoCadastralDados::de).toList(),
+            AceiteTermosDados.de(c.getAceite()),
+            c.getTipoConta().name(),
+            c.getSubtipoConta().name(),
+            c.getSituacao().name(),
+            c.getDecisao().map(DecisaoCadastroDados::de).orElse(null),
+            c.getContaCriada().orElse(null));
+    entidade.cpfsCotitulares = new ArrayList<>(c.getCpfsCotitulares());
+    entidade.aceitesCotitulares =
+        new ArrayList<>(c.getAceitesCotitulares().stream().map(AceiteCotitularDados::new).toList());
+    return entidade;
   }
 
   public SolicitacaoAberturaConta paraDominio() {
@@ -177,7 +230,9 @@ public class SolicitacaoAberturaContaJpa implements IAgregadoJpa<SolicitacaoAber
         SubtipoContaSolicitada.valueOf(subtipoConta),
         SituacaoSolicitacao.valueOf(situacao),
         Optional.ofNullable(decisao).map(DecisaoCadastroDados::paraDominio),
-        Optional.ofNullable(contaCriada));
+        Optional.ofNullable(contaCriada),
+        cpfsCotitulares,
+        aceitesCotitulares.stream().map(AceiteCotitularDados::paraDominio).toList());
   }
 
   @Embeddable

@@ -20,10 +20,41 @@ public interface IAberturaContaIntegracao {
       SubtipoContaSolicitada subtipo,
       QualificacaoCliente qualificacao,
       LimitesIniciais limites,
-      BigDecimal saldoInicial) {
+      BigDecimal saldoInicial,
+      List<String> titulares) {
+    public Pedido(
+        String referencia,
+        String cliente,
+        TipoContaSolicitada tipo,
+        SubtipoContaSolicitada subtipo,
+        QualificacaoCliente qualificacao,
+        LimitesIniciais limites,
+        BigDecimal saldoInicial) {
+      this(
+          referencia,
+          cliente,
+          tipo,
+          subtipo,
+          qualificacao,
+          limites,
+          saldoInicial,
+          List.of(cliente));
+    }
+
     public Pedido {
       Validate.notBlank(referencia, "Referência obrigatória");
       Validate.notBlank(cliente, "Cliente obrigatório");
+      titulares = List.copyOf(titulares);
+      Validate.isTrue(
+          !titulares.isEmpty() && titulares.getFirst().equals(cliente),
+          "Solicitante obrigatório entre os titulares");
+      Validate.isTrue(
+          titulares.stream().distinct().count() == titulares.size(), "Titular repetido");
+      Validate.isTrue(
+          subtipo == SubtipoContaSolicitada.INDIVIDUAL
+              ? titulares.size() == 1
+              : titulares.size() >= 2,
+          "Quantidade de titulares incompatível");
       Objects.requireNonNull(tipo);
       Objects.requireNonNull(subtipo);
       Objects.requireNonNull(qualificacao);

@@ -9,7 +9,7 @@ import org.springframework.data.repository.Repository;
 /** Consulta exclusiva F9, somente leitura sobre os registros bancários já existentes. */
 public interface IHistoricoMovimentacaoCreditoJpa extends Repository<LancamentoContaJpa, Long> {
   @Query(
-      "select coalesce(sum(l.valor),0) from LancamentoContaJpa l where l.conta.cliente=:cliente and"
+      "select coalesce(sum(l.valor),0) from LancamentoContaJpa l where (l.conta.cliente=:cliente or exists (select t.cliente from l.conta.titulares t where t.cliente=:cliente)) and"
           + " l.moeda='BRL' and l.instante>=:inicio and l.instante<:fim and"
           + " l.natureza=br.com.cesbank.cesbank.dominio.operacoesbancarias.lancamentoconta.NaturezaLancamento.CREDITO"
           + " and l.tipo<>br.com.cesbank.cesbank.dominio.operacoesbancarias.lancamentoconta.TipoLancamento.EMPRESTIMO"

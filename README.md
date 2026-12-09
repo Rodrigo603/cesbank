@@ -25,7 +25,7 @@ O Cesbank é um internet banking web desenvolvido como trabalho em grupo da disc
 | 5 · Caio Mathews | [F004 Agendamentos e recorrências](docs/agendamentos/funcionalidades/F004.md), [F008 Favoritos](docs/favoritos/funcionalidades/F008.md) e [F014 Extratos e segunda via](docs/documentacaobancaria/funcionalidades/F014.md) | Uma média e duas baixas |
 | 6 · Maju | [F001 Chaves Pix](docs/chavespix/funcionalidades/F001.md), [F006 Dados cadastrais e senha](docs/identidadeacesso/funcionalidades/F006.md) e [F007 Limites da conta](docs/operacoesbancarias/funcionalidades/F007.md) | Uma média e duas baixas |
 
-As especificações detalham as regras e as condições de cada fluxo. Na demonstração, a abertura de conta cobre contas individuais. O cadastro de chaves Pix depende dos provedores de DICT, regularidade cadastral e confirmação de posse. A F014 exporta extratos e reemite comprovantes de Pix, transferências e boletos liquidados com o retrato histórico da conta pagadora. Consulte os relatórios por integrante para acompanhar as integrações.
+As especificações detalham as regras e as condições de cada fluxo. A abertura de conta cobre contas individuais, conjuntas simples e conjuntas solidárias. Nas conjuntas, todos os titulares precisam de cadastro aprovado e aceitar a abertura autenticados em **Conta → Contas conjuntas**; na simples, todos aprovam cada débito, e na solidária qualquer titular movimenta. O cadastro de chaves Pix depende dos provedores de DICT, regularidade cadastral e confirmação de posse. A F014 exporta extratos e reemite comprovantes de Pix, transferências e boletos liquidados com o retrato histórico da conta pagadora. Consulte os relatórios por integrante para acompanhar as integrações.
 
 ## Arquitetura
 

@@ -102,6 +102,25 @@ async function enviar<T>(caminho: string, opcoes: OpcoesApi): Promise<T> {
     }
   }
 
+  if (
+    resposta.status === 428 &&
+    typeof conteudo === 'object' &&
+    conteudo !== null &&
+    'aprovacao' in conteudo &&
+    typeof conteudo.aprovacao === 'string'
+  ) {
+    const usuario = (
+      clienteConsultas.getQueryData(chaveAutenticacao) as { usuario?: string } | undefined
+    )?.usuario;
+    sessionStorage.setItem(
+      'cesbank:conjunta:' + conteudo.aprovacao,
+      JSON.stringify({
+        caminho,
+        usuario,
+        opcoes: { method: opcoes.method, corpo: opcoes.corpo, headers: opcoes.headers },
+      }),
+    );
+  }
   if (!resposta.ok) {
     throw new ErroHttp(resposta.status, conteudo);
   }
@@ -115,6 +134,12 @@ async function enviar<T>(caminho: string, opcoes: OpcoesApi): Promise<T> {
  * e o erro original é lançado.
  */
 export async function chamarApi<T = void>(caminho: string, opcoes: OpcoesApi = {}): Promise<T> {
+  if (opcoes.method === 'POST' && !opcoes.headers?.['X-Operacao-Conjunta']) {
+    opcoes = {
+      ...opcoes,
+      headers: { ...opcoes.headers, 'X-Operacao-Conjunta': crypto.randomUUID() },
+    };
+  }
   const estavaAutenticado = Boolean(clienteConsultas.getQueryData(chaveAutenticacao));
   // As chamadas de login/reautenticação carregam Authorization explícito e tratam o próprio
   // erro; jamais devem originar um novo ciclo de reautenticação, senão esperariam pelo mesmo
@@ -148,4 +173,31 @@ export async function chamarApi<T = void>(caminho: string, opcoes: OpcoesApi = {
     await enviar('/backend/autenticacao', {});
     return enviar<T>(caminho, opcoes);
   }
+}
+
+/** Retoma o corpo exato que originou as aprovações; os controles do servidor continuam obrigatórios. */
+export function possuiOperacaoConjunta(id: string) {
+  const texto = sessionStorage.getItem('cesbank:conjunta:' + id);
+  if (!texto) return false;
+  const pedido = JSON.parse(texto) as { usuario?: string };
+  const usuario = (
+    clienteConsultas.getQueryData(chaveAutenticacao) as { usuario?: string } | undefined
+  )?.usuario;
+  return Boolean(usuario && pedido.usuario === usuario);
+}
+export async function retomarOperacaoConjunta(id: string) {
+  if (!possuiOperacaoConjunta(id))
+    throw new Error('Retome a operação na sessão em que foi solicitada.');
+  const pedido = JSON.parse(sessionStorage.getItem('cesbank:conjunta:' + id)!) as {
+    caminho: string;
+    opcoes: OpcoesApi;
+  };
+  const resposta = await chamarApi(pedido.caminho, pedido.opcoes);
+  sessionStorage.removeItem('cesbank:conjunta:' + id);
+  await clienteConsultas.invalidateQueries();
+  return resposta;
+}
+export function limparOperacoesConjuntas() {
+  for (const chave of Object.keys(sessionStorage))
+    if (chave.startsWith('cesbank:conjunta:')) sessionStorage.removeItem(chave);
 }

@@ -35,7 +35,7 @@ public class OperacoesContaBoletoAdaptador implements IOperacoesContaBoleto {
   public void validarTitularidade(String cliente, String conta) {
     Objects.requireNonNull(cliente);
     var pagadora = buscar(Objects.requireNonNull(conta));
-    if (!pagadora.getCliente().equals(cliente)) throw new NoSuchElementException(CONTA_NAO_ENCONTRADA);
+    if (!pagadora.pertenceAo(cliente)) throw new NoSuchElementException(CONTA_NAO_ENCONTRADA);
     if (!pagadora.isAtiva())
       throw new IllegalStateException(RecusaMovimentacao.CONTA_INEXISTENTE_OU_INATIVA.mensagem());
   }

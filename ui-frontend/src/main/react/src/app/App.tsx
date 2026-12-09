@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { limparOperacoesConjuntas } from '../d5/api';
 import { NotificacoesProvider, sair, useAutenticacao } from '../d5';
 import type { IAgregadoAutorizacoes } from '../d5/autenticacao';
 import { Notificacoes } from '../d5/bootstrap/Notificacoes';
@@ -24,10 +25,13 @@ export function App() {
   const { autenticado, usuario, autorizacoesDe } = useAutenticacao();
   const navegar = useNavigate();
   const contestacao = autorizacoesDe<AutorizacoesContestacao>('contestacao');
-  const cadastro = autorizacoesDe<IAgregadoAutorizacoes & { revisar: boolean }>('solicitacaoAberturaConta');
+  const cadastro = autorizacoesDe<IAgregadoAutorizacoes & { revisar: boolean }>(
+    'solicitacaoAberturaConta',
+  );
 
   async function aoSair() {
     await sair();
+    limparOperacoesConjuntas();
     navegar('/login');
   }
 
@@ -73,6 +77,11 @@ export function App() {
                       para="/operacoesbancarias/transferencia/pesquisa"
                       icone="transferencia"
                       texto="Transferências"
+                    />
+                    <ItemMenu
+                      para="/cadastro/conta-conjunta/pesquisa"
+                      icone="conta"
+                      texto="Contas conjuntas"
                     />
                     {autorizacoesDe('boleto')?.buscar && (
                       <ItemMenu
@@ -143,10 +152,34 @@ export function App() {
                         texto="Meus dados"
                       />
                     )}
-                    {cadastro?.incluir && <ItemMenu para="/cadastro/solicitacao-abertura-conta/inclusao" icone="conta" texto="Abrir conta" />}
-                    {cadastro?.revisar && <ItemMenu para="/cadastro/solicitacao-abertura-conta/revisao" icone="documento" texto="Revisar cadastros" />}
-                    {autorizacoesDe('propostaCredito')?.buscar && <ItemMenu para="/credito/proposta-credito/inclusao" icone="conta" texto="Empréstimo" />}
-                    {autorizacoesDe('contratoEmprestimo')?.buscar && <ItemMenu para="/credito/contrato-emprestimo/pesquisa" icone="documento" texto="Meus contratos" />}
+                    {cadastro?.incluir && (
+                      <ItemMenu
+                        para="/cadastro/solicitacao-abertura-conta/inclusao"
+                        icone="conta"
+                        texto="Abrir conta"
+                      />
+                    )}
+                    {cadastro?.revisar && (
+                      <ItemMenu
+                        para="/cadastro/solicitacao-abertura-conta/revisao"
+                        icone="documento"
+                        texto="Revisar cadastros"
+                      />
+                    )}
+                    {autorizacoesDe('propostaCredito')?.buscar && (
+                      <ItemMenu
+                        para="/credito/proposta-credito/inclusao"
+                        icone="conta"
+                        texto="Empréstimo"
+                      />
+                    )}
+                    {autorizacoesDe('contratoEmprestimo')?.buscar && (
+                      <ItemMenu
+                        para="/credito/contrato-emprestimo/pesquisa"
+                        icone="documento"
+                        texto="Meus contratos"
+                      />
+                    )}
                   </ul>
                 </section>
                 <section className="cb-menu-grupo">

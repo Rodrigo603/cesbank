@@ -19,7 +19,7 @@ public class DocumentoIntegracaoConfiguracao {
     Objects.requireNonNull(contas);
     return (cliente, identificador) -> {
       var conta = contas.buscarPorIdentificador(new ContaBancariaIdentificador(identificador));
-      if (!conta.getCliente().equals(Objects.requireNonNull(cliente)))
+      if (!conta.pertenceAo(Objects.requireNonNull(cliente)))
         throw new NoSuchElementException("Conta inexistente");
       var dados = conta.getDadosBancarios();
       return new ContaDocumento(

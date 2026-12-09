@@ -9,8 +9,12 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice(
-    assignableTypes = {SolicitacaoAberturaContaControlador.class, RevisaoCadastroControlador.class})
-@Order(Ordered.HIGHEST_PRECEDENCE)
+    assignableTypes = {
+      SolicitacaoAberturaContaControlador.class,
+      RevisaoCadastroControlador.class,
+      CotitularidadeControlador.class
+    })
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class CadastroErroManipulador {
   @ExceptionHandler(Exception.class)
   public ResponseEntity<Map<String, Object>> tratar(Exception erro) {
