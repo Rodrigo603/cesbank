@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaRepositorio;
+import java.time.LocalDateTime;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 
@@ -61,6 +62,44 @@ class LimitesVigentesF7AdaptadorTest {
   void contaSemConfiguracaoUsaOsLimitesDaPropriaConta() {
     when(repositorio.buscarPorConta(id)).thenThrow(new NoSuchElementException());
     assertTrue(adaptador.consultar(conta()).isEmpty());
+  }
+
+  LimitesConta comAumentoDiario(LocalDateTime vigencia) {
+    var aumento =
+        new AlteracaoLimites(
+            TipoLimite.DIARIO,
+            Dinheiro.reais("3000.00"),
+            Dinheiro.reais("8000.00"),
+            vigencia.minusHours(24),
+            Optional.of(vigencia),
+            SituacaoAlteracaoLimites.PENDENTE,
+            true);
+    return new LimitesConta(
+        Optional.of(new LimitesContaIdentificador("1")),
+        id,
+        new ClienteLimites("u"),
+        new ValoresLimites(
+            Dinheiro.reais("3000.00"),
+            Dinheiro.reais("500.00"),
+            Dinheiro.reais("200.00"),
+            Dinheiro.reais("1000.00")),
+        List.of(aumento));
+  }
+
+  @Test
+  void aumentoConfirmadoComCarenciaCumpridaValeSemVisitarAF7() {
+    when(repositorio.buscarPorConta(id))
+        .thenReturn(comAumentoDiario(LocalDateTime.now().minusMinutes(1)));
+    assertEquals(Dinheiro.reais("8000.00"), adaptador.consultar(conta()).orElseThrow().diario());
+    verify(repositorio, never()).alterar(any());
+  }
+
+  @Test
+  void aumentoAindaEmCarenciaNaoVale() {
+    when(repositorio.buscarPorConta(id))
+        .thenReturn(comAumentoDiario(LocalDateTime.now().plusHours(1)));
+    assertEquals(Dinheiro.reais("3000.00"), adaptador.consultar(conta()).orElseThrow().diario());
+    verify(repositorio, never()).alterar(any());
   }
 
   @Test

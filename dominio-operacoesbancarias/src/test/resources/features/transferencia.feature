@@ -192,3 +192,29 @@ Funcionalidade: F002 — Iniciação de transferência
   Cenário: Limite acima do teto do sistema é recusado
     Quando configuro os limites diário "20000.01", por transação "2000.00" e noturno "500.00"
     Então a configuração é recusada
+
+  @RN020
+  Cenário: Execução agendada transfere sem sessão para o cliente informado
+    Quando a execução agendada do cliente "cliente1" transfere "150.00" para a conta de destino às "14:00"
+    Então a transferência fica "EFETIVADA"
+    E a conta de origem fica com saldo "4850.00" e a de destino com "150.00"
+
+  @RN020 @RN010
+  Cenário: Repetir a mesma ocorrência agendada não gera segundo débito
+    Dado que a execução agendada do cliente "cliente1" já transferiu "150.00" para a conta de destino
+    Quando a execução agendada tenta novamente a mesma ocorrência às "14:05"
+    Então o resultado original é devolvido sem nova movimentação
+
+  @RN020
+  Cenário: Recusa da execução agendada não é registrada e a nova tentativa pode efetivar
+    Dado que a conta de origem tem "4900.00" bloqueados
+    Quando a execução agendada do cliente "cliente1" transfere "150.00" para a conta de destino às "14:00"
+    Então a execução agendada é recusada com o código "SaldoInsuficiente" sem registro nem movimentação
+    Quando os valores bloqueados são liberados e a execução agendada tenta novamente às "15:00"
+    Então a transferência fica "EFETIVADA"
+
+  @RN020
+  Cenário: Execução agendada de outro cliente não usa a conta de origem
+    Quando a execução agendada do cliente "cliente2" transfere "150.00" para a conta de destino às "14:00"
+    Então a requisição é recusada com "Conta de origem inexistente"
+    E nenhuma transferência é registrada

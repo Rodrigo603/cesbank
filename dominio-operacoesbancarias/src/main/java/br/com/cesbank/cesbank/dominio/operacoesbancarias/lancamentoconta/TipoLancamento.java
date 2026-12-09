@@ -4,5 +4,6 @@ public enum TipoLancamento {
   PIX,
   TRANSFERENCIA_MESMA_INSTITUICAO,
   EMPRESTIMO,
+  BOLETO,
   OUTROS
 }

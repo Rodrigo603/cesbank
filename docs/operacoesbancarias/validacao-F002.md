@@ -15,7 +15,7 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | Mapa da história do usuário | Atendido | Seção "Mapa de histórias" abaixo |
 | Protótipos de alta fidelidade | **Pendente** | O PDF do integrante ainda tem o marcador "[Inserir aqui os protótipos]". Usar capturas das telas rodando ou um protótipo no Figma |
 | Modelo CML do subdomínio | Atendido | [projeto.cml](projeto.cml), [../investimentos/projeto.cml](../investimentos/projeto.cml) |
-| Cenários BDD | Atendido | `dominio-operacoesbancarias/src/test/resources/features/transferencia.feature` (28 cenários) e `dominio-investimentos/src/test/resources/features/aplicacao.feature` (22 cenários) |
+| Cenários BDD | Atendido | `dominio-operacoesbancarias/src/test/resources/features/transferencia.feature` (35 cenários) e `dominio-investimentos/src/test/resources/features/aplicacao.feature` (22 cenários) |
 | Automação BDD com Cucumber | Atendido | `TransferenciaStepDefinitions` e `AplicacaoStepDefinitions`; todos passando |
 | Níveis preliminar, estratégico, tático e operacional do DDD | Atendido | Preliminar: descrição e regras; estratégico: subdomínios principais e `ContextMap` (investimentos Downstream-Upstream operacoesbancarias); tático: agregados, objetos de valor, serviços, repositórios; operacional: código D5 |
 | Arquitetura limpa | Atendido | Domínio em Java puro com SPIs; infraestrutura implementa as SPIs; dependências apontam para o domínio |
@@ -43,10 +43,11 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | RN013 Valores exatos | `Dinheiro` | duas casas decimais |
 | RN014 Comprovante | `Comprovante`, `ParteComprovante` | comprovante por chave e por conta |
 | RN015 Configuração de limites | `LimitesTransferencia`, `ContaBancariaServico.configurarLimites` | até o teto, acima do teto |
-| RN016 Abertura pelo cadastro | `ContaBancariaServico.abrir`, `AberturaContaAdaptador` (`@Transactional`), `LimitesContaIniciais` | abertura, abertura repetida; `AberturaContaAdaptadorTest` (falha ao gravar os limites desfaz a conta; conta conjunta recusada sem gravar nada) |
+| RN016 Abertura pelo cadastro | `ContaBancariaServico.abrir`, `AberturaContaAdaptador` (`@Transactional`, `ILimitesContaInicializacao` da F007) | abertura, abertura repetida; `AberturaContaAdaptadorTest` (limites pela F007, recusa da F007 desfaz a conta, reenvio não reinicializa, conta conjunta recusada); `AberturaContaLimitesF7ContextoTest` (cadeia real com tetos e qualificação) |
 | RN017 Movimentação por integração | `LancamentoContaServico.movimentar`, `OperacoesContaAdaptador` | sem saldo, mesma referência, crédito |
 | RN018 Consulta de conta para chaves | `ContaChavesPixAdaptador` | coberto pelo F001 |
-| RN019 Débito do boleto | `OperacoesContaBoletoAdaptador`, `TransferenciaServico.avaliarDebitoDiario`, `LancamentoConta.PREFIXO_REFERENCIA_BOLETO` | débito de boleto acima do limite diário; `OperacoesContaBoletoAdaptadorTest` |
+| RN019 Débito do boleto (tipo `BOLETO`) | `OperacoesContaBoletoAdaptador`, `TipoLancamento.BOLETO`, `TransferenciaServico.avaliarDebitoDiario`, `LancamentoConta.PREFIXO_REFERENCIA_BOLETO` | débito de boleto acima do limite diário; `OperacoesContaBoletoAdaptadorTest` |
+| RN020 Execução agendada | `TransferenciaServico.transferirAgendada`, `ExecucaoTransferenciaAgendada` (ramo PIX/TRANSFERENCIA de `IExecucaoPagamento`) | 4 cenários `@RN020`; `ExecucaoTransferenciaAgendadaTest`; `ExecucaoTransferenciaAgendadaContextoTest` |
 
 ## Integração com os outros integrantes (07/12)
 
@@ -125,7 +126,28 @@ A F002 já está pronta do lado dela para cada item abaixo. O que falta está no
 
 Pendência do Integrante 1: a `ContaBancaria` tem um único titular. Desde 08/12, como paliativo, o pedido de conta conjunta é recusado com "Integração pendente" (503) antes de qualquer gravação, em vez de virar uma conta individual. Suportar conta conjunta de fato exige um modelo com vários titulares, o que afeta a titularidade usada pela F9, pela F1 e pelas transferências.
 
-Efeito na F5 (Integrante 2): `SolicitacaoAberturaContaAplicacaoServico.incluir` grava a solicitação e o cliente antes de chamar a abertura e não roda numa transação. Com a recusa, a solicitação conjunta fica aprovada sem conta. Para evitar isso, a F5 pode rodar `incluir` numa transação ou deixar de oferecer conta conjunta no formulário enquanto ela não for suportada.
+Efeito na F5 (Integrante 2), corrigido em 08/12: a versão anterior deste parágrafo dizia que `incluir` não roda numa transação. Está errado: o D5 abre uma transação em todo `@PostMapping`, então a recusa desfaz também a solicitação. Além disso, a F5 desabilitou as opções de conta conjunta. Falta só confirmar pelo HTTP real (G09 em ../pendencias-integracao-grupo.md).
+
+## Conferência das entregas e conexões (08/12, base 11b1d3c)
+
+Conferido no código, depois das entregas `5bac93e` (Integrante 2), `a01f3bd` (Integrante 3), `1aa0b2e` (Integrante 5) e `11b1d3c` (Integrante 6). Os IDs `I1-INT-*` são os do diagnóstico do Integrante 1; entre parênteses, o P correspondente acima.
+
+| ID | Situação | Evidência |
+|---|---|---|
+| I1-INT-001 (P7, lado F2) | Entregue pela F2, aguardando composição pelo Integrante 5 | RN020 em [funcionalidades/F002.md](funcionalidades/F002.md); 4 cenários `@RN020`; `ExecucaoTransferenciaAgendadaContextoTest` (sem sessão, repetição sem 2º débito, recusa temporária sem gravar, conta alheia) |
+| I1-INT-002 (P7) | Não atendido (Integrante 5) | Nenhum bean de `IExecucaoPagamento`; depende do formato publicado na RN020 |
+| I1-INT-003 (P6) | Entrega e integração validadas | Teste da F14 deriva o catálogo do enum; `TipoLancamento.BOLETO` e débito de boleto com `BOLETO`; catálogo real do extrato traz `BOLETO` e o filtro "Boleto" aparece na tela |
+| I1-INT-004 (P5) | Entrega validada em teste de contexto; HTTP real não exercitado | `RegistroCobrancaBoletoArquivo` ativado por `cesbank.boleto.registro-arquivo`; `RegistroCobrancaBoletoContextoTest` paga com a conta 1000000001, consome o limite diário e recusa repetição. No backend real, às 22h50 a prévia indicou liquidação no dia útil seguinte |
+| I1-INT-005 (P1) | Parcial: tetos entregues, carência não | `TetosLimitesConsultaAdaptador` + `IQualificacaoClienteConsulta`; `consultarCarenciaHoras` lança "Integração pendente". Abertura conectada a `ILimitesContaInicializacao` e validada em `AberturaContaLimitesF7ContextoTest` |
+| I1-INT-006 (P2) | Não atendido (Integrante 6) | Só existe `SegundoFatorLimitesProxy` |
+| I1-INT-007 (P3, consumo) | Conectado pela F2 | `LimitesVigentesF7Adaptador` aplica `efetivar` na cópia lida, sem gravar; testes de aumento vencido e em carência |
+| I1-INT-008 (P4) | Não atendido: decisão parcial do Integrante 2, vínculo login ↔ cadastro ausente | Passagem `docs/cadastro/passagem-i2-778af7c.md`; `SegurancaConfiguracao` só tem `u` e `a` |
+| I1-INT-009 | Bloqueado por decisão do grupo | Paliativo mantido |
+| I1-INT-010 | Decidido em 07/12: configuração pela F007 | Depende de I1-INT-005 (carência) e I1-INT-006 |
+| I1-INT-011 | Pendente de decisão do Integrante 1 | Ver [../investimentos/validacao-F013.md](../investimentos/validacao-F013.md) |
+| I1-INT-015 | Concluído | `saldoInicial` já é recusado pelo contrato `Pedido` da F005; erro da transferência ecoa o `idRequisicao` (verificado no backend real: 404 com o UUID enviado) |
+
+Arquivos alterados nesta rodada: `TipoLancamento`, `TransferenciaServico`, `ExecucaoTransferenciaAgendada` (novo), `LimitesVigentesF7Adaptador`, `AberturaContaAdaptador`, `OperacoesContaBoletoAdaptador`, `TransferenciaControlador`, `TransferenciaErroManipulador`, os testes correspondentes, `transferencia.feature`, este documento, `F002.md` e `validacao-F013.md`.
 
 ## Mapa de histórias
 

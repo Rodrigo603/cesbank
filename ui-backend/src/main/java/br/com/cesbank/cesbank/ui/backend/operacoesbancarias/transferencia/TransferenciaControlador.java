@@ -6,6 +6,7 @@ import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.*;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.*;
 import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
 import dev.sauloaraujo.d5.framework.ui.*;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.http.ResponseEntity;
@@ -69,7 +70,10 @@ public class TransferenciaControlador
   }
 
   @PostMapping("transferir")
-  public ResponseEntity<Map<String, Object>> transferir(@RequestBody PedidoTransferencia pedido) {
+  public ResponseEntity<Map<String, Object>> transferir(
+      @RequestBody PedidoTransferencia pedido, HttpServletRequest requisicao) {
+    requisicao.setAttribute(
+        TransferenciaErroManipulador.ATRIBUTO_ID_REQUISICAO, pedido.idRequisicao().toString());
     var t = dominio.transferir(pedido, Instant.now());
     var identificador = t.getIdentificador().orElseThrow().toString();
     if (t.getSituacao() != SituacaoTransacao.REJEITADA)
