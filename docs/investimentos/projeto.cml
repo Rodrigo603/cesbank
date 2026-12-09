@@ -143,5 +143,54 @@ BoundedContext investimentos implements investimentos {
 				void apurarRendimentos(Date ate);
 			}
 		}
+		Aggregate Caixinha {
+			Entity Caixinha {
+				aggregateRoot
+				-CaixinhaIdentificador identificador key
+				String cliente
+				-ContaBancariaIdentificador conta
+				String nome
+				nullable -Dinheiro meta
+				Date criadaEm
+				BigDecimal saldo
+				BigDecimal rendimento
+				Date apuradoAte
+				boolean encerrada
+				-List<MovimentoCaixinha> movimentos
+				def void apurar(Date ate, @IIndicadoresConsulta indicadores);
+				def void guardar(@Dinheiro valor, DateTime instante);
+				def void retirar(@Dinheiro valor, DateTime instante);
+				def @Dinheiro encerrar(DateTime instante);
+				def @Dinheiro getSaldo();
+				def @Dinheiro getRendimento();
+				Repository CaixinhaRepository {
+					@Caixinha incluir(@Caixinha agregado);
+					boolean existePorIdentificador(@CaixinhaIdentificador identificador);
+					@Caixinha buscarPorIdentificador(@CaixinhaIdentificador identificador);
+					void alterar(@Caixinha agregado);
+					void excluir(@CaixinhaIdentificador identificador);
+					void bloquear(@CaixinhaIdentificador identificador);
+					List<@CaixinhaIdentificador> identificarAtivas();
+					List<@CaixinhaIdentificador> identificarPorCliente(String cliente);
+					long contarAtivasPorCliente(String cliente);
+				}
+			}
+			ValueObject CaixinhaIdentificador { String valor }
+			ValueObject MovimentoCaixinha {
+				-TipoMovimentoCaixinha tipo
+				-Dinheiro valor
+				DateTime instante
+			}
+			enum TipoMovimentoCaixinha { GUARDAR, RETIRAR }
+			Service CaixinhaServico {
+				@Caixinha criar(@ContaBancariaIdentificador conta, String nome, @Dinheiro meta, DateTime instante);
+				@Caixinha consultar(@CaixinhaIdentificador identificador, DateTime instante);
+				List<@Caixinha> pesquisar(DateTime instante);
+				@Caixinha guardar(@CaixinhaIdentificador identificador, @Dinheiro valor, DateTime instante);
+				@Caixinha retirar(@CaixinhaIdentificador identificador, @Dinheiro valor, DateTime instante);
+				@Dinheiro encerrar(@CaixinhaIdentificador identificador, DateTime instante);
+				void apurarRendimentos(Date ate);
+			}
+		}
 	}
 }

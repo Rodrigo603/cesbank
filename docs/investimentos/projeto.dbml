@@ -52,3 +52,31 @@ Table ARG_APLICACAO_RESGATE {
   (APL_ID, ARG_INDICE) [pk]
  }
 }
+
+Table CXN_CAIXINHA {
+ CXN_ID bigint [pk, increment]
+ CXN_VERSAO bigint [not null]
+ CXN_CLIENTE text [not null]
+ CBA_ID bigint [not null, ref: > CBA_CONTA_BANCARIA.CBA_ID]
+ CXN_NOME varchar(40) [not null]
+ CXN_META numeric(17,2)
+ CXN_CRIADA_EM date [not null]
+ CXN_SALDO numeric(34,16) [not null]
+ CXN_RENDIMENTO numeric(34,16) [not null]
+ CXN_APURADO_ATE date [not null]
+ CXN_ENCERRADA boolean [not null]
+ Indexes {
+  (CXN_CLIENTE, CXN_ENCERRADA)
+ }
+}
+
+Table CXM_MOVIMENTO_CAIXINHA {
+ CXN_ID bigint [not null, ref: > CXN_CAIXINHA.CXN_ID]
+ CXM_INDICE int [not null]
+ CXM_TIPO varchar(7) [not null]
+ CXM_VALOR numeric(17,2) [not null]
+ CXM_INSTANTE timestamp [not null]
+ Indexes {
+  (CXN_ID, CXM_INDICE) [pk]
+ }
+}
