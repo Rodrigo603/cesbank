@@ -560,3 +560,7 @@ Todos os arquivos abaixo pertencem à correção autorizada. Arquivos de colegas
 | `ui-frontend/src/main/react/src/d5/api.ts` | Compartilhado: contexto da operação, navegação ou retomada segura; testes correspondentes. |
 | `ui-frontend/src/main/react/src/d5/operacao-conjunta.test.ts` | Compartilhado: contexto da operação, navegação ou retomada segura; testes correspondentes. |
 | `dominio-operacoesbancarias/src/main/java/br/com/cesbank/cesbank/dominio/operacoesbancarias/pagamentoboleto/PagamentoBoletoServico.java` | Integração F003: pertencimento por cotitularidade também no provedor padrão de domínio. |
+
+### Integração final com o remoto
+
+Após o commit da F005 `e5149d5`, origin/main avançou para `8402492` (modelos de caixinhas e provedores Pix). Merge `3cb2a28` realizado sem conflitos, preservando os dois trabalhos. Regressão completa repetida sobre o resultado combinado: **726 testes Java em 114 suítes, sem falhas, erros ou ignorados**, package dos 17 projetos aprovado (`../tmp/f005-pos-merge.log`). O frontend não mudou com esse merge; permanecem válidos os 106 testes e build da mesma versão.
