@@ -11,7 +11,7 @@ O Cesbank é um internet banking web desenvolvido como trabalho em grupo da disc
 | Protótipo navegável de alta fidelidade | [Cesbank Front](https://github.com/avelinoandre/cesbank-front), com roteiros por funcionalidade e dados fictícios |
 | Modelos de domínio e banco de dados | [Context Mapper (CML)](docs/projeto.cml) e [modelo relacional (DBML)](docs/projeto.dbml), com arquivos por subdomínio em [`docs/`](docs/) |
 | Cenários BDD e automação | Arquivos `.feature` e suítes Cucumber em `dominio-*/src/test/`. Veja [agendamentos](dominio-agendamentos/src/test/resources/features/) e [operações bancárias](dominio-operacoesbancarias/src/test/resources/features/). |
-| Evidências de integração | [Integrante 2](docs/cadastro/integracao-integrante2.md) · [Integrante 3](docs/entrega/integrante-3/conclusao-integracao.md) · [Integrante 4](docs/entrega/integrante-4/conclusao-integracao.md) · [Integrante 5](docs/entrega/integrante-5/conclusao-integracao.md) · [Integrante 6](docs/integracao-integrante6.md) |
+| Evidências de integração | Integrante 1 ([F002](docs/operacoesbancarias/validacao-F002.md) e [F013](docs/investimentos/validacao-F013.md)) · [Integrante 2](docs/cadastro/integracao-integrante2.md) · [Integrante 3](docs/entrega/integrante-3/conclusao-integracao.md) · [Integrante 4](docs/entrega/integrante-4/conclusao-integracao.md) · [Integrante 5](docs/entrega/integrante-5/conclusao-integracao.md) · [Integrante 6](docs/integracao-integrante6.md) |
 | Uso de IA | [Registros por integrante](#uso-de-ia) |
 
 ## Funcionalidades por integrante
@@ -103,7 +103,12 @@ Na raiz, execute `mvn -pl ui-backend -am test` para compilar o backend e rodar o
 
 O teste integrado F003 → F004 valida três tentativas de liquidação de um boleto agendado com saldo insuficiente, falha definitiva sem débito e um único aviso ao cliente. As suítes de contexto de agendamentos, favoritos e documentos passaram também em PostgreSQL 18 isolado. [Comandos e evidências do Integrante 5](docs/entrega/integrante-5/conclusao-integracao.md#como-executar-e-testar)
 
-Com o perfil de cliente, acesse **Conta → Boletos** para consultar e agendar um título do catálogo de demonstração. Em **Meus agendamentos**, confira o estado da ocorrência e o histórico. Use **Favoritos** para cadastrar um destino de transferência e **Serviços → Extrato e comprovantes** para exportar o extrato em PDF/CSV ou solicitar segunda via. Para boletos, use a referência da linha do extrato. [Roteiro e evidências de F004, F008 e F014](docs/entrega/integrante-5/conclusao-integracao.md)
+### Roteiros na interface
+
+- **Revisão de abertura de conta.** Em uma sessão separada, entre como administrador de demonstração com usuário `a` e senha `a`. Abra **Serviços → Revisar cadastros** para examinar uma solicitação. [Roteiro da F005](docs/cadastro/integracao-integrante2.md#como-executar-e-testar)
+- **Boletos e recurso.** Como `u`, abra **Conta → Boletos** para consultar, pagar, agendar ou rejeitar um título do catálogo. Para recorrer, entre como `maria` com a senha padrão `teste123` no perfil `local` e abra **Boletos rejeitados para recurso**. Envie a justificativa e, se necessário, anexe uma evidência de até 1 MB por arquivo. Volte à sessão de `u` para consultar o recurso. [Roteiro da F003](docs/operacoesbancarias/funcionalidades/F003.md#fonte-do-registro-de-cobrança)
+- **Emissão e gestão de cartões.** Como cliente, abra **Cartões → Meus cartões**. Selecione uma conta elegível para analisar, emitir e ativar o cartão. No detalhe do cartão, gerencie limites e cartões virtuais ou simule uma compra. [Roteiro da F010](docs/cartoes/funcionalidades/F010.md#como-revisar-no-ambiente-local)
+- **Agendamentos, favoritos e documentos.** Em **Meus agendamentos**, confira o estado da ocorrência e o histórico. Use **Favoritos** para cadastrar um destino de transferência e **Serviços → Extrato e comprovantes** para exportar o extrato em PDF/CSV ou solicitar segunda via. Para boletos, use a referência da linha do extrato. [Roteiro e evidências de F004, F008 e F014](docs/entrega/integrante-5/conclusao-integracao.md#como-executar-e-testar)
 
 ## Uso de IA
 
