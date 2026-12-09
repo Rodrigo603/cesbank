@@ -114,6 +114,11 @@ export function App() {
                       texto="Investimentos"
                     />
                     <ItemMenu
+                      para="/investimentos/caixinha/pesquisa"
+                      icone="investimento"
+                      texto="Caixinhas"
+                    />
+                    <ItemMenu
                       para="/investimentos/produto-investimento/pesquisa"
                       icone="produto"
                       texto="Produtos"

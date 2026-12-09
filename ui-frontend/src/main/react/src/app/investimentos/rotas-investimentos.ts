@@ -26,6 +26,14 @@ export const rotasInvestimentos: RouteObject[] = [
     },
   },
   {
+    path: 'investimentos/caixinha/pesquisa',
+    ErrorBoundary: ErroInvestimento,
+    lazy: async () => {
+      const p = await import('./caixinha/Caixinhas');
+      return { Component: p.Caixinhas, loader: p.loader };
+    },
+  },
+  {
     path: 'investimentos/aplicacao/pesquisa',
     ErrorBoundary: ErroInvestimento,
     lazy: async () => {
