@@ -38,7 +38,11 @@ public class ContratoEmprestimoErroManipulador {
       codigo = "ConflitoPersistencia";
       mensagem = "Os dados já foram registrados ou violam uma restrição de integridade.";
     }
-    if (status == 500) mensagem = "Falha interna ao processar a solicitação";
+    if (status == 500) {
+      org.slf4j.LoggerFactory.getLogger(ContratoEmprestimoErroManipulador.class)
+          .error("Falha interna no contrato de empréstimo", erro);
+      mensagem = "Falha interna ao processar a solicitação";
+    }
     return ResponseEntity.status(status)
         .body(
             Map.of(

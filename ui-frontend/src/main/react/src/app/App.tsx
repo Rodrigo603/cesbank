@@ -24,6 +24,7 @@ export function App() {
   const { autenticado, usuario, autorizacoesDe } = useAutenticacao();
   const navegar = useNavigate();
   const contestacao = autorizacoesDe<AutorizacoesContestacao>('contestacao');
+  const cadastro = autorizacoesDe<IAgregadoAutorizacoes & { revisar: boolean }>('solicitacaoAberturaConta');
 
   async function aoSair() {
     await sair();
@@ -109,6 +110,10 @@ export function App() {
                   <h2 className="cb-menu-titulo">Serviços</h2>
                   <ul className="navbar-nav">
                     <MenuIntegrante5 />
+                    {cadastro?.incluir && <ItemMenu para="/cadastro/solicitacao-abertura-conta/inclusao" icone="conta" texto="Abrir conta" />}
+                    {cadastro?.revisar && <ItemMenu para="/cadastro/solicitacao-abertura-conta/revisao" icone="documento" texto="Revisar cadastros" />}
+                    {autorizacoesDe('propostaCredito')?.buscar && <ItemMenu para="/credito/proposta-credito/inclusao" icone="conta" texto="Empréstimo" />}
+                    {autorizacoesDe('contratoEmprestimo')?.buscar && <ItemMenu para="/credito/contrato-emprestimo/pesquisa" icone="documento" texto="Meus contratos" />}
                   </ul>
                 </section>
                 <section className="cb-menu-grupo">

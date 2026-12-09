@@ -85,6 +85,8 @@ public final class PropostaCreditoAplicacaoServico {
     var p = buscar(id);
     propostas.bloquearCliente(p.getCliente());
     p = buscar(id);
+    org.apache.commons.lang3.Validate.validState(
+        p.getSituacao().equals("SIMULADA"), "Proposta já analisada");
     var d = dados.consultar(p.getCliente());
     var contrato =
         contratos.incluir(

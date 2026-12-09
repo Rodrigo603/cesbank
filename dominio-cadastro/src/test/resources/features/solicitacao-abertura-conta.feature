@@ -1,6 +1,12 @@
 # language: pt
 Funcionalidade: F5 — Abertura de conta
 
+  @F5 @RN011
+  Cenário: Novo cliente pode iniciar abertura sem consultar cadastros
+    Dado que sou um novo cliente sem sessão autenticada
+    Quando consulto as autorizações de abertura de conta
+    Então posso incluir a solicitação sem buscar alterar ou excluir cadastros
+
   @F5 @RN001
   Cenário: Recusar CPF com dígitos incorretos
     Dado o CPF informado é "12345678900"

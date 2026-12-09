@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import type { FieldPath } from 'react-hook-form';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { Link, useRouteError } from 'react-router';
+import { Link, useRouteError, useNavigate } from 'react-router';
 import { mensagemErro, clienteConsultas } from '../../../d5';
 import {
   consultaReferencias,
@@ -52,6 +52,7 @@ const ufs = [
   'TO',
 ];
 export function AberturaConta() {
+  const navegar = useNavigate();
   const { data: referencias } = useSuspenseQuery(consultaReferencias);
   const { data: informacoes } = useSuspenseQuery(consultaInformacoes);
   const [etapa, setEtapa] = useState(0);
@@ -94,6 +95,10 @@ export function AberturaConta() {
     onSuccess: async (r) => {
       setResultado(r);
       await clienteConsultas.invalidateQueries({ queryKey: ['F5'] });
+      navegar(
+        `/cadastro/solicitacao-abertura-conta/${encodeURIComponent(r.requisicao)}/acompanhamento`,
+        { replace: true },
+      );
     },
     onError: (e) => setErro(mensagemErro(e)),
   });

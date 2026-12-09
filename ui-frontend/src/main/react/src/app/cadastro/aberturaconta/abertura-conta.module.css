@@ -54,7 +54,8 @@
   font-weight: 600;
 }
 .tela input,
-.tela select {
+.tela select,
+.tela textarea {
   width: 100%;
   border: 1px solid var(--cb-linha-forte);
   border-radius: var(--cb-raio-campo);
@@ -99,6 +100,12 @@
   color: var(--cb-vermelho);
   background: var(--cb-vermelho-nevoa);
   border: 1px solid var(--cb-vermelho-borda);
+  border-radius: var(--cb-raio-campo);
+}
+.pendente {
+  padding: 12px;
+  color: var(--cb-tinta);
+  background: var(--cb-superficie);
   border-radius: var(--cb-raio-campo);
 }
 .sucesso {

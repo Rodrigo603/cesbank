@@ -49,6 +49,7 @@ public class ContratoEmprestimoAplicacaoServicoTest {
     when(rp.buscarPorIdentificador(any())).thenReturn(proposta);
     when(rc.existePorProposta("1")).thenReturn(true);
     when(rc.buscarPorProposta("1")).thenReturn(c);
+    when(rc.buscarPorIdentificador(c.getIdentificador().orElseThrow())).thenReturn(c);
     var s = new ContratoEmprestimoAplicacaoServico(rp, rc, op, identidade, d);
     assertThrows(
         IllegalStateException.class,
@@ -232,6 +233,8 @@ public class ContratoEmprestimoAplicacaoServicoTest {
       pendente.decidirAnalise(p.getCondicoes(), p.getDecisao().orElseThrow());
       when(rc.existePorProposta("1")).thenReturn(true);
       when(rc.buscarPorProposta("1")).thenReturn(pendente);
+      when(rc.buscarPorIdentificador(pendente.getIdentificador().orElseThrow()))
+          .thenReturn(pendente);
     }
     var contratado = servico.contratar(id, "conta1", new BigDecimal("1000.00"), instante);
     assertEquals(
@@ -241,6 +244,8 @@ public class ContratoEmprestimoAplicacaoServicoTest {
     if (contratoPreparado) verify(rc, never()).incluir(any());
     when(rc.existePorProposta("1")).thenReturn(true);
     when(rc.buscarPorProposta("1")).thenReturn(contratado);
+    when(rc.buscarPorIdentificador(contratado.getIdentificador().orElseThrow()))
+        .thenReturn(contratado);
     assertSame(contratado, servico.contratar(id, "conta1", new BigDecimal("1000.00"), instante));
     verify(op, times(1)).creditar("conta1", p.getCondicoes().valorLiquido(), "emprestimo:1");
   }

@@ -195,3 +195,213 @@ Antes dos commits próprios, origin/main recebeu `b69e319` (integrante 6), com t
 A auditoria final compara alterações próprias contra b69e319 e confere os arquivos externos com a fotografia original, atualizada somente pelos três blobs recebidos do remoto e registrados em conclusao2-pull-adicional.json, fora do checkout. O escopo próprio permanece em 57 caminhos aprovados. A regressão foi repetida sobre o conjunto atualizado: 632 testes Java/97 suítes, zero falhas/erros/ignorados. A verificação HTTP real foi repetida e confirmou os três campos centrais de autorização, os GETs de referências/informações/política, a simulação 200 e o bloqueio 503 da análise sem fonte/vínculo. ViaCEP real também respondeu corretamente. Frontend permanece com 93 testes/23 arquivos, TypeScript e build aprovados.
 
 Os commits desta etapa são separados por F5/F9 e artefatos, sem commits vazios. Política acadêmica comum e relatórios de integração próprios, ambos previamente aprovados, têm commits transversais com finalidade explícita. A ordem dos commits não é usada como evidência de TDD. Nenhum histórico anterior é reescrito; publicação solicitada pelo usuário após as verificações.
+
+
+## Conclusão da execução de 08–09/12/2026 — base 5bac93e
+
+Esta seção é o estado atual; as anteriores são históricas. Árvore e stage inicialmente limpos em 5bac93e61f703e7a421ca8f315dbb5775f7a224a. A autorização atual permite ajustes essenciais compartilhados/de colegas e substitui as antigas restrições de autoria. Não houve add, commit, push, troca de branch, reset, restore, clean ou reescrita de histórico; nenhum banco compartilhado foi utilizado.
+
+### Escopo e decisões
+
+Integrante 2: F5 e F9, RN1–12 de cada. Fonte: C:/Users/andre/Downloads/Atividade_2026_02_-_Integrante_2_com_prints (1).pdf, 28 páginas: F5 p.1–10, F9 p.11–24, anexos p.24–28. Texto e 28 imagens extraídos; quatro montagens de protótipos observadas. Conferidos AGENTS.md, skills locais aplicáveis, especificações, modelos, política, validações, auditorias e passagens I1→I2 disponíveis. Houve inventário/busca transversal de docs/ e leitura dos documentos aplicáveis; não se declara revisão integral de cada linha das conversas históricas alheias. Protótipos auxiliares de encerramento/gestão não ampliam F5, conforme validacao-F005.md/contexto-cesbank.md.
+
+O usuário delegou as decisões ausentes. Adotada revisão humana interna auditada como fonte documental/restrições do exercício: ausência mantém EM_ANALISE, nunca aprovação fictícia. Administrador examina anexos, registra compatibilidade, restrições e justificativa/fonte; persistem analista, instante e hashes do conteúdo/metadados. F9 usa a mesma fonte. Não equivale a Receita/Serasa ou verificador oficial contratado. Cliente aprovado cria credenciais no agregado F6, vinculado ao ID cadastral. Acompanhamento/ativação pertencem à sessão HTTP que enviou os dados.
+
+Conjuntas permanecem indisponíveis: documentos/contratos não definem aceite de cotitular ou autorização da conjunta simples. A decisão conservadora foi anunciada ao usuário; RN11 é parcial. Não se inventou uma regra financeira para atingir uma métrica.
+
+### Todos os requisitos e situação comprovada
+
+Referências RN remetem ao PDF e às seções homônimas de funcionalidades/F005.md e ../credito/funcionalidades/F009.md. “Implementado e validado” significa nas camadas indicadas, com política acadêmica e H2; não significa homologação PostgreSQL ou bancária oficial.
+
+| Requisito / PDF | Implementação e evidência | Situação |
+|---|---|---|
+| F5 RN1 CPF, p.1–2 | Cpf; dígitos/regex, domínio/BDD, HTTP/formulário | Implementado e validado |
+| F5 RN2 unicidade, p.2 | ClienteServico/constraint CPF; regressões e replay HTTP sem segunda conta | Implementado e validado |
+| F5 RN3 maioridade, p.2–3 | Cliente/solicitação com data explícita; domínio/BDD/rejeições | Implementado e validado |
+| F5 RN4 nomes, p.3 | Cliente/nomeExibido; regressão e nome social observado na UI | Implementado e validado |
+| F5 RN5 endereço, p.3–4 | ReferenciasCadastraisAdaptador→ViaCEP/IBGE no servidor; HTTP local e ViaCEP externo real na UI | Implementado e validado |
+| F5 RN6 contatos, p.4 | Contato/principais; domínio/HTTP e reaproveitamento na credencial | Implementado e validado |
+| F5 RN7 documentos, p.4–5 | DocumentoCadastral/ValidacaoCadastralInterna; anexo persistido, revisão e rejeição sem cliente/conta/acesso | Implementado e validado na fonte interna |
+| F5 RN8 qualificação, p.5–6 | Qualificacao/RendaInformada.mensalizada; periodicidades/política/cadastro real em F9 | Implementado e validado |
+| F5 RN9 consentimento, p.6–7 | Termos/versionamento/origem/horário servidor; testes e textos/aceites observados | Implementado e validado |
+| F5 RN10 decisão, p.7–8 | Solicitação/aplicação; revisão+análise+abertura transacionais; pendente/aprovação/recusa/rollback HTTP | Implementado e validado |
+| F5 RN11 criação, p.8 | IAberturaContaIntegracao→F2; individual real, saldo zero/idempotência | **Parcial: conjuntas indisponíveis** |
+| F5 RN12 limites, p.8–9 | Pedido→LimitesContaIniciais.garantir/F7; quatro limites distintos no H2 | Implementação anterior, integração agora validada |
+| F9 RN1 simulação, p.12 | PropostaCredito/política/validade; domínio, HTTP, React e custos na UI antes do aceite | Implementado e validado |
+| F9 RN2 Price, p.12–13 | SistemaPrice/BigDecimal; regressões e cronograma real com última parcela ajustada | Implementado e validado |
+| F9 RN3 CET, p.13 | CalculadoraCet/fluxos datados; testes numéricos e taxas mensal/anual observadas | Implementado e validado |
+| F9 RN4 tributo, p.13–14 | CalculadoraTributo/ParametrosCreditoAdaptador; política aprovada, testes/líquido real | Implementado e validado no exercício |
+| F9 RN5 análise, p.14 | DadosAnaliseCreditoAdaptador→cadastro/revisão/histórico JPA; recusa sem histórico, aprovação real; oferta reduzida nas regressões | Implementado e validado |
+| F9 RN6 renda, p.14–15 | Renda mensalizada/contratos ativos/lock cliente; regressões e fonte canônica HTTP | Implementado e validado |
+| F9 RN7 faixas, p.15 | PoliticaCredito/PropostaCredito; limites/prazos/rejeições na suíte | Implementado e validado |
+| F9 RN8 liberação, p.15 | Identidade/seleção F2/IOperacoesContaIntegracao; titularidade/atividade/instituição, crédito idempotente/concorrência e UI real | Implementado e validado |
+| F9 RN9 cronograma, p.15–16 | Parcela/calendário; centavos/datas nas regressões e cronograma visual, data UI em America/Sao_Paulo | Implementado e validado |
+| F9 RN10 cobrança, p.16–19 | Executor/Servico/Template Method/F2; scheduler controlado e dinheiro H2 real: débito, atraso, multa única, repetição/recuperação | Implementado e validado; sem espera de vencimento natural na UI |
+| F9 RN11 quitação, p.19–23 | Simular/quitar/UUID/valorEsperado; total e parciais nas regressões; HTTP/UI total idempotente e Liquidado após reload | Implementado e validado |
+| F9 RN12 estados, p.23–24 | Contrato/histórico/locks; transições/terminais, reanálise rejeitada e cancelamento concorrente | Implementado e validado |
+| Anexos, p.24–28 | Enums/formatos monetários/datas/CPF nos fluxos F5/F9 | Conferidos os aplicáveis; regras incidentais de outros domínios não ampliam escopo |
+
+### Integrações e causas corrigidas
+
+1. Abertura pública limitada às rotas necessárias; CSRF e autenticação restante preservados. Inclusão não concede consulta/alteração/exclusão anônima. Tratada a exceção de consulta de permissão anônima do D5.
+2. Envio persiste EM_ANALISE e sessão autora. Revisão administrativa real e conclusão compartilham transação POST D5. Leitura carrega coleções necessárias, sem lazy failure/ResultSet fechado. Horário de envio em microssegundos mantém replay após persistência.
+3. Acesso reutiliza DadosCliente/Credencial F6 e seu critério de senha, sem tabela paralela de senha. Vínculo único login→Cliente ID resolve conta, limites e F9. Autenticação usa a mesma credencial alterada por F6. Rotas legadas F6 receberam verificação de titularidade, essencial ao expor novos clientes. Senhas novas usam PBKDF2 com salt, preservando resumos/histórico legados e OTP.
+4. Menu/rotas consomem permissões centrais já existentes. Acompanhamento por URL permite recarga na sessão autora sem reenviar documentos; polling/ativação e fila de revisão têm estados de carregamento, erro, vazio e sucesso. Conjuntas explicitamente indisponíveis.
+5. F9 usa ID cadastral vinculado; legados sem vínculo mantêm tradução anterior. Contratação bloqueia e relê contrato, serializando com cancelamento/cobrança/quitação. Reanálise decidida é rejeitada antes de duplicar contrato.
+6. Teste financeiro revelou refresh de conta descartando lançamento pendente ao bloquear novamente na mesma transação: flush antes de refresh em F2 preserva os efeitos. Contrato é atualizado depois de adquirir lock, evitando versão otimista obsoleta na concorrência. Nenhuma regra monetária foi alterada.
+7. Data mínima da UI usa fuso de negócio; link terminal não promete cancelamento indisponível. Contratos públicos, construtores e JSON preservados; aguardaAnalise é default aditivo e vínculo F2 é opcional nas composições anteriores. Rotas e permissão revisar são aditivas. Nenhuma mudança incompatível.
+
+
+### Comandos e evidências de validação
+
+JDK25 disponível em ../tmp/jdk25/jdk-25.0.5.1+2; Maven já instalado no IntelliJ; Mockito/cache/node_modules reutilizados. Nenhuma dependência/POM alterada ou ferramenta baixada nesta execução.
+
+```powershell
+# Raiz cesbank, JAVA_HOME com JDK25
+& 'C:/Program Files/JetBrains/IntelliJ IDEA Community Edition 2025.2/plugins/maven/lib/maven3/bin/mvn.cmd' -o -B '-DargLine=-javaagent:C:/Users/andre/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar' package -pl '!ui-frontend'
+# ui-frontend/src/main/react
+node node_modules/vitest/vitest.mjs run
+node node_modules/typescript/bin/tsc -b
+node node_modules/vite/bin/vite.js build
+# Raiz, cache existente do validador
+mvn -o -q '-Dmaven.repo.local=C:/Users/andre/Documents/REQUISITOS/tmp/m2' exec:java -f .agents/skills/validar-modelo/scripts/pom.xml '-Dexec.args=validate --input docs/cadastro/projeto.cml'
+git diff --check
+git diff --cached --stat
+git status --short
+```
+
+**Resultado: 643 testes Java em 101 suítes, zero falhas/erros/ignorados; package aprovado nos 17 projetos do reactor** (ui-frontend compilado separadamente). **99 testes React em 26 arquivos**, TypeScript e Vite aprovados. Totais Java calculados dos XML Surefire, sem somar execuções iterativas. CML cadastro: mensagem has been validated without errors; CLI imprimiu interrupção de thread EMF no encerramento, sem erro de validação. DBML conferido contra ORM, sem alegação de validação automática. Modelo de crédito não mudou nesta execução.
+
+Logs locais fora do checkout, em ../tmp/: entrega-i2-package-verificado.log, entrega-i2-front-verificado.log, entrega-i2-types-verificado.log, entrega-i2-build-verificado.log e entrega-i2-cml2.log. Os logs são evidência local desta sessão, não arquivos versionados. Não foram apagados artefatos ou relatórios alheios.
+
+Níveis de evidência:
+
+- Unidade/BDD/React: regras, rejeições e estados com mocks quando apropriado. Novos cenários de anonimato/permissões, PBKDF2/legado, acompanhamento/revisão/ativação, menu e virada UTC. Testes existentes de colegas preservados.
+- AberturaContaIntegracaoHttpTest: HTTP/segurança/H2 reais; CEP/documentos/restrições simulados explicitamente. Confirma CSRF, conta única, quatro limites, rejeições/rollback; não prova autenticidade documental.
+- CadastroCreditoPontaAPontaTest: HTTP localhost, sessões/CSRF, Spring completo, revisão interna, identidade, conta, limites, lançamentos e crédito H2 reais. Somente ViaCEP é mock externo. Spy financeiro pausa concorrência e chama o método real. Cobre recusa terminal, terceiro, credenciais e troca de senha, liberação/quitação idempotentes, cancelamento concorrente, cobrança/atraso/recuperação.
+- Regressão completa inclui F2/operações, F6/identidade/limites, investimentos, cartões, agendamentos e demais módulos. F6: senha antiga recusada após troca, nova autenticando, histórico legado preservado; endpoints legados negam terceiro. F2: efeitos preservados/não duplicados; composições anteriores sem vínculo passam. Não se alterou teste de colega.
+- Navegador real 4200→8080, sem interceptar respostas: cinco etapas F5, ViaCEP externo real, anexo explicitamente QA, revisão administrativa, polling, criação de acesso, login e conta própria; F9 recusou corretamente por histórico insuficiente. Segunda rodada com histórico preparado pelos serviços reais em H2: simulação1000/12, 12×88,85 (última88,84), CET1,31% a.m./17,22% a.a., líquido979,79; aprovação, seleção da própria conta, liberação, cronograma, quitação1000 excluindo66,19 de juros futuros, Liquidado/saldo0 preservados após recarregar. Fixture explícita de teste, sem pessoa/dinheiro real ou fallback no produto.
+- Telas desktop observadas e comparadas à estrutura dos protótipos/estilo existente, sem alegação pixel a pixel. Mobile390×844 observado sem overflow da página (clientWidth375=scrollWidth375; tabela com rolagem própria). Console consultado sem erros na rodada F5/recusa. Recarga da nova rota F5 tem teste React; recarga visual final foi do contrato. Executor foi testado com scheduler controlado, sem esperar um vencimento natural no navegador.
+
+Falhas investigadas: loopback negado no sandbox era limitação ambiental, reexecutada com permissão local; sem enfraquecer testes. Falhas reais de anonimato, lazy loading, precisão temporal, lock concorrente e perda de lançamento no refresh foram corrigidas e reexecutadas. Corrigido payload de teste próprio para enviar comando de quitação exigido pelo contrato. Acrescentados stubs de releitura ao teste próprio, sem remover asserções. Não houve alteração de testes de colegas.
+
+### Pendências anteriores e limites restantes
+
+| ID | Situação atual |
+|---|---|
+| P01 | Atendida e validada: abertura anônima limitada, revisão/ativação reais, HTTP/UI. |
+| P02 / I1-INT-009 | **Parcial**: individual entregue; conjunta simples/solidária continuam indisponíveis. |
+| P03 | Quatro limites já implementados pelos colegas; integração agora comprovada em H2, sem reivindicar autoria. |
+| P04 | Atendida: menu condicional, React e navegador. |
+| P05 / I1-INT-008 | Atendida para novos cadastros: vínculo único, provisionamento, autenticação, conta própria e F9 reais. Legados preservados; nenhuma migração presumida. |
+| P06 | Já atendida pelo responsável na base, consumida/verificada nesta execução. Revisar é adição própria. |
+| P07 | Atendida no escopo acadêmico delegado: fonte interna auditada; não equivale a fonte oficial externa. |
+| I1-INT-005 | Consulta de qualificação previamente entregue preservada; limites iniciais comprovados. Não se reimplementou nem declarou completo o consumidor de tetos/carência de alteração F7. |
+
+Pendências com causa, ação e critério:
+
+- **RN11/P02, parcial:** faltam regras de aceite de cotitular/identificação e autorização da conjunta simples. Decisão do grupo necessária; depois ampliar modelo/contratos operacionais e consumidores. Fechamento: abrir simples/solidária com titulares reais aceitos, persistir subtipo, validar permissões de movimentação/UI/API/concorrência. Habilitar seletor sozinho não entrega o requisito.
+- **Perda/expiração da sessão antes da ativação:** recarga na sessão autora funciona; retomada em outra sessão não é permitida. Falta canal de confirmação de identidade/entrega vinculado aos contatos. Ação: definir/integrar esse canal para recuperação segura, sem usar UUID/CPF públicos como prova de titularidade. Fechamento: titular retoma, terceiro com apenas UUID/CPF é negado. Recuperação entre sessões não foi comprovada nem declarada pronta.
+- **PostgreSQL não homologado:** sem servidor disponível no ambiente. Grupo deve fornecer banco descartável; executar os mesmos fluxos/regressões, conferir DDL RCA/RCD/RCR/ACS, locks e rollback. H2 prova persistência relacional, sem garantir todas as particularidades do PostgreSQL. Nenhum banco compartilhado foi modificado.
+- **Verificador oficial externo:** necessário somente se o grupo substituir a fonte interna escolhida. Fornecer serviço autorizado/contrato/evidências e implementar adaptador da SPI; validar sandbox e falha explícita. Não se alegou aprovação em Receita/Serasa.
+
+### Como executar e testar
+
+Com dependências disponíveis, comando do AGENTS.md: mvn spring-boot:test-run -pl ui-backend. Usar banco de teste isolado; profile local recebe CESBANK_DB_URL/USER/PASSWORD para PostgreSQL e não deve apontar a dados compartilhados em testes destrutivos. Para reprodução determinística integrada, executar CadastroCreditoPontaAPontaTest, que já configura Spring/H2/create-drop próprios. Frontend: npm start em ui-frontend/src/main/react; Vite4200/proxy8080. A validação visual desta sessão usou runner temporário fora do checkout/H2, demonstração e agendamentos de colegas desativados. Serviços temporários encerrados ao final, sem novo fixture de produção.
+
+Interface: login → Abra sua conta → dados pessoais → endereço/contatos → qualificação/individual → documentos → termos/revisão. Guardar a sessão e URL de acompanhamento. Em sessão separada, administrador → Revisar cadastros → examinar anexo/fonte, registrar compatibilidade/restrições/justificativa → confirmar. Na sessão autora, aguardar CONTA_CONFIRMADA e escolher login/senha conforme F6. Entrar, conferir Contas. Empréstimo → simular → analisar → selecionar conta própria/aceitar → contratar → Meus contratos → simular e confirmar quitação. Novo cliente sem três meses elegíveis recebe recusa correta; positivo exige histórico real de QA, nunca renda/histórico inventados pelo navegador. Cobrança automática enquanto backend ativo; POST administrativo também disponível.
+
+API: conservar cookie jar e token CSRF obtidos pelo cliente D5, renovando após login; não improvisar Basic nem desativar CSRF. Rotas abaixo relativas a /backend:
+
+| Método/rota | Corpo/autoridade |
+|---|---|
+| GET cadastro/solicitacao-abertura-conta/inclusao e /informacoes | Público, referências e textos. |
+| POST cadastro/solicitacao-abertura-conta/incluir | Envio completo de SolicitacaoAberturaContaRecurso.Envio, UUID, documentos Base64/aceites; exemplo executável envio() nos testes HTTP. |
+| GET cadastro/solicitacao-abertura-conta/{UUID}/acompanhamento | Apenas sessão autora; UUID requisicao, não ID numérico. |
+| GET cadastro/solicitacao-abertura-conta/revisao | ADMINISTRADOR, fila/anexos. |
+| POST cadastro/solicitacao-abertura-conta/{ID}/revisar | ADMINISTRADOR; {"documentosCompativeis":true,"restricoes":[],"justificativa":"fonte e evidências examinadas"}; não aprovar sem revisão efetiva. |
+| POST cadastro/solicitacao-abertura-conta/{UUID}/ativar-acesso | Sessão autora/conta confirmada; {"login":"cliente.exemplo","senha":"conforme política F6"}. Login3–50, minúsculo/início letra. |
+| GET credito/proposta-credito/inclusao; POST /simular | Autenticado; {"valor":"1000.00","meses":12,"primeiroVencimento":"AAAA-MM-DD"}, respeitando carência. |
+| POST credito/proposta-credito/{ID}/analisar; /contratar | Dados reais; contratação {"conta":"ID próprio","valorAceito":"1000.00"}. |
+| GET credito/contrato-emprestimo/pesquisa; /{ID}/visualizacao | Contratos próprios, cronograma/histórico. |
+| POST credito/contrato-emprestimo/{ID}/simular-quitacao; /quitar | Modalidade/valor conforme enum e recurso existentes. Quitar acrescenta comando UUID e valorEsperado retornado. Payloads completos nos testes HTTP. |
+| POST credito/contrato-emprestimo/{ID}/cancelar | Proprietário, somente antes da ativação. |
+| POST credito/contrato-emprestimo/processar-vencimentos | ADMINISTRADOR, serviço transacional real. |
+
+Os novos testes HTTP contêm autenticação, renovação CSRF, payloads completos e asserções de banco; referência executável para reproduzir chamadas fora do navegador.
+
+### Conformidade e simplicidade
+
+D5/DDD/CQRS/SPI preservados, domínio sem Spring/JPA, ORM separado, componentes/estilos existentes, nenhuma biblioteca nova, mecanismo financeiro paralelo ou refatoração global. Template Method preservado. Ajustes F6/F2 essenciais ao fluxo do cliente novo, cobertos pela regressão completa e testes integrados. Não houve mudança de política financeira alheia.
+
+A conformidade funcional é parcial pelas ressalvas acima; não se declara100%. Não foi refeita retroativamente toda a sequência formal para código existente: TDD parcial, testes/modelos complementados durante correção, sem inventar cronologia. Formatação restrita, sem formatador global ou cosmética em colegas. Históricos/relatórios alheios e stage preservados. Este relatório foi reutilizado, com ponte nas validações/pendências próprias, evitando conclusão duplicada.
+
+### Inventário completo desta execução
+
+Caminhos relativos à raiz cesbank. M=alterado; A=criado. Classificação funcional, sem inferir autoria apenas pelo Git. Base inicial limpa.
+
+| Grupo | Estado | Arquivo | Motivo/relação com F5/F9 |
+|---|---|---|---|
+| Próprio (I2) | M | `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaAplicacaoServico.java` | Persistir espera/concluir revisão, preservando fontes síncronas. |
+| Próprio (I2) | A | `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/cadastro/solicitacaoaberturaconta/spi/IAcessoCadastro.java` | Porta para provisionar acesso na fonte F6. |
+| Próprio (I2) | A | `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/cadastro/solicitacaoaberturaconta/spi/IRevisaoCadastro.java` | Porta de fila/evidências, sem JPA no domínio. |
+| Próprio (I2) | M | `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/credito/contratoemprestimo/ContratoEmprestimoAplicacaoServico.java` | Bloquear/reler contrato antes da liberação. |
+| Próprio (I2) | M | `aplicacao/src/main/java/br/com/cesbank/cesbank/aplicacao/credito/propostacredito/PropostaCreditoAplicacaoServico.java` | Rejeitar reanálise antes de duplicar contrato. |
+| Próprio (I2) | M | `aplicacao/src/test/java/br/com/cesbank/cesbank/aplicacao/credito/contratoemprestimo/ContratoEmprestimoAplicacaoServicoTest.java` | Stubs da releitura sem remover asserções. |
+| Próprio (I2) | M | `docs/cadastro/funcionalidades/F005.md` | Especificar abertura pública, revisão e ativação. |
+| Próprio (I2) | M | `docs/cadastro/integracao-integrante2.md` | Conclusão atual, evidências/inventário sem apagar histórico. |
+| Próprio (I2) | M | `docs/cadastro/pendencias-integracao-integrante2.md` | P01–P07/I1-INT atualizados com comprovação. |
+| Próprio (I2) | M | `docs/cadastro/projeto.cml` | Modelar espera e fronteira de acesso; validado. |
+| Próprio (I2) | M | `docs/cadastro/projeto.dbml` | Mapear novas tabelas de evidência/vínculo. |
+| Próprio (I2) | M | `docs/cadastro/validacao-F005.md` | Ponte para evidências atuais/RN11 parcial. |
+| Próprio (I2) | M | `docs/credito/funcionalidades/F009.md` | Documentar fonte, identidade, lock e data. |
+| Próprio (I2) | M | `docs/credito/politica-academica-proposta.md` | Registrar decisões delegadas/limite de conjuntas. |
+| Próprio (I2) | M | `docs/credito/validacao-F009.md` | Ponte para fluxo real/limites ambientais. |
+| Próprio (I2) | M | `dominio-cadastro/src/main/java/br/com/cesbank/cesbank/dominio/cadastro/cliente/ClienteServico.java` | Inclusão pública sem leitura/alteração anônima. |
+| Próprio (I2) | A | `dominio-cadastro/src/main/java/br/com/cesbank/cesbank/dominio/cadastro/cliente/spi/IVinculoAcessoCadastro.java` | Consulta canônica para operações/crédito. |
+| Próprio (I2) | A | `dominio-cadastro/src/main/java/br/com/cesbank/cesbank/dominio/cadastro/solicitacaoaberturaconta/AutorizacoesAberturaConta.java` | Revisar exclusivo de administrador, aditivo. |
+| Próprio (I2) | M | `dominio-cadastro/src/main/java/br/com/cesbank/cesbank/dominio/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaServico.java` | Permissões de envio/revisão e anonimato D5. |
+| Próprio (I2) | M | `dominio-cadastro/src/main/java/br/com/cesbank/cesbank/dominio/cadastro/solicitacaoaberturaconta/spi/IValidacaoCadastral.java` | Default aditivo para aguardar revisão. |
+| Próprio (I2) | A | `dominio-cadastro/src/test/java/br/com/cesbank/cesbank/dominio/cadastro/solicitacaoaberturaconta/AcessoAberturaStepDefinitions.java` | Automatizar BDD de anonimato/permissões. |
+| Próprio (I2) | M | `dominio-cadastro/src/test/resources/features/solicitacao-abertura-conta.feature` | BDD de envio público sem acesso a terceiros. |
+| Colega (I6) | M | `dominio-identidadeacesso/src/main/java/br/com/cesbank/cesbank/dominio/identidadeacesso/dadoscliente/Credencial.java` | PBKDF2/salt, mantendo resumos/histórico legados e OTP. |
+| Colega (I6) | M | `dominio-identidadeacesso/src/main/java/br/com/cesbank/cesbank/dominio/identidadeacesso/dadoscliente/DadosCliente.java` | Reutilizar política de senha F6 no provisionamento. |
+| Colega (I6) | A | `dominio-identidadeacesso/src/test/java/br/com/cesbank/cesbank/dominio/identidadeacesso/dadoscliente/CredencialCompatibilidadeTest.java` | PBKDF2/salt e histórico legado. |
+| Próprio (I2) | A | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/cliente/AcessoCadastroAdaptador.java` | Criar agregado F6/vínculo único atomicamente. |
+| Próprio (I2) | A | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/cliente/AcessoCadastroJpa.java` | Mapear login→cadastro único, sem segunda senha. |
+| Próprio (I2) | M | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/solicitacaoaberturaconta/ISolicitacaoAberturaContaRepositorioJpa.java` | Carregar coleções para acompanhamento GET. |
+| Próprio (I2) | A | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/solicitacaoaberturaconta/RevisaoCadastroJpa.java` | Persistir evidência/hashes/restrições por solicitação. |
+| Próprio (I2) | A | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/cadastro/solicitacaoaberturaconta/ValidacaoCadastralInterna.java` | Fonte interna real, espera/fila/evidência. |
+| Próprio (I2) | M | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/credito/contratoemprestimo/ContratoEmprestimoRepositorio.java` | Refresh após lock, sem versão concorrente obsoleta. |
+| Próprio (I2) | M | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/credito/propostacredito/DadosAnaliseCreditoAdaptador.java` | Cadastro por vínculo confiável, legado preservado. |
+| Colega (I6) | M | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/identidadeacesso/dadoscliente/DadosClienteJpa.java` | Histórico/auditoria carregados para autenticação/consulta reais. |
+| Colega (I1/F2) | M | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/ClienteOperacoesSessaoConsulta.java` | ID cadastral para novo acesso; legado/composições preservados. |
+| Colega (I1/F2) | M | `infraestrutura/src/main/java/br/com/cesbank/cesbank/infraestrutura/operacoesbancarias/contabancaria/ContaBancariaRepositorio.java` | Flush antes de refresh preserva lançamentos da mesma transação; essencial à cobrança/quitação. |
+| Próprio (I2) | M | `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/CadastroErroManipulador.java` | Abranger revisão e registrar erro interno. |
+| Próprio (I2) | A | `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/RevisaoCadastroControlador.java` | Revisar/analisar/acompanhar/ativar com permissões. |
+| Próprio (I2) | M | `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/SolicitacaoAberturaContaControlador.java` | Autoria de sessão/precisão temporal no replay. |
+| Próprio (I2) | M | `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/credito/contratoemprestimo/ContratoEmprestimoErroManipulador.java` | Log da causa técnica para diagnóstico financeiro. |
+| Colega (I6) | M | `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/identidadeacesso/dadoscliente/DadosClienteControlador.java` | Titularidade nas rotas legadas ao habilitar clientes novos. |
+| Compartilhado | A | `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/seguranca/AutenticacaoCadastroProvedor.java` | Autenticar pela credencial F6 e delegar usuários anteriores. |
+| Compartilhado | M | `ui-backend/src/main/java/br/com/cesbank/cesbank/ui/backend/seguranca/SegurancaConfiguracao.java` | Apenas rotas públicas exatas F5; autenticação/CSRF preservados. |
+| Próprio (I2) | A | `ui-backend/src/test/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/AberturaContaIntegracaoHttpTest.java` | HTTP/CSRF/H2, limites, replay e rollback. |
+| Próprio (I2) | A | `ui-backend/src/test/java/br/com/cesbank/cesbank/ui/backend/cadastro/solicitacaoaberturaconta/CadastroCreditoPontaAPontaTest.java` | Fonte→acesso→conta→crédito→cobrança/quitação, rejeições e concorrência reais. |
+| Compartilhado | M | `ui-frontend/src/main/react/src/app/App.test.tsx` | Cobertura do menu condicionado por permissões. |
+| Compartilhado | M | `ui-frontend/src/main/react/src/app/App.tsx` | Menu conecta F5/revisão/F9. |
+| Próprio (I2) | M | `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/AberturaConta.tsx` | Navegar ao acompanhamento sem repetir envio. |
+| Próprio (I2) | A | `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/AcompanhamentoAberturaConta.test.tsx` | Leitura da URL sem reenviar documentos. |
+| Próprio (I2) | A | `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/AcompanhamentoAberturaConta.tsx` | Carregar resultado na recarga da rota. |
+| Próprio (I2) | A | `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/ResultadoAberturaConta.test.tsx` | Pendência/polling/ativação condicionada. |
+| Próprio (I2) | M | `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/ResultadoAberturaConta.tsx` | Polling/ativação reais, estados e senha limpa. |
+| Próprio (I2) | A | `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/RevisaoCadastro.test.tsx` | Fila/revisão com justificativa/compatibilidade explícitas. |
+| Próprio (I2) | A | `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/RevisaoCadastro.tsx` | Tela real de anexos/restrições/revisão. |
+| Próprio (I2) | M | `ui-frontend/src/main/react/src/app/cadastro/aberturaconta/abertura-conta.module.css` | Textarea e pendência neutra no estilo existente. |
+| Próprio (I2) | M | `ui-frontend/src/main/react/src/app/credito/emprestimo/ResultadoAnaliseCredito.tsx` | Texto terminal sem cancelamento indisponível. |
+| Próprio (I2) | M | `ui-frontend/src/main/react/src/app/credito/emprestimo/SimulacaoEmprestimo.test.tsx` | Virada UTC/carência em fuso de negócio. |
+| Próprio (I2) | M | `ui-frontend/src/main/react/src/app/credito/emprestimo/SimulacaoEmprestimo.tsx` | Usar data mínima no fuso de negócio. |
+| Próprio (I2) | M | `ui-frontend/src/main/react/src/app/credito/emprestimo/emprestimo.api.ts` | Calcular data mínima America/Sao_Paulo. |
+| Compartilhado | M | `ui-frontend/src/main/react/src/app/rotas.tsx` | Revisão protegida e acompanhamento da sessão autora. |
+
+Total: 59 caminhos. Regressões/impactos de arquivos alheios descritos acima. Relatórios alheios intactos; nenhuma mudança preexistente atribuída a esta execução.
+
+Auditoria final: git diff --check aprovado após adequar apenas as quebras de linha das regras CSS alteradas; git diff --cached --exit-code confirmou stage vazio; HEAD permanece 5bac93e. Conferidos status, diff/numstat e inventário de 59 caminhos (40 existentes alterados, 19 novos). Conteúdo histórico dos relatórios próprios preservado por acréscimo (conferência normalizando CRLF/LF do Git); relatórios de colegas não estão no diff. Serviços temporários Vite/backend encerrados.

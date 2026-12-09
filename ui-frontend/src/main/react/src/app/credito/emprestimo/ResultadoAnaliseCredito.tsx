@@ -114,7 +114,7 @@ export function ResultadoAnaliseCredito({
           <Link
             to={`/credito/contrato-emprestimo/${encodeURIComponent(proposta.contratoAssociado)}/visualizacao`}
           >
-            Ver contrato e opções de cancelamento
+            {contratoTerminal ? 'Ver contrato' : 'Ver contrato e opções de cancelamento'}
           </Link>
         </p>
       )}

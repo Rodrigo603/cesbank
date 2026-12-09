@@ -12,24 +12,29 @@ public class DadosClienteControlador {
   private final DadosClienteServico dominio;
   public DadosClienteControlador(DadosClienteServico dominio) { this.dominio = Objects.requireNonNull(dominio); }
 
+  private void exigirTitular(String cliente) {
+    if (!Objects.requireNonNull(cliente).equals(dominio.clienteAutenticado()))
+      throw new dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao("Dados de outro cliente");
+  }
+
   @GetMapping("{cliente}")
-  public Recurso consultar(@PathVariable String cliente) { return Recurso.de(dominio.consultar(cliente)); }
+  public Recurso consultar(@PathVariable String cliente) { exigirTitular(cliente); return Recurso.de(dominio.consultar(cliente)); }
   @GetMapping("me")
   public Recurso consultarAtual() { return consultar(dominio.clienteAutenticado()); }
   @PostMapping("{cliente}/senha")
-  public Recurso senha(@PathVariable String cliente, @RequestBody SenhaRequisicao pedido) { return Recurso.de(dominio.alterarSenha(cliente, pedido.senhaAtual(), pedido.novaSenha(), pedido.canal())); }
+  public Recurso senha(@PathVariable String cliente, @RequestBody SenhaRequisicao pedido) { exigirTitular(cliente); return Recurso.de(dominio.alterarSenha(cliente, pedido.senhaAtual(), pedido.novaSenha(), pedido.canal())); }
   @PostMapping("me/senha")
   public Recurso senhaAtual(@RequestBody SenhaRequisicao pedido) { return senha(dominio.clienteAutenticado(), pedido); }
   @PostMapping("{cliente}/contato")
-  public Recurso contato(@PathVariable String cliente, @RequestBody ContatoRequisicao pedido) { return Recurso.de(dominio.solicitarContato(cliente, pedido.tipo(), pedido.valor(), pedido.canal())); }
+  public Recurso contato(@PathVariable String cliente, @RequestBody ContatoRequisicao pedido) { exigirTitular(cliente); return Recurso.de(dominio.solicitarContato(cliente, pedido.tipo(), pedido.valor(), pedido.canal())); }
   @PostMapping("me/contato")
   public Recurso contatoAtual(@RequestBody ContatoRequisicao pedido) { return contato(dominio.clienteAutenticado(), pedido); }
   @PostMapping("{cliente}/contato/confirmacao")
-  public Recurso confirmar(@PathVariable String cliente, @RequestBody CodigoRequisicao pedido) { return Recurso.de(dominio.confirmarContato(cliente, pedido.codigo())); }
+  public Recurso confirmar(@PathVariable String cliente, @RequestBody CodigoRequisicao pedido) { exigirTitular(cliente); return Recurso.de(dominio.confirmarContato(cliente, pedido.codigo())); }
   @PostMapping("me/contato/confirmacao")
   public Recurso confirmarAtual(@RequestBody CodigoRequisicao pedido) { return confirmar(dominio.clienteAutenticado(), pedido); }
   @PostMapping("{cliente}/correcao")
-  public void correcao(@PathVariable String cliente, @RequestBody CorrecaoRequisicao pedido) { dominio.solicitarCorrecao(cliente, pedido.documentos()); }
+  public void correcao(@PathVariable String cliente, @RequestBody CorrecaoRequisicao pedido) { exigirTitular(cliente); dominio.solicitarCorrecao(cliente, pedido.documentos()); }
   @PostMapping("me/correcao")
   public void correcaoAtual(@RequestBody CorrecaoRequisicao pedido) { correcao(dominio.clienteAutenticado(), pedido); }
 

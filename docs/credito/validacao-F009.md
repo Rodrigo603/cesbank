@@ -141,3 +141,10 @@ Validação conjunta: 632 testes Java em 97 suítes, zero falhas/erros/ignorados
 Método: houve falhas esperadas antes do código novo para domínio, adaptadores, executor, HTTP e interface, registradas nos logs externos descritos no relatório. A cobertura complementar dos ramos de reutilização/cancelamento no serviço de contratação foi ampliada depois dessa refatoração; não se declara TDD integral de cada linha nova. O desvio original de TDD parcial também não foi apagado. A separação de commits não será usada como evidência de TDD.
 
 Verificação HTTP real complementar: consulta da política e simulação com sessão/CSRF responderam 200, com persistência no H2 isolado; análise sem fonte respondeu 503. Não houve liberação financeira ou navegador real. Compilação da versão formatada aprovada; detalhes/log no relatório próprio.
+
+
+## Estado atual — execução de 08–09/12/2026
+
+Identidade/cadastro/restrições/histórico/conta conectados. Análise, liberação, cobrança/atraso/recuperação e quitação com HTTP/H2, concorrência e idempotência; contratação e quitação total observadas no navegador. Executor com scheduler controlado. Sem homologação PostgreSQL.
+
+Resultado final: 643 testes Java/101 suítes, 99 testes React/26 arquivos, package/TypeScript/Vite aprovados. Comandos, critérios de fechamento, inventário e limitações estão na seção base 5bac93e do [relatório de integração](../cadastro/integracao-integrante2.md). Afirmações anteriores incompatíveis são históricas. Mantido o registro de TDD parcial; nenhum teste de colega removido ou enfraquecido.

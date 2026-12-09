@@ -45,6 +45,19 @@ public final class SolicitacaoAberturaContaAplicacaoServico {
       return anterior;
     }
     var s = solicitacoes.incluir(entrada);
+    if (validacao.aguardaAnalise(s.criarCliente().getCpf(), s.getDocumentos())) return s;
+    return concluir(s, instante);
+  }
+
+  public SolicitacaoAberturaConta analisar(
+      SolicitacaoAberturaContaIdentificador id, Instant instante) {
+    var s = rs.buscarPorIdentificador(Objects.requireNonNull(id));
+    org.apache.commons.lang3.Validate.validState(
+        s.getSituacao() == SituacaoSolicitacao.EM_ANALISE, "Solicitação encerrada");
+    return concluir(s, Objects.requireNonNull(instante));
+  }
+
+  private SolicitacaoAberturaConta concluir(SolicitacaoAberturaConta s, Instant instante) {
     var decisao =
         solicitacoes.analisar(
             s,

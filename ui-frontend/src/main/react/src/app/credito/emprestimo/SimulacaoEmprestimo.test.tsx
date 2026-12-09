@@ -3,8 +3,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { clienteConsultas } from '../../../d5';
 import { SimulacaoEmprestimo } from './SimulacaoEmprestimo';
-import { consultaPolitica, reais } from './emprestimo.api';
+import { consultaPolitica, reais, primeiroVencimentoMinimo } from './emprestimo.api';
 describe('F9 — simulação', () => {
+  it('calcula carência pela data de São Paulo na virada do dia UTC', () => {
+    expect(primeiroVencimentoMinimo(30, new Date('2026-12-09T02:30:00Z'))).toBe('2027-01-07');
+    expect(primeiroVencimentoMinimo(30, new Date('2026-12-09T03:00:00Z'))).toBe('2027-01-08');
+  });
   it('preserva centavos ao exibir valores grandes do contrato', () => {
     expect(reais('999999999999999.99')).toBe('R$\u00a0999.999.999.999.999,99');
   });

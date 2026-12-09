@@ -25,9 +25,11 @@ public class DadosClienteJpa implements IAgregadoJpa<DadosCliente> {
   @Column(name = "DCL_PENDENTE_VALOR") private @Nullable String pendenteValor;
   @Column(name = "DCL_PENDENTE_CODIGO") private @Nullable String pendenteCodigo;
   @Column(name = "DCL_PENDENTE_EXPIRA_EM") private @Nullable Instant pendenteExpiraEm;
-  @ElementCollection @CollectionTable(name = "DSH_HISTORICO_SENHA", joinColumns = @JoinColumn(name = "DCL_ID"))
+  @ElementCollection(fetch = FetchType.EAGER) @org.hibernate.annotations.Fetch(org.hibernate.annotations.FetchMode.SUBSELECT)
+  @CollectionTable(name = "DSH_HISTORICO_SENHA", joinColumns = @JoinColumn(name = "DCL_ID"))
   private List<SenhaJpa> historico = new ArrayList<>();
-  @ElementCollection @CollectionTable(name = "DSA_AUDITORIA_DADOS", joinColumns = @JoinColumn(name = "DCL_ID"))
+  @ElementCollection(fetch = FetchType.EAGER) @org.hibernate.annotations.Fetch(org.hibernate.annotations.FetchMode.SUBSELECT)
+  @CollectionTable(name = "DSA_AUDITORIA_DADOS", joinColumns = @JoinColumn(name = "DCL_ID"))
   private List<AuditoriaJpa> auditoria = new ArrayList<>();
   @SuppressWarnings("NullAway.Init") protected DadosClienteJpa() {}
   static DadosClienteJpa de(DadosCliente d) {

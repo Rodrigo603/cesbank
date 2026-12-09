@@ -11,5 +11,6 @@ public interface ISolicitacaoAberturaContaRepositorioJpa
 
   boolean existsByRequisicao(String requisicao);
 
+  @EntityGraph(attributePaths = {"contatos", "documentos"})
   Optional<SolicitacaoAberturaContaJpa> findByRequisicao(String requisicao);
 }

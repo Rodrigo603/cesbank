@@ -48,3 +48,11 @@ Os parâmetros tributários foram conferidos no Decreto nº 6.306/2007, art. 7º
 Sem serviço documental/restrições, não há aprovação cadastral automática completa nem análise real de restrições de crédito. Também permanecem externos a F5/F9: suporte operacional a contas conjuntas, identidade canônica entre sessão e contas, segurança de abertura para novo cliente e navegação central. As permissões centrais foram entregues pelo responsável no commit b69e319 e incorporadas por fast-forward, sem edição local dos arquivos compartilhados.
 
 Nenhuma política será usada como substituto dessas integrações. A implementação dos arquivos próprios não autoriza editar os arquivos dos responsáveis por elas.
+
+## Decisões desta execução — autorização ampliada de 08/12/2026
+
+O usuário delegou a escolha da fonte cadastral e do fluxo de acesso. Para o escopo acadêmico, adotou-se revisão interna por administrador: evidência vinculada aos anexos por hash, analista, instante, justificativa/fonte e restrições encontradas. A análise automática aguarda esse registro; sua ausência nunca equivale a regularidade. Essa fonte é um registro interno do banco, não uma consulta automática à Receita/Serasa ou um serviço de OCR contratado.
+
+Após aprovação e conta confirmada, o solicitante cria login/senha na sessão que enviou a abertura. O vínculo persistido aponta para o ID cadastral; a credencial usa o agregado de F6 e sua política existente. Novas senhas usam PBKDF2, preservando conferência e histórico de resumos legados. Contas/contratos legados continuam com sua identidade anterior.
+
+Contas conjuntas permanecem explicitamente indisponíveis: faltam regras de aceite dos cotitulares e autorização de movimentação da conjunta simples. O usuário delegou a decisão e foi escolhida a preservação do modelo operacional atual; não se declara a RN11 integralmente entregue. Isso não altera os tipos de conta individuais previstos no PDF.

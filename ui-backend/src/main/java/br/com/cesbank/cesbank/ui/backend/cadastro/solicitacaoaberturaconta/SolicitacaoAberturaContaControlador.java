@@ -70,20 +70,24 @@ public class SolicitacaoAberturaContaControlador {
   @PostMapping("incluir")
   public SolicitacaoAberturaContaProjecao incluir(
       @RequestBody SolicitacaoAberturaContaRecurso.Envio envio, HttpServletRequest requisicao) {
-    var instante = Instant.now();
+    var instante = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     var referenciasVigentes = exigir(referencias, "referências cadastrais");
     var entrada =
         Objects.requireNonNull(envio)
             .paraDominio(instante, "web:" + requisicao.getRemoteAddr(), referenciasVigentes);
-    var servico =
-        new SolicitacaoAberturaContaAplicacaoServico(
-            clientes,
-            solicitacoes,
-            rc,
-            rs,
-            referenciasVigentes,
-            exigir(validacao, "validação documental e restrições"),
-            exigir(abertura, "criação de conta e limites iniciais"));
-    return SolicitacaoAberturaContaProjecao.de(servico.incluir(entrada, instante));
+    var resultado = servico().incluir(entrada, instante);
+    requisicao.getSession().setAttribute("abertura:" + resultado.getRequisicao(), Boolean.TRUE);
+    return SolicitacaoAberturaContaProjecao.de(resultado);
+  }
+
+  SolicitacaoAberturaContaAplicacaoServico servico() {
+    return new SolicitacaoAberturaContaAplicacaoServico(
+        clientes,
+        solicitacoes,
+        rc,
+        rs,
+        exigir(referencias, "referências cadastrais"),
+        exigir(validacao, "validação documental e restrições"),
+        exigir(abertura, "criação de conta e limites iniciais"));
   }
 }

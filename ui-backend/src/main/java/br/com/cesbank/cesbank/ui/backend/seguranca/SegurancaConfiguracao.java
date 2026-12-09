@@ -18,6 +18,13 @@ public class SegurancaConfiguracao extends SegurancaConfiguracaoAbstrata {
 	@Override
 	protected void autorizar(
 			AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry autorizacao) {
+		autorizacao.requestMatchers(org.springframework.http.HttpMethod.GET,
+				"/backend/cadastro/solicitacao-abertura-conta/inclusao",
+				"/backend/cadastro/solicitacao-abertura-conta/informacoes",
+				"/backend/cadastro/solicitacao-abertura-conta/*/acompanhamento").permitAll();
+		autorizacao.requestMatchers(org.springframework.http.HttpMethod.POST,
+				"/backend/cadastro/solicitacao-abertura-conta/incluir",
+				"/backend/cadastro/solicitacao-abertura-conta/*/ativar-acesso").permitAll();
 		autorizacao.requestMatchers(BACKEND).authenticated();
 	}
 

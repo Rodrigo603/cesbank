@@ -72,6 +72,9 @@ public final class ContratoEmprestimoAplicacaoServico {
     Optional<ContratoEmprestimo> contratoAprovado = Optional.empty();
     if (contratos.existePorProposta(id.toString())) {
       var c = contratos.buscarPorProposta(id.toString());
+      var contratoId = c.getIdentificador().orElseThrow();
+      contratos.bloquear(contratoId);
+      c = contratos.buscarPorIdentificador(contratoId);
       Validate.validState(
           c.getSituacao() != SituacaoContrato.CANCELADO
               && c.getSituacao() != SituacaoContrato.RECUSADO,

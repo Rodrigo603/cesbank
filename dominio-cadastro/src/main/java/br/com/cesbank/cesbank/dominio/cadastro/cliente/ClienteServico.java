@@ -20,10 +20,16 @@ public final class ClienteServico
   public AgregadoAutorizacoes<Cliente> criarAutorizacoes(
       Optional<ClienteIdentificador> identificador) {
     Objects.requireNonNull(identificador);
-    boolean permitido =
-        getSegurancaServico().possuiAutorizacao("USUARIO")
-            || getSegurancaServico().possuiAutorizacao("ADMINISTRADOR");
-    return new AgregadoAutorizacoes<>(permitido, permitido, false, false);
+    boolean permitido;
+    try {
+      permitido =
+          getSegurancaServico().possuiAutorizacao("USUARIO")
+              || getSegurancaServico().possuiAutorizacao("ADMINISTRADOR");
+    } catch (dev.sauloaraujo.d5.framework.dominio.spi.NaoAutenticadoExcecao e) {
+      permitido = false;
+    }
+    // O novo cliente é incluído pelo fluxo público de abertura, após a análise cadastral.
+    return new AgregadoAutorizacoes<>(true, permitido, false, false);
   }
 
   @Override

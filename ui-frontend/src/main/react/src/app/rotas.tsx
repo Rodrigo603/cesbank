@@ -34,12 +34,26 @@ export const rotas = [
         lazy: async () => ({ Component: (await import('./login/Login')).Login }),
       },
       {
+        path: 'cadastro/solicitacao-abertura-conta/:requisicao/acompanhamento',
+        lazy: async () => {
+          const pagina = await import('./cadastro/aberturaconta/AcompanhamentoAberturaConta');
+          return { Component: pagina.AcompanhamentoAberturaConta, loader: pagina.loader, ErrorBoundary: ErroRota };
+        },
+      },
+      {
         // Adicione aqui as rotas de cada agregado, dentro desta rota protegida.
         Component: RotaProtegida,
         // Erros dos loaders das rotas filhas, exibidos dentro do layout, com o menu
         ErrorBoundary: ErroRota,
         loader: exigirAutenticacao,
         children: [
+          {
+            path: 'cadastro/solicitacao-abertura-conta/revisao',
+            lazy: async () => {
+              const pagina = await import('./cadastro/aberturaconta/RevisaoCadastro');
+              return { Component: pagina.RevisaoCadastro, loader: pagina.loader };
+            },
+          },
           {
             path: 'credito/proposta-credito/inclusao',
             lazy: async () => {

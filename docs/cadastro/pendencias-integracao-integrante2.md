@@ -104,3 +104,10 @@ O commit `b69e319` do responsável foi recebido por fast-forward após a impleme
 - **I1-INT-009 / P02 — confirmação do grupo pendente:** a RN11 documenta contas conjuntas, mas ainda falta confirmar se a cotitularidade é exigida nesta entrega. Mantidas as opções desabilitadas e a recusa explícita da F2; nenhuma alteração nesses arquivos.
 
 Contrato, exemplos, validação e roteiro para os consumidores estão em `passagem-i2-778af7c.md`. Nenhuma mensagem foi enviada aos colegas e nenhuma anuência deles é presumida.
+
+
+## Estado atual — execução de 08–09/12/2026
+
+P01/P04/P05 atendidas e validadas; P03 já implementada, agora comprovada com quatro limites no H2; P06 previamente entregue pelo responsável. P07 atendida pela fonte interna auditada escolhida por decisão delegada, sem alegação de serviço oficial. P02/I1-INT-009 permanece parcial: conjuntas indisponíveis. I1-INT-008 tem vínculo/provisionamento reais para novos clientes; I1-INT-005 preserva consulta de qualificação, sem assumir tetos/carência F7. A autorização atual substitui as antigas restrições de autoria. Não remeter aos colegas os ajustes técnicos já executados.
+
+Resultado final: 643 testes Java/101 suítes, 99 testes React/26 arquivos, package/TypeScript/Vite aprovados. Comandos, critérios de fechamento, inventário e limitações estão na seção base 5bac93e do [relatório de integração](integracao-integrante2.md). Afirmações anteriores incompatíveis são históricas. Mantido o registro de TDD parcial; nenhum teste de colega removido ou enfraquecido.

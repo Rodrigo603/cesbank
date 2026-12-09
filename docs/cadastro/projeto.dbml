@@ -94,3 +94,27 @@ Table SCD_DOCUMENTO {
   (SAC_ID, SCD_INDICE) [pk]
  }
 }
+
+// Fonte acadêmica de evidências, imutável após a decisão; ausência não significa aprovação.
+Table RCA_REVISAO_CADASTRO {
+ SAC_ID bigint [pk, ref: > SAC_SOLICITACAO.SAC_ID]
+ RCA_CPF varchar(255) [not null]
+ RCA_COMPATIVEIS boolean [not null]
+ RCA_JUSTIFICATIVA text [not null]
+ RCA_ANALISTA varchar(255) [not null]
+ RCA_INSTANTE timestamptz [not null]
+}
+Table RCD_DOCUMENTO_REVISADO {
+ SAC_ID bigint [not null, ref: > RCA_REVISAO_CADASTRO.SAC_ID]
+ RCD_HASH varchar(255)
+}
+Table RCR_RESTRICAO {
+ SAC_ID bigint [not null, ref: > RCA_REVISAO_CADASTRO.SAC_ID]
+ RCR_INDICE integer [not null]
+ RCR_MOTIVO text
+}
+Table ACS_ACESSO_CADASTRO {
+ ACS_LOGIN varchar(255) [pk]
+ CLI_ID bigint [not null, unique, ref: > CLI_CLIENTE.CLI_ID]
+}
+// Credencial e histórico permanecem em DCL_DADOS_CLIENTE (modelo identidadeacesso).

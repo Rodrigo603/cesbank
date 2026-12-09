@@ -145,6 +145,7 @@ DateTime instante
     @LimitesIniciais limitesPara(@QualificacaoCliente qualificacao);
    }
    Service IValidacaoCadastral {
+    boolean aguardaAnalise(@Cpf cpf, List<DocumentoCadastral> documentos);
     boolean documentoCompativel(@DocumentoCadastral documento, @Cpf cpf);
     List<String> restricoes(@Cpf cpf);
    }
@@ -162,3 +163,8 @@ DateTime instante
 // RN007-010: analisar consulta SPIs, decidir torna recusa terminal. Consentimento não é credencial.
 // RN011-012: aplicação envia Pedido a IAberturaContaIntegracao, com saldo inicial zero e faixa de limites.
 // Somente confirmação do provedor permite confirmarConta; Conta, saldo e lançamentos não são modelados.
+// Fonte acadêmica: IValidacaoCadastral.aguardaAnalise mantém o envio em EM_ANALISE até revisão.
+// IRevisaoCadastro (aplicação) registra hashes, analista, justificativa e restrições na fonte interna.
+// Reanálise combina a evidência com as invariantes já modeladas; a recusa permanece terminal.
+// IAcessoCadastro provisiona a credencial de identidadeacesso somente após CONTA_CONFIRMADA.
+// IVinculoAcessoCadastro associa login ao ClienteIdentificador, sem converter o texto do login em ID.

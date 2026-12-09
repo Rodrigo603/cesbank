@@ -190,3 +190,16 @@ export const situacaoLegivel = (valor: string) =>
   })[valor] ?? valor;
 export const dataLegivel = (valor: string) =>
   new Date(`${valor}T12:00:00`).toLocaleDateString('pt-BR');
+
+export function primeiroVencimentoMinimo(carenciaDias: number, agora = new Date()) {
+  const partes = new Intl.DateTimeFormat('en', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(agora);
+  const parte = (tipo: string) => Number(partes.find((p) => p.type === tipo)?.value);
+  return new Date(Date.UTC(parte('year'), parte('month') - 1, parte('day') + carenciaDias))
+    .toISOString()
+    .slice(0, 10);
+}

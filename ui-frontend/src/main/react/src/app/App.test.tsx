@@ -42,5 +42,18 @@ describe('App', () => {
 
     expect(await screen.findByText('maria')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Empréstimo' })).not.toBeInTheDocument();
+  });
+
+  it('publica os acessos de F5/F9 conforme as permissões centrais', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ usuario: 'analista',
+      solicitacaoAberturaConta: { incluir: true, buscar: true, revisar: true },
+      propostaCredito: { buscar: true }, contratoEmprestimo: { buscar: true },
+    })));
+    renderizar('/');
+    expect(await screen.findByRole('link', { name: 'Empréstimo' })).toHaveAttribute('href', '/credito/proposta-credito/inclusao');
+    expect(screen.getByRole('link', { name: 'Meus contratos' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Revisar cadastros' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir conta' })).toBeInTheDocument();
   });
 });

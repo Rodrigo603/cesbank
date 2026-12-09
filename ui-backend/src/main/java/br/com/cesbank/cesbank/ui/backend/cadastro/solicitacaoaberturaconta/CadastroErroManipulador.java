@@ -8,7 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 
-@RestControllerAdvice(assignableTypes = SolicitacaoAberturaContaControlador.class)
+@RestControllerAdvice(
+    assignableTypes = {SolicitacaoAberturaContaControlador.class, RevisaoCadastroControlador.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CadastroErroManipulador {
   @ExceptionHandler(Exception.class)
@@ -38,7 +39,11 @@ public class CadastroErroManipulador {
       codigo = "ConflitoPersistencia";
       mensagem = "Os dados já foram registrados ou violam uma restrição de integridade.";
     }
-    if (status == 500) mensagem = "Falha interna ao processar a solicitação";
+    if (status == 500) {
+      org.slf4j.LoggerFactory.getLogger(CadastroErroManipulador.class)
+          .error("Falha interna no cadastro", erro);
+      mensagem = "Falha interna ao processar a solicitação";
+    }
     return ResponseEntity.status(status)
         .body(
             Map.of(

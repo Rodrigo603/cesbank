@@ -29,10 +29,16 @@ public final class SolicitacaoAberturaContaServico
   public AgregadoAutorizacoes<SolicitacaoAberturaConta> criarAutorizacoes(
       Optional<SolicitacaoAberturaContaIdentificador> identificador) {
     Objects.requireNonNull(identificador);
-    boolean permitido =
-        getSegurancaServico().possuiAutorizacao("USUARIO")
-            || getSegurancaServico().possuiAutorizacao("ADMINISTRADOR");
-    return new AgregadoAutorizacoes<>(permitido, permitido, false, false);
+    boolean permitido;
+    try {
+      permitido =
+          getSegurancaServico().possuiAutorizacao("USUARIO")
+              || getSegurancaServico().possuiAutorizacao("ADMINISTRADOR");
+    } catch (dev.sauloaraujo.d5.framework.dominio.spi.NaoAutenticadoExcecao e) {
+      permitido = false;
+    }
+    return new AutorizacoesAberturaConta(
+        permitido, permitido && getSegurancaServico().possuiAutorizacao("ADMINISTRADOR"));
   }
 
   @Override
@@ -82,10 +88,9 @@ public final class SolicitacaoAberturaContaServico
       motivo = "Documento vencido";
       criterio = "documentos";
     } else if (s.getDocumentos().stream()
-        .anyMatch(
-            d ->
-                !d.cpf().equals(c.getCpf().toString())
-                    || !validacao.documentoCompativel(d, c.getCpf()))) {
+        .anyMatch(d ->
+            !d.cpf().equals(c.getCpf().toString())
+                || !validacao.documentoCompativel(d, c.getCpf()))) {
       motivo = "Documento incompatível";
       criterio = "documentos";
     } else if (!validacao.restricoes(c.getCpf()).isEmpty()) {

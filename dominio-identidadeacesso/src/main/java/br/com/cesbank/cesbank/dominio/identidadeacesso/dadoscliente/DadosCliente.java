@@ -70,7 +70,7 @@ public final class DadosCliente implements IAgregado<DadosClienteIdentificador> 
   private void registrar(String tipo, String canal, String detalhe, Instant instante) {
     auditoria.add(new RegistroAuditoria(tipo, canal, detalhe, Objects.requireNonNull(instante)));
   }
-  private void validarNovaSenha(String senha) {
+  public void validarNovaSenha(String senha) {
     Validate.notBlank(senha, "Nova senha obrigatória");
     Validate.isTrue(senha.length() >= 8, "A senha deve ter ao menos 8 caracteres");
     Validate.isTrue(senha.chars().anyMatch(Character::isLetter) && senha.chars().anyMatch(Character::isDigit), "A senha deve conter letras e números");

@@ -11,6 +11,7 @@ public final class ContratoEmprestimoRepositorio
         ContratoEmprestimoIdentificador, ContratoEmprestimo, Long, ContratoEmprestimoJpa>
     implements IContratoEmprestimoRepositorio {
   private final IContratoEmprestimoRepositorioJpa jpa;
+  private final Optional<jakarta.persistence.EntityManager> em;
   private final br.com.cesbank.cesbank.infraestrutura.credito.propostacredito
           .IPropostaCreditoRepositorioJpa
       propostas;
@@ -19,9 +20,27 @@ public final class ContratoEmprestimoRepositorio
       IContratoEmprestimoRepositorioJpa jpa,
       br.com.cesbank.cesbank.infraestrutura.credito.propostacredito.IPropostaCreditoRepositorioJpa
           propostas) {
+    this(jpa, propostas, Optional.empty());
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  public ContratoEmprestimoRepositorio(
+      IContratoEmprestimoRepositorioJpa jpa,
+      br.com.cesbank.cesbank.infraestrutura.credito.propostacredito.IPropostaCreditoRepositorioJpa
+          propostas,
+      jakarta.persistence.EntityManager em) {
+    this(jpa, propostas, Optional.of(Objects.requireNonNull(em)));
+  }
+
+  private ContratoEmprestimoRepositorio(
+      IContratoEmprestimoRepositorioJpa jpa,
+      br.com.cesbank.cesbank.infraestrutura.credito.propostacredito.IPropostaCreditoRepositorioJpa
+          propostas,
+      Optional<jakarta.persistence.EntityManager> em) {
     super(jpa, ContratoEmprestimoServico.IDENTIFICADOR_INEXISTENTE_MODELO);
     this.jpa = Objects.requireNonNull(jpa);
     this.propostas = Objects.requireNonNull(propostas);
+    this.em = Objects.requireNonNull(em);
   }
 
   @Override
@@ -29,9 +48,8 @@ public final class ContratoEmprestimoRepositorio
     Objects.requireNonNull(c);
     var e = ContratoEmprestimoJpa.de(c, propostas.getReferenceById(Long.valueOf(c.getProposta())));
     c.getIdentificador()
-        .ifPresent(
-            id ->
-                e.definirVersao(jpa.findById(paraIdentificadorJpa(id)).orElseThrow().getVersao()));
+        .ifPresent(id ->
+            e.definirVersao(jpa.findById(paraIdentificadorJpa(id)).orElseThrow().getVersao()));
     return e;
   }
 
@@ -86,6 +104,15 @@ public final class ContratoEmprestimoRepositorio
 
   @Override
   public void bloquear(ContratoEmprestimoIdentificador id) {
-    jpa.bloquear(paraIdentificadorJpa(id)).orElseThrow();
+    if (em.isPresent()) {
+      var e = em.orElseThrow();
+      e.flush();
+      var bloqueado = e.find(ContratoEmprestimoJpa.class, paraIdentificadorJpa(id));
+      if (bloqueado == null) throw new NoSuchElementException("Contrato inexistente");
+      // Atualiza também a versão que pode ter mudado enquanto aguardava o bloqueio.
+      e.refresh(bloqueado, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    } else {
+      jpa.bloquear(paraIdentificadorJpa(id)).orElseThrow();
+    }
   }
 }

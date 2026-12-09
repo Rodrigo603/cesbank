@@ -85,6 +85,8 @@ public final class ContaBancariaRepositorio
 
   @Override
   public void bloquear(ContaBancariaIdentificador id) {
+    // Preserva movimentações anteriores da mesma transação antes de reler o saldo sob bloqueio.
+    em.flush();
     var entidade =
         jpa.findById(paraIdentificadorJpa(id))
             .orElseThrow(

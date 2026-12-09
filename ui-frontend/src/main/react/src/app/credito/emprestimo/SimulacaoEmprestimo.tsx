@@ -3,7 +3,13 @@ import { useForm } from 'react-hook-form';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { mensagemErro } from '../../../d5';
-import { consultaPolitica, emprestimoApi, reais, percentual } from './emprestimo.api';
+import {
+  consultaPolitica,
+  emprestimoApi,
+  reais,
+  percentual,
+  primeiroVencimentoMinimo,
+} from './emprestimo.api';
 import type { Proposta } from './emprestimo.api';
 import { ResultadoAnaliseCredito } from './ResultadoAnaliseCredito';
 import estilos from './emprestimo.module.css';
@@ -12,8 +18,7 @@ export function SimulacaoEmprestimo() {
   const { data: politica } = useSuspenseQuery(consultaPolitica);
   const [resultado, setResultado] = useState<Proposta>();
   const [erro, setErro] = useState('');
-  const primeira = new Date();
-  primeira.setDate(primeira.getDate() + politica.carenciaDias);
+  const primeira = primeiroVencimentoMinimo(politica.carenciaDias);
   const {
     register,
     handleSubmit,
@@ -22,7 +27,7 @@ export function SimulacaoEmprestimo() {
     defaultValues: {
       valor: '',
       meses: politica.mesesMinimos,
-      primeiroVencimento: primeira.toISOString().slice(0, 10),
+      primeiroVencimento: primeira,
     },
   });
   const simulacao = useMutation({
@@ -84,7 +89,7 @@ export function SimulacaoEmprestimo() {
             Primeiro vencimento
             <input
               type="date"
-              min={primeira.toISOString().slice(0, 10)}
+              min={primeira}
               {...register('primeiroVencimento', { required: true })}
             />
           </label>

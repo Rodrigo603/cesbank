@@ -18,18 +18,33 @@ public final class Credencial {
   }
 
   public static Credencial deSenha(String senha) {
-    return new Credencial(resumir(senha), List.of(), Optional.empty());
+    var sal = Base64.getEncoder().encodeToString(randomBytes());
+    return new Credencial(resumirSenha(senha, sal), List.of(), Optional.empty());
   }
 
-  public boolean confere(String senha) { return resumir(senha, atual.sal()).resumo().equals(atual.resumo()); }
+  public boolean confere(String senha) { return confere(senha, atual); }
+  private static boolean confere(String senha, ResumoSenha resumo) {
+    var candidato = resumo.resumo().startsWith("pbkdf2$") ? resumirSenha(senha, resumo.sal()) : resumir(senha, resumo.sal());
+    return MessageDigest.isEqual(candidato.resumo().getBytes(StandardCharsets.UTF_8), resumo.resumo().getBytes(StandardCharsets.UTF_8));
+  }
+  private static ResumoSenha resumirSenha(String senha, String sal) {
+    Validate.notBlank(senha, "Senha obrigatória");
+    var especificacao = new javax.crypto.spec.PBEKeySpec(senha.toCharArray(), Base64.getDecoder().decode(sal), 210_000, 256);
+    try {
+      var chave = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(especificacao).getEncoded();
+      return new ResumoSenha("pbkdf2$" + Base64.getEncoder().encodeToString(chave), sal);
+    } catch (GeneralSecurityException e) { throw new IllegalStateException("PBKDF2 indisponível", e); }
+    finally { especificacao.clearPassword(); }
+  }
   public boolean jaUsada(String senha) {
-    return confere(senha) || historico.stream().anyMatch(r -> resumir(senha, r.sal()).resumo().equals(r.resumo()));
+    return confere(senha) || historico.stream().anyMatch(r -> confere(senha, r));
   }
   public void trocar(String senha) {
     Validate.isTrue(!jaUsada(senha), "A senha atual ou uma das quatro anteriores não pode ser reutilizada");
     historico.add(0, atual);
     while (historico.size() > 4) historico.removeLast();
-    atual = resumir(senha);
+    var sal = Base64.getEncoder().encodeToString(randomBytes());
+    atual = resumirSenha(senha, sal);
   }
   public void pendurar(ContatoPendente pendente) { contatoPendente = Objects.requireNonNull(pendente); }
   public Optional<ContatoPendente> pendente() { return Optional.ofNullable(contatoPendente); }

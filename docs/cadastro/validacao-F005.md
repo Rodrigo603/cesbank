@@ -126,3 +126,10 @@ A ausência de IValidacaoCadastral continua sendo indisponibilidade explícita, 
 Validação conjunta: 632 testes Java em 97 suítes e 93 testes React em 23 arquivos; TypeScript e build aprovados. CML de cadastro validado pelo Context Mapper com mensagem de sucesso. A sintaxe não foi usada como prova de correspondência: o método mensalizada e seus testes foram conferidos com o modelo e a política aprovada. Inventário e limites completos no relatório próprio atualizado.
 
 Verificação HTTP real complementar: referências e informacoes responderam 200 com sessão; abertura anônima permaneceu 401. O adaptador consultou o ViaCEP público com sucesso. Executado em H2 isolado/porta local efêmera, sem alterar configuração ou banco existente. PDF de pendências atualizado em 08/12/2026, com quatro páginas inspecionadas. Detalhes no relatório próprio.
+
+
+## Estado atual — execução de 08–09/12/2026
+
+Abertura anônima, revisão interna auditada, conta/limites/acesso reais, acompanhamento e ativação na sessão autora comprovados por HTTP/H2 e navegador. RN11 permanece parcial por conjuntas. Sem homologação PostgreSQL ou verificador oficial externo.
+
+Resultado final: 643 testes Java/101 suítes, 99 testes React/26 arquivos, package/TypeScript/Vite aprovados. Comandos, critérios de fechamento, inventário e limitações estão na seção base 5bac93e do [relatório de integração](integracao-integrante2.md). Afirmações anteriores incompatíveis são históricas. Mantido o registro de TDD parcial; nenhum teste de colega removido ou enfraquecido.
