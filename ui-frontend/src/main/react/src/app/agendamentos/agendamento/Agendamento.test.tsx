@@ -40,7 +40,6 @@ async function preencher() {
   await u.type(screen.getByLabelText('Chave Pix do destinatário'), 'chave@exemplo.com');
   await u.type(screen.getByLabelText('Valor (R$)'), '100,50');
   // Eventos de date usam o formato ISO, sem depender do teclado/localidade.
-  const { fireEvent } = await import('@testing-library/react');
   fireEvent.change(screen.getByLabelText('Data de execução'), { target: { value: '2026-12-01' } });
   return u;
 }

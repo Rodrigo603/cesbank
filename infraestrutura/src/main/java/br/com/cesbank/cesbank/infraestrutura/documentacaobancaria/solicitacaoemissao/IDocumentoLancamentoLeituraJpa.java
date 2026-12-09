@@ -16,8 +16,10 @@ public interface IDocumentoLancamentoLeituraJpa extends Repository<LancamentoCon
     String getAgencia();
     String getNumero();
     String getTitular();
+
     String getBeneficiario();
     String getLinhaDigitavel();
+
     Instant getInstante();
     BigDecimal getValor();
     BigDecimal getNominal();
@@ -38,7 +40,8 @@ public interface IDocumentoLancamentoLeituraJpa extends Repository<LancamentoCon
           + " and (t.contaOrigem.identificador=:conta or t.contaDestino.identificador=:conta)")
   Optional<TransferenciaJpa> comprovante(Long conta, String transacao);
 
-  @Query("""
+  @Query(
+      """
       select p.agenciaOriginal as agencia, p.numeroContaOriginal as numero,
              p.titularOriginal as titular, b.beneficiario as beneficiario,
              b.linhaDigitavel as linhaDigitavel, l.instante as instante,
@@ -52,8 +55,12 @@ public interface IDocumentoLancamentoLeituraJpa extends Repository<LancamentoCon
         and p.titularOriginal is not null
       """)
   Optional<ComprovanteBoletoLeitura> comprovanteBoleto(
-      String pagamento, String contaPagadora, Long conta, String referencia,
-      TipoLancamento tipo, NaturezaLancamento natureza);
+      String pagamento,
+      String contaPagadora,
+      Long conta,
+      String referencia,
+      TipoLancamento tipo,
+      NaturezaLancamento natureza);
 
   @Query(
       "select distinct t from TransferenciaJpa t left join fetch t.historico"

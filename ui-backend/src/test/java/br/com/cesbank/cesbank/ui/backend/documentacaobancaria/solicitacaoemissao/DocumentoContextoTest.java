@@ -79,30 +79,46 @@ class DocumentoContextoTest {
   @Test
   void consultaEBaixaExtratoComFiltrosPersistidosEmOutraRequisicao() throws Exception {
     var mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
-    var conta = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000001"))
-        .getIdentificador().orElseThrow();
+    var conta =
+        contas
+            .buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000001"))
+            .getIdentificador()
+            .orElseThrow();
     var base = "/backend/documentacaobancaria/solicitacao-emissao";
-    var corpo = """
+    var corpo =
+        """
         {"conta":"%s","tipos":["PIX"],"natureza":"DEBITO","formato":"PDF"}
         """.formatted(conta);
-    var resposta = mvc.perform(post(base + "/exportar").with(httpBasic("u", "u")).with(csrf())
-            .contentType("application/json").content(corpo))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.situacao").value("GERADA"))
-        .andReturn().getResponse().getContentAsString();
+    var resposta =
+        mvc.perform(
+                post(base + "/exportar")
+                    .with(httpBasic("u", "u"))
+                    .with(csrf())
+                    .contentType("application/json")
+                    .content(corpo))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacao").value("GERADA"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
     String id = JsonPath.read(resposta, "$.identificador");
 
     mvc.perform(get(base + "/" + id + "/visualizacao").with(httpBasic("u", "u")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.filtro.tipos[0]").value("PIX"))
         .andExpect(jsonPath("$.filtro.natureza").value("DEBITO"));
-    var download = mvc.perform(get(base + "/" + id + "/arquivo").with(httpBasic("u", "u")))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.tipoConteudo").value("application/pdf"))
-        .andReturn().getResponse().getContentAsString();
+    var download =
+        mvc.perform(get(base + "/" + id + "/arquivo").with(httpBasic("u", "u")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tipoConteudo").value("application/pdf"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
     String conteudo = JsonPath.read(download, "$.conteudoBase64");
-    assertEquals("%PDF-", new String(Base64.getDecoder().decode(conteudo), 0, 5,
-        StandardCharsets.US_ASCII));
+
+    assertEquals(
+        "%PDF-",
+        new String(Base64.getDecoder().decode(conteudo), 0, 5, StandardCharsets.US_ASCII));
     mvc.perform(get(base + "/" + id + "/arquivo").with(httpBasic("a", "a")))
         .andExpect(status().isNotFound());
   }
@@ -112,8 +128,11 @@ class DocumentoContextoTest {
     var mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
     var pagadora = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000001"));
     var conta = pagadora.getIdentificador().orElseThrow();
-    var outraConta = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000002"))
-        .getIdentificador().orElseThrow();
+    var outraConta =
+        contas
+            .buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000002"))
+            .getIdentificador()
+            .orElseThrow();
     var base = "/backend/documentacaobancaria/solicitacao-emissao";
     var boleto = "/backend/operacoesbancarias/boleto/31000000-0000-4000-8000-000000000003";
     var titularOriginal = pagadora.getTitular().nome();
@@ -123,33 +142,54 @@ class DocumentoContextoTest {
 
     try (var relogio = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
       relogio.when(Instant::now).thenReturn(programadoEm);
-      mvc.perform(post(boleto + "/agendar").with(httpBasic("u", "u")).with(csrf())
-              .contentType("application/json").content("""
-                  {"requisicao":"%s","conta":"%s","dataExecucao":"2026-12-10"}
-                  """.formatted(UUID.randomUUID(), conta)))
-          .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("PROGRAMADO"));
+      mvc.perform(
+              post(boleto + "/agendar")
+                  .with(httpBasic("u", "u"))
+                  .with(csrf())
+                  .contentType("application/json")
+                  .content(
+                      """
+                      {"requisicao":"%s","conta":"%s","dataExecucao":"2026-12-10"}
+                      """.formatted(UUID.randomUUID(), conta)))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.situacao").value("PROGRAMADO"));
 
       relogio.when(Instant::now).thenReturn(liquidadoEm);
       executor.varrer();
       executor.varrer();
-      var comprovante = mvc.perform(get(boleto + "/comprovante").with(httpBasic("u", "u")))
-          .andExpect(status().isOk()).andExpect(jsonPath("$.valorPago").value("80.00"))
-          .andReturn().getResponse().getContentAsString();
+      var comprovante =
+          mvc.perform(get(boleto + "/comprovante").with(httpBasic("u", "u")))
+              .andExpect(status().isOk())
+              .andExpect(jsonPath("$.valorPago").value("80.00"))
+              .andReturn()
+              .getResponse()
+              .getContentAsString();
       String autenticacao = JsonPath.read(comprovante, "$.codigoAutenticacao");
       String linhaDigitavel = JsonPath.read(comprovante, "$.linhaDigitavel");
 
       relogio.when(Instant::now).thenReturn(emitidoEm);
-      var extrato = mvc.perform(post(base + "/visualizar-extrato").with(httpBasic("u", "u")).with(csrf())
-              .contentType("application/json").content("""
-                  {"conta":"%s","inicio":"2026-12-10","fim":"2026-12-10","tipos":["BOLETO"],"formato":"PDF"}
-                  """.formatted(conta)))
-          .andExpect(status().isOk()).andExpect(jsonPath("$.lancamentos.length()").value(1))
-          .andReturn().getResponse().getContentAsString();
+      var extrato =
+          mvc.perform(
+                  post(base + "/visualizar-extrato")
+                      .with(httpBasic("u", "u"))
+                      .with(csrf())
+                      .contentType("application/json")
+                      .content(
+                          """
+                          {"conta":"%s","inicio":"2026-12-10","fim":"2026-12-10","tipos":["BOLETO"],"formato":"PDF"}
+                          """.formatted(conta)))
+              .andExpect(status().isOk())
+              .andExpect(jsonPath("$.lancamentos.length()").value(1))
+              .andReturn()
+              .getResponse()
+              .getContentAsString();
       String referencia = JsonPath.read(extrato, "$.lancamentos[0].identificador");
       assertTrue(referencia.startsWith("BOLETO:"));
 
-      jdbc.update("update CBA_CONTA_BANCARIA set CBA_TITULAR_NOME = ? where CBA_ID = ?",
-          "Titular atualizado depois do pagamento", Long.valueOf(conta.toString()));
+      jdbc.update(
+          "update CBA_CONTA_BANCARIA set CBA_TITULAR_NOME = ? where CBA_ID = ?",
+          "Titular atualizado depois do pagamento",
+          Long.valueOf(conta.toString()));
       try {
         var csv = reemitir(mvc, base, conta.toString(), referencia, "CSV", "text/csv; charset=UTF-8");
         var textoCsv = new String(csv, StandardCharsets.UTF_8);
@@ -170,50 +210,90 @@ class DocumentoContextoTest {
           assertTrue(textoPdf.contains("10/12/2026 10:42:17"));
         }
 
-        var pedido = """
+        var pedido =
+            """
             {"conta":"%s","transacao":"%s","formato":"CSV"}
             """;
-        mvc.perform(post(base + "/segunda-via").with(httpBasic("u", "u")).with(csrf())
-                .contentType("application/json").content(pedido.formatted(outraConta, referencia)))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("FALHADA"));
-        mvc.perform(post(base + "/segunda-via").with(httpBasic("a", "a")).with(csrf())
-                .contentType("application/json").content(pedido.formatted(conta, referencia)))
+        mvc.perform(
+                post(base + "/segunda-via")
+                    .with(httpBasic("u", "u"))
+                    .with(csrf())
+                    .contentType("application/json")
+                    .content(pedido.formatted(outraConta, referencia)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacao").value("FALHADA"));
+        mvc.perform(
+                post(base + "/segunda-via")
+                    .with(httpBasic("a", "a"))
+                    .with(csrf())
+                    .contentType("application/json")
+                    .content(pedido.formatted(conta, referencia)))
             .andExpect(status().isNotFound());
-        assertEquals(pagadora.getSaldo().subtrair(Dinheiro.reais("80.00")),
+        assertEquals(
+            pagadora.getSaldo().subtrair(Dinheiro.reais("80.00")),
             contas.buscarPorIdentificador(conta).getSaldo());
 
         // Simula um pagamento da versão anterior, sem os campos históricos da conta.
-        assertEquals(1, jdbc.update("""
-            update PAB_PAGAMENTO_BOLETO
-            set PAB_AGENCIA_ORIGINAL = null, PAB_NUMERO_CONTA_ORIGINAL = null, PAB_TITULAR_ORIGINAL = null
-            where PAB_CODIGO_AUTENTICACAO = ?
-            """, autenticacao));
-        mvc.perform(post(base + "/segunda-via").with(httpBasic("u", "u")).with(csrf())
-                .contentType("application/json").content(pedido.formatted(conta, referencia)))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("FALHADA"));
-        var comprovanteAposEmissoes = mvc.perform(get(boleto + "/comprovante").with(httpBasic("u", "u")))
-            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(
+            1,
+            jdbc.update(
+                """
+                update PAB_PAGAMENTO_BOLETO
+                set PAB_AGENCIA_ORIGINAL = null, PAB_NUMERO_CONTA_ORIGINAL = null, PAB_TITULAR_ORIGINAL = null
+                where PAB_CODIGO_AUTENTICACAO = ?
+                """,
+                autenticacao));
+        mvc.perform(
+                post(base + "/segunda-via")
+                    .with(httpBasic("u", "u"))
+                    .with(csrf())
+                    .contentType("application/json")
+                    .content(pedido.formatted(conta, referencia)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacao").value("FALHADA"));
+        var comprovanteAposEmissoes =
+            mvc.perform(get(boleto + "/comprovante").with(httpBasic("u", "u")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         assertEquals(comprovante, comprovanteAposEmissoes);
       } finally {
-        jdbc.update("update CBA_CONTA_BANCARIA set CBA_TITULAR_NOME = ? where CBA_ID = ?",
-            titularOriginal, Long.valueOf(conta.toString()));
+        jdbc.update(
+            "update CBA_CONTA_BANCARIA set CBA_TITULAR_NOME = ? where CBA_ID = ?",
+            titularOriginal,
+            Long.valueOf(conta.toString()));
       }
     }
   }
 
-  private byte[] reemitir(MockMvc mvc, String base, String conta, String referencia, String formato,
-      String tipoConteudo) throws Exception {
-    var pedido = """
+  private byte[] reemitir(
+      MockMvc mvc, String base, String conta, String referencia, String formato, String tipoConteudo)
+      throws Exception {
+    var pedido =
+        """
         {"conta":"%s","transacao":"%s","formato":"%s"}
         """.formatted(conta, referencia, formato);
-    var emissao = mvc.perform(post(base + "/segunda-via").with(httpBasic("u", "u")).with(csrf())
-            .contentType("application/json").content(pedido))
-        .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("GERADA"))
-        .andReturn().getResponse().getContentAsString();
+    var emissao =
+        mvc.perform(
+                post(base + "/segunda-via")
+                    .with(httpBasic("u", "u"))
+                    .with(csrf())
+                    .contentType("application/json")
+                    .content(pedido))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacao").value("GERADA"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
     String id = JsonPath.read(emissao, "$.identificador");
-    var download = mvc.perform(get(base + "/" + id + "/arquivo").with(httpBasic("u", "u")))
-        .andExpect(status().isOk()).andExpect(jsonPath("$.tipoConteudo").value(tipoConteudo))
-        .andReturn().getResponse().getContentAsString();
+    var download =
+        mvc.perform(get(base + "/" + id + "/arquivo").with(httpBasic("u", "u")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tipoConteudo").value(tipoConteudo))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
     String conteudo = JsonPath.read(download, "$.conteudoBase64");
     return Base64.getDecoder().decode(conteudo);
   }

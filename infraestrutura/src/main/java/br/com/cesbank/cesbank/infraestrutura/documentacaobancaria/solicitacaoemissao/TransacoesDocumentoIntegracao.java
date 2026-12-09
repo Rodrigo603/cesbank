@@ -160,20 +160,43 @@ public final class TransacoesDocumentoIntegracao implements ITransacoesDocumento
 
   private ComprovanteOriginal comprovanteBoleto(String conta, String referencia) {
     var pagamento = referencia.substring(LancamentoConta.PREFIXO_REFERENCIA_BOLETO.length());
-    var original = leitura.comprovanteBoleto(
-        pagamento, conta, Long.valueOf(conta), referencia, TipoLancamento.BOLETO,
-        br.com.cesbank.cesbank.dominio.operacoesbancarias.lancamentoconta.NaturezaLancamento.DEBITO)
-        .orElseThrow(() -> new NoSuchElementException("Comprovante original indisponível para esta operação"));
+    var original =
+        leitura
+            .comprovanteBoleto(
+                pagamento,
+                conta,
+                Long.valueOf(conta),
+                referencia,
+                TipoLancamento.BOLETO,
+                br.com.cesbank.cesbank.dominio.operacoesbancarias.lancamentoconta.NaturezaLancamento
+                    .DEBITO)
+            .orElseThrow(
+                () ->
+                    new NoSuchElementException(
+                        "Comprovante original indisponível para esta operação"));
+
     return new ComprovanteOriginal(
         new ContaDocumento(conta, original.getAgencia(), original.getNumero(), original.getTitular()),
         new LancamentoDocumento(
-            referencia, original.getInstante(), TipoLancamento.BOLETO.name(), NaturezaLancamento.DEBITO,
-            "Pagamento de boleto | Beneficiário: " + original.getBeneficiario()
-                + " | Linha digitável: " + original.getLinhaDigitavel()
-                + " | Valor nominal: " + original.getNominal().toPlainString()
-                + " | Multa: " + original.getMulta().toPlainString()
-                + " | Juros: " + original.getJuros().toPlainString()
-                + " | Desconto: " + original.getDesconto().toPlainString(),
-            "EFETIVADA", original.getValor(), Optional.empty(), Optional.of(original.getAutenticacao())));
+            referencia,
+            original.getInstante(),
+            TipoLancamento.BOLETO.name(),
+            NaturezaLancamento.DEBITO,
+            "Pagamento de boleto | Beneficiário: "
+                + original.getBeneficiario()
+                + " | Linha digitável: "
+                + original.getLinhaDigitavel()
+                + " | Valor nominal: "
+                + original.getNominal().toPlainString()
+                + " | Multa: "
+                + original.getMulta().toPlainString()
+                + " | Juros: "
+                + original.getJuros().toPlainString()
+                + " | Desconto: "
+                + original.getDesconto().toPlainString(),
+            "EFETIVADA",
+            original.getValor(),
+            Optional.empty(),
+            Optional.of(original.getAutenticacao())));
   }
 }

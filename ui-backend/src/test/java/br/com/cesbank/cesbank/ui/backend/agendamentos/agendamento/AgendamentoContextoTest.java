@@ -89,7 +89,8 @@ class AgendamentoContextoTest {
     var origem = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000001"));
     var conta = origem.getIdentificador().orElseThrow();
     var requisicao = UUID.randomUUID();
-    var corpo = """
+    var corpo =
+        """
         {"requisicao":"%s","conta":"%s","tipo":"%s","destino":"%s",
          "valor":"75.00","data":"2026-12-10","frequencia":"AVULSA","diaUtilAnterior":false}
         """;
@@ -101,22 +102,40 @@ class AgendamentoContextoTest {
     String destino = "f2:conta:12345678:0001:2000000001";
     if (tipo == TipoPagamento.PIX) {
       var chave = new ChavePix(TipoChavePix.ALEATORIA, UUID.randomUUID().toString());
-      var vinculo = VinculoChavePix.novo(recebedora.getCliente(), recebedoraId.toString(), chave,
-          MotivoOperacaoChavePix.SOLICITADO_PELO_USUARIO, Optional.empty(),
-          UUID.randomUUID().toString(), agora);
+      var vinculo =
+          VinculoChavePix.novo(
+              recebedora.getCliente(),
+              recebedoraId.toString(),
+              chave,
+              MotivoOperacaoChavePix.SOLICITADO_PELO_USUARIO,
+              Optional.empty(),
+              UUID.randomUUID().toString(),
+              agora);
       new TransactionTemplate(transacoes).executeWithoutResult(t -> chaves.incluir(vinculo));
       destino = "f2:pix:EVP:" + chave.valor();
     }
+
     try (var relogio = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
       relogio.when(Instant::now).thenReturn(agora);
-      mvc.perform(post(base + "/programar").with(httpBasic("u", "u")).with(csrf())
-              .contentType("application/json")
-              .content(corpo.formatted(requisicao, conta, tipo, "f2:conta:invalida")))
+      mvc.perform(
+              post(base + "/programar")
+                  .with(httpBasic("u", "u"))
+                  .with(csrf())
+                  .contentType("application/json")
+                  .content(corpo.formatted(requisicao, conta, tipo, "f2:conta:invalida")))
           .andExpect(status().isUnprocessableContent());
-      var resposta = mvc.perform(post(base + "/programar").with(httpBasic("u", "u")).with(csrf())
-              .contentType("application/json")
-              .content(corpo.formatted(requisicao, conta, tipo, destino)))
-          .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+      var resposta =
+          mvc.perform(
+                  post(base + "/programar")
+                      .with(httpBasic("u", "u"))
+                      .with(csrf())
+                      .contentType("application/json")
+                      .content(corpo.formatted(requisicao, conta, tipo, destino)))
+              .andExpect(status().isOk())
+              .andReturn()
+              .getResponse()
+              .getContentAsString();
       String id = JsonPath.read(resposta, "$.identificador");
       executor.varrer();
       assertEquals(origem.getSaldo(), contas.buscarPorIdentificador(conta).getSaldo());
@@ -124,9 +143,11 @@ class AgendamentoContextoTest {
       relogio.when(Instant::now).thenReturn(dataExecucao);
       executor.varrer();
       executor.varrer();
-      assertEquals(origem.getSaldo().subtrair(Dinheiro.reais("75.00")),
+      assertEquals(
+          origem.getSaldo().subtrair(Dinheiro.reais("75.00")),
           contas.buscarPorIdentificador(conta).getSaldo());
-      assertEquals(recebedora.getSaldo().somar(Dinheiro.reais("75.00")),
+      assertEquals(
+          recebedora.getSaldo().somar(Dinheiro.reais("75.00")),
           contas.buscarPorIdentificador(recebedoraId).getSaldo());
       mvc.perform(get(base + "/" + id + "/visualizacao").with(httpBasic("u", "u")))
           .andExpect(status().isOk())
@@ -143,10 +164,22 @@ class AgendamentoContextoTest {
     var boleto = "31000000-0000-4000-8000-000000000003";
     var modelo = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000001"));
     var saldoZero = Dinheiro.zero(Dinheiro.REAL);
-    var conta = new TransactionTemplate(transacoes).execute(t -> contas.incluir(new ContaBancaria(
-        Optional.empty(), modelo.getCliente(), DadosBancarios.cesbank("0001", "1000000003"),
-        modelo.getTipoConta(), modelo.getTitular(), true, saldoZero, saldoZero,
-        modelo.getLimites(), Optional.empty())));
+    var conta =
+        new TransactionTemplate(transacoes)
+            .execute(
+                t ->
+                    contas.incluir(
+                        new ContaBancaria(
+                            Optional.empty(),
+                            modelo.getCliente(),
+                            DadosBancarios.cesbank("0001", "1000000003"),
+                            modelo.getTipoConta(),
+                            modelo.getTitular(),
+                            true,
+                            saldoZero,
+                            saldoZero,
+                            modelo.getLimites(),
+                            Optional.empty())));
     var contaId = conta.getIdentificador().orElseThrow();
     var agora = Instant.parse("2026-12-09T13:00:00Z");
     var primeira = Instant.parse("2026-12-10T13:00:00Z");
@@ -156,13 +189,21 @@ class AgendamentoContextoTest {
 
     try (var relogio = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
       relogio.when(Instant::now).thenReturn(agora);
-      var resposta = mvc.perform(post("/backend/operacoesbancarias/boleto/" + boleto + "/agendar")
-              .with(httpBasic("u", "u")).with(csrf()).contentType("application/json")
-              .content("""
-                  {"requisicao":"%s","conta":"%s","dataExecucao":"2026-12-10"}
-                  """.formatted(UUID.randomUUID(), contaId)))
-          .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("PROGRAMADO"))
-          .andReturn().getResponse().getContentAsString();
+      var resposta =
+          mvc.perform(
+                  post("/backend/operacoesbancarias/boleto/" + boleto + "/agendar")
+                      .with(httpBasic("u", "u"))
+                      .with(csrf())
+                      .contentType("application/json")
+                      .content(
+                          """
+                          {"requisicao":"%s","conta":"%s","dataExecucao":"2026-12-10"}
+                          """.formatted(UUID.randomUUID(), contaId)))
+              .andExpect(status().isOk())
+              .andExpect(jsonPath("$.situacao").value("PROGRAMADO"))
+              .andReturn()
+              .getResponse()
+              .getContentAsString();
       String id = JsonPath.read(resposta, "$.agendamento");
 
       relogio.when(Instant::now).thenReturn(primeira);
@@ -183,23 +224,9 @@ class AgendamentoContextoTest {
       verificarOcorrencia(mvc, id, 3, "FALHADA", true);
       assertEquals(totalAvisos + 1, contarAvisos());
       assertEquals(saldoZero, contas.buscarPorIdentificador(contaId).getSaldo());
-      assertTrue(boletos.buscarPorIdentificador(new BoletoIdentificador(boleto)).getPagamento().isEmpty());
+      assertTrue(
+          boletos.buscarPorIdentificador(new BoletoIdentificador(boleto)).getPagamento().isEmpty());
     }
-  }
-
-  private void verificarOcorrencia(MockMvc mvc, String id, int tentativas, String situacao,
-      boolean avisoConfirmado) throws Exception {
-    mvc.perform(get("/backend/agendamentos/agendamento/" + id + "/visualizacao")
-            .with(httpBasic("u", "u")))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.ocorrencias[0].situacao").value(situacao))
-        .andExpect(jsonPath("$.ocorrencias[0].tentativas.length()").value(tentativas))
-        .andExpect(jsonPath("$.ocorrencias[0].transacao").doesNotExist())
-        .andExpect(jsonPath("$.ocorrencias[0].avisoConfirmado").value(avisoConfirmado));
-  }
-
-  private long contarAvisos() {
-    return jdbc.queryForObject("select count(*) from NCL_NOTIFICACAO_CLIENTE", Long.class);
   }
 
   @Test
@@ -215,35 +242,6 @@ class AgendamentoContextoTest {
   @WithMockUser(username = "u", authorities = "USUARIO")
   void identidadeIntegradaUsaClienteDaSessao() {
     assertEquals("u", dominio.clienteAutenticado());
-  }
-
-  private OcorrenciaExecucao criarFalha() {
-    var dia = LocalDate.of(2026, 12, 1);
-    var serie =
-        series.incluir(
-            new Agendamento(
-                Optional.empty(),
-                "u",
-                "1",
-                UUID.randomUUID().toString(),
-                "aviso-integrado",
-                new RegraRecorrencia(
-                    dia, Frequencia.AVULSA, Optional.empty(), Optional.empty(), false),
-                false));
-    return ocorrencias.incluir(
-        new OcorrenciaExecucao(
-            Optional.empty(),
-            serie.getIdentificador().orElseThrow(),
-            1,
-            UUID.randomUUID().toString(),
-            dia,
-            dia,
-            new DadosPagamento(TipoPagamento.PIX, "destino", new BigDecimal("10.00")),
-            SituacaoOcorrencia.FALHADA,
-            List.of(),
-            Instant.parse("2026-12-01T03:00:00Z"),
-            Optional.empty(),
-            false));
   }
 
   @Test
@@ -289,5 +287,51 @@ class AgendamentoContextoTest {
 
     assertEquals(
         antes, jdbc.queryForObject("select count(*) from NCL_NOTIFICACAO_CLIENTE", Long.class));
+  }
+
+  private void verificarOcorrencia(
+      MockMvc mvc, String id, int tentativas, String situacao, boolean avisoConfirmado)
+      throws Exception {
+    mvc.perform(
+            get("/backend/agendamentos/agendamento/" + id + "/visualizacao")
+                .with(httpBasic("u", "u")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.ocorrencias[0].situacao").value(situacao))
+        .andExpect(jsonPath("$.ocorrencias[0].tentativas.length()").value(tentativas))
+        .andExpect(jsonPath("$.ocorrencias[0].transacao").doesNotExist())
+        .andExpect(jsonPath("$.ocorrencias[0].avisoConfirmado").value(avisoConfirmado));
+  }
+
+  private long contarAvisos() {
+    return jdbc.queryForObject("select count(*) from NCL_NOTIFICACAO_CLIENTE", Long.class);
+  }
+
+  private OcorrenciaExecucao criarFalha() {
+    var dia = LocalDate.of(2026, 12, 1);
+    var serie =
+        series.incluir(
+            new Agendamento(
+                Optional.empty(),
+                "u",
+                "1",
+                UUID.randomUUID().toString(),
+                "aviso-integrado",
+                new RegraRecorrencia(
+                    dia, Frequencia.AVULSA, Optional.empty(), Optional.empty(), false),
+                false));
+    return ocorrencias.incluir(
+        new OcorrenciaExecucao(
+            Optional.empty(),
+            serie.getIdentificador().orElseThrow(),
+            1,
+            UUID.randomUUID().toString(),
+            dia,
+            dia,
+            new DadosPagamento(TipoPagamento.PIX, "destino", new BigDecimal("10.00")),
+            SituacaoOcorrencia.FALHADA,
+            List.of(),
+            Instant.parse("2026-12-01T03:00:00Z"),
+            Optional.empty(),
+            false));
   }
 }

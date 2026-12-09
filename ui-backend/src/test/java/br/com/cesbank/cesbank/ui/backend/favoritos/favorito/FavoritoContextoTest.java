@@ -112,14 +112,21 @@ class FavoritoContextoTest {
   void autenticacaoCentralPublicaAsTresPermissoesSemLiberarOutroPapel() throws Exception {
     var mvc = http();
     for (boolean permitido : List.of(true, false)) {
-      var resposta = mvc.perform(MockMvcRequestBuilders.get("/backend/autenticacao")
-              .with(SecurityMockMvcRequestPostProcessors.user("u").authorities(
-                  new SimpleGrantedAuthority(permitido ? "USUARIO" : "SEM_PERMISSAO"))))
-          .andExpect(MockMvcResultMatchers.status().isOk());
+      var resposta =
+          mvc.perform(
+                  MockMvcRequestBuilders.get("/backend/autenticacao")
+                      .with(
+                          SecurityMockMvcRequestPostProcessors.user("u")
+                              .authorities(
+                                  new SimpleGrantedAuthority(
+                                      permitido ? "USUARIO" : "SEM_PERMISSAO"))))
+              .andExpect(MockMvcResultMatchers.status().isOk());
+
       for (var agregado : List.of("agendamento", "favorito", "solicitacaoEmissao"))
         resposta.andExpect(MockMvcResultMatchers.jsonPath("$." + agregado + ".buscar").value(permitido));
       resposta.andExpect(MockMvcResultMatchers.jsonPath("$.boleto.buscar").isBoolean());
     }
+
     mvc.perform(MockMvcRequestBuilders.get("/backend/autenticacao"))
         .andExpect(MockMvcResultMatchers.status().isUnauthorized());
   }
