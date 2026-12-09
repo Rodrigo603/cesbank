@@ -1,8 +1,10 @@
 package br.com.cesbank.cesbank.infraestrutura.chavespix.vinculochavepix;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.*;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.*;
@@ -27,6 +29,39 @@ class VinculoChavePixRepositorioTest {
         Optional.of(new DesafioConfirmacao("otp-" + requestId, AGORA.plusSeconds(300))),
         requestId,
         AGORA);
+  }
+
+  @Test
+  void carregaAuditoriaParaLerVinculoForaDaSessao() {
+    var repositorio = new VinculoChavePixRepositorio(jpa, bloqueios, em);
+    var vinculo = repositorio.incluir(ativo("cliente@example.test", UUID.randomUUID().toString()));
+    var id = Long.valueOf(vinculo.getIdentificador().orElseThrow().toString());
+    em.flush();
+    em.clear();
+
+    var entidade = jpa.findById(id).orElseThrow();
+    em.detach(entidade);
+
+    var carregado = entidade.paraDominio();
+    assertEquals(SituacaoVinculoChavePix.PENDENTE_CONFIRMACAO, carregado.getSituacao());
+    assertEquals(1, carregado.getAuditoria().size());
+  }
+
+  @Test
+  void dictReservaChavePendenteSemBloquearSuaConfirmacaoPeloTitular() {
+    var repositorio = new VinculoChavePixRepositorio(jpa, bloqueios, em);
+    var pedido = UUID.randomUUID().toString();
+    var vinculo = repositorio.incluir(ativo("cliente@example.test", pedido));
+    var dict = new DictChavesPixAdaptador(jpa, mock(IContaBancariaRepositorio.class));
+    var titular = new TitularContaChavePix(
+        "cliente1", "conta1", TipoPessoa.PF, "52998224725", "Titular Teste", true, true, true);
+    var outro = new TitularContaChavePix(
+        "cliente2", "conta2", TipoPessoa.PF, "11144477735", "Outro Titular", true, true, true);
+
+    assertFalse(dict.disponivel(vinculo.getChave()));
+    assertThrows(NoSuchElementException.class, () -> dict.consultar(vinculo.getChave()));
+    assertThrows(ChaveJaExisteExcecao.class, () -> dict.cadastrar(pedido, vinculo.getChave(), outro));
+    assertDoesNotThrow(() -> dict.cadastrar(pedido, vinculo.getChave(), titular));
   }
 
   @Test

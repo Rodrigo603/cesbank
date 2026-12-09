@@ -5,16 +5,13 @@ import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.spi.IDictChavesP
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import org.springframework.stereotype.Component;
 
-/** Provedor local do DICT, persistido junto aos vínculos e com suporte à operação em andamento. */
+/** Provedor local do DICT baseado nos vínculos persistidos. */
 @Component
 public final class DictChavesPixAdaptador implements IDictChavesPix {
   private final IVinculoChavePixRepositorioJpa vinculos;
   private final IContaBancariaRepositorio contas;
-  private final ConcurrentMap<String, DadosChaveDict> registrosEmProcessamento = new ConcurrentHashMap<>();
 
   public DictChavesPixAdaptador(
       IVinculoChavePixRepositorioJpa vinculos, IContaBancariaRepositorio contas) {
@@ -25,8 +22,7 @@ public final class DictChavesPixAdaptador implements IDictChavesPix {
   @Override
   public boolean disponivel(ChavePix chave) {
     var identidade = Objects.requireNonNull(chave).identidadeCanonica();
-    return !registrosEmProcessamento.containsKey(identidade)
-        && !vinculos.existsByIdentidadeVigente(identidade);
+    return !vinculos.existsByIdentidadeVigente(identidade);
   }
 
   @Override
@@ -35,28 +31,28 @@ public final class DictChavesPixAdaptador implements IDictChavesPix {
     Objects.requireNonNull(chave);
     Objects.requireNonNull(titular);
     var identidade = chave.identidadeCanonica();
-    if (!disponivel(chave)) throw new ChaveJaExisteExcecao();
-    registrosEmProcessamento.putIfAbsent(
-        identidade,
-        new DadosChaveDict(
-            titular.nome(),
-            titular.documento(),
-            "CESBANK",
-            titular.tipoPessoa() == TipoPessoa.PF ? "CONTA_CORRENTE" : "CONTA_PJ",
-            titular.conta()));
+    vinculos.findByIdentidadeVigente(identidade).ifPresent(vinculo -> {
+      if (!SituacaoVinculoChavePix.PENDENTE_CONFIRMACAO.name().equals(vinculo.getSituacao())
+          || !titular.cliente().equals(vinculo.getCliente())
+          || !titular.conta().equals(vinculo.getConta())) {
+        throw new ChaveJaExisteExcecao();
+      }
+    });
+    // A transação do serviço grava a chave ativa no próprio repositório consultado pelo DICT.
   }
 
   @Override
   public void excluir(String requestId, ChavePix chave) {
-    registrosEmProcessamento.remove(Objects.requireNonNull(chave).identidadeCanonica());
+    Objects.requireNonNull(chave);
+    // O serviço exclui o vínculo na mesma transação.
   }
 
   @Override
   public DadosChaveDict consultar(ChavePix chave) {
     var identidade = Objects.requireNonNull(chave).identidadeCanonica();
-    var pendente = registrosEmProcessamento.get(identidade);
-    if (pendente != null) return pendente;
-    var vinculo = vinculos.findByIdentidadeVigente(identidade).orElseThrow();
+    var vinculo = vinculos.findByIdentidadeVigente(identidade)
+        .filter(registro -> SituacaoVinculoChavePix.ATIVA.name().equals(registro.getSituacao()))
+        .orElseThrow();
     var conta = contas.buscarPorIdentificador(new ContaBancariaIdentificador(vinculo.getConta()));
     return new DadosChaveDict(
         conta.getTitular().nome(),

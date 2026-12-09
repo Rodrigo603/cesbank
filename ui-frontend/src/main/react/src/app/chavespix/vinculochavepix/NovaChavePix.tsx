@@ -172,7 +172,7 @@ function FormularioNovaChave({ conta }: { conta: string }) {
           )}
           {(tipo === 'EMAIL' || tipo === 'TELEFONE') && (
             <p className={estilos['metadados']}>
-              A chave ficará pendente até a confirmação do código enviado ao próprio contato.
+              A chave ficará pendente até você confirmar o código disponível nos avisos da conta.
             </p>
           )}
           {tipo === 'CNPJ' && (
@@ -206,7 +206,7 @@ function ConfirmacaoChavePix({ conta, identificador }: { conta: string; identifi
   });
   const reenviar = useMutation({
     mutationFn: () => chavesApi.reenviar(identificador),
-    onSuccess: () => definirErro('Um novo código foi enviado ao contato.'),
+    onSuccess: () => definirErro('Um novo código está disponível nos seus avisos.'),
     onError: (falha) => definirErro(mensagemErro(falha)),
   });
   const ativa = data.situacao === 'ATIVA';
@@ -233,15 +233,21 @@ function ConfirmacaoChavePix({ conta, identificador }: { conta: string; identifi
             confirmar.mutate(dados);
           })}
         >
-          <p>Informe o código enviado ao contato informado. A chave ainda não recebe transferências.</p>
+          <p>
+            Confira o código de 6 dígitos nos{' '}
+            <Link to="/contestacoes/contestacao/contestacoes" target="_blank" rel="noopener">
+              avisos da sua conta (nova aba)
+            </Link>
+            {' '}e volte para confirmar a chave.
+          </p>
           <label>
             Código de confirmação
             <input inputMode="numeric" maxLength={6} autoComplete="one-time-code" {...formulario.register('codigo', { required: true })} />
           </label>
           {erro && <p className={confirmar.isError ? estilos['erro'] : estilos['resultado']} role="status">{erro}</p>}
           <div className={estilos['acoes']}>
-            <button className={estilos['botao']} type="submit" disabled={confirmar.isPending}>Confirmar</button>
-            <button className={estilos['secundario']} type="button" disabled={reenviar.isPending} onClick={() => reenviar.mutate()}>
+            <button className={estilos['botao']} type="submit" disabled={confirmar.isPending || reenviar.isPending}>Confirmar</button>
+            <button className={estilos['secundario']} type="button" disabled={reenviar.isPending || confirmar.isPending} onClick={() => reenviar.mutate()}>
               {reenviar.isPending ? 'Enviando…' : 'Reenviar código'}
             </button>
           </div>

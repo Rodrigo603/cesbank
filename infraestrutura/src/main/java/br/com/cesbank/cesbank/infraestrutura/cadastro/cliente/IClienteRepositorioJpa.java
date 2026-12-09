@@ -12,5 +12,6 @@ public interface IClienteRepositorioJpa extends JpaRepository<ClienteJpa, Long> 
 
   boolean existsByCpf(String cpf);
 
+  @EntityGraph(attributePaths = {"contatos"})
   Optional<ClienteJpa> findByCpf(String cpf);
 }

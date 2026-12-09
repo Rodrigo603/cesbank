@@ -6,9 +6,15 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.*;
 
 public interface IVinculoChavePixRepositorioJpa extends JpaRepository<VinculoChavePixJpa, Long> {
+  @Override
+  @EntityGraph(attributePaths = "auditoria")
+  Optional<VinculoChavePixJpa> findById(Long id);
+
   boolean existsByIdentidadeVigente(String identidadeVigente);
   java.util.Optional<VinculoChavePixJpa> findByIdentidadeVigente(String identidadeVigente);
   int countByContaAndSituacao(String conta, String situacao);
+
+  @EntityGraph(attributePaths = "auditoria")
   List<VinculoChavePixJpa> findByClienteAndContaOrderByCriadoEmDesc(String cliente, String conta);
 
   @Query(

@@ -17,7 +17,8 @@ public final class RegularidadeCadastralChavesPixAdaptador
 
   @Override
   public boolean documentoRegular(String tipoPessoa, String documento) {
-    if (!"PF".equals(tipoPessoa) || !documento.matches("[0-9]{11}")) return false;
+    if (!("PF".equals(tipoPessoa) || "CPF".equals(tipoPessoa)) || !documento.matches("[0-9]{11}"))
+      return false;
     try {
       clientes.buscarPorCpf(new Cpf(documento));
       return true;
