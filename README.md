@@ -113,13 +113,5 @@ Com o perfil de cliente, acesse **Conta → Boletos** para consultar e agendar u
 | 2 · André | [Conversa 1](https://chatgpt.com/s/cx_6b18f40b191481918d8e6053454c13c1) · [Conversa 2](https://chatgpt.com/s/cx_6b18f420539481919dce04513d9a5d2a) · [Conversa 3](https://chatgpt.com/s/cx_6b18f42b92248191952a00aec96c11ab) · [Conversa 4](https://chatgpt.com/s/cx_6b18f43766808191989038068e184903) · [Conversa 5](https://chatgpt.com/s/cx_6b18f441ebe48191b826f2d80bfebf55) |
 | 3 · Rodrigo | [Conversa 1](https://chatgpt.com/s/cx_6b18f3d3f5b881919a74fed2a2efa99e) · [Conversa 2](https://chatgpt.com/s/cx_6b18f4252bd481919c4722766605988e) |
 | 4 · Vinícius | [Conversas exportadas e plano de trabalho](docs/ia/integrante4/README.md) |
-| 5 · Caio Mathews | [Síntese do uso de IA](#síntese-do-uso-de-ia-do-integrante-5) e [relatório de integração](docs/entrega/integrante-5/conclusao-integracao.md) |
+| 5 · Caio Mathews | [Relatório de uso de IA](docs/ia/integrante5/README.md) |
 | 6 · Maju | [Conversa 1](https://chatgpt.com/s/cx_6b18f40422c081919bb90da89702d926) · [Conversa 2](https://chatgpt.com/s/cx_6b18f4acfdac8191a7614ecadf860645) |
-
-### Síntese do uso de IA do Integrante 5
-
-Usei IA em várias conversas como apoio à implementação e à revisão de agendamentos, favoritos e emissão de documentos. Pedi ajuda para relacionar as regras do enunciado com o código, revisar a integração entre as funcionalidades e preparar testes. Também solicitei uma síntese do que pedi, de como a IA foi usada e das razões para usá-la. O apoio ajudou a organizar as verificações e a encontrar diferenças entre as regras e o comportamento observado. A IA complementou o trabalho e não substituiu o aprendizado em sala de aula, que orientou a análise dos requisitos e a validação das entregas.
-
-**Pedido consolidado a partir das conversas, em redação retrospectiva**
-
-> Reúna, em um registro breve, a assistência de IA que solicitei nas várias conversas sobre agendamentos, favoritos e documentos bancários. Explique o que pedi, como a IA apoiou a implementação, a revisão e os testes, e por que usei esse apoio. Baseie a síntese nas atividades e nas evidências registradas. Mostre como apliquei o que aprendi em aula ao definir os requisitos e avaliar o resultado.
