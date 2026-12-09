@@ -22,7 +22,7 @@ Verificação das entregas do Integrante 1 contra os requisitos da disciplina (`
 | Padrões de projeto (4 ou mais no grupo) | Contribuição: Strategy | Seção "Padrão de projeto" abaixo |
 | Persistência com mapeamento objeto-relacional | Atendido | Entidades JPA `ContaBancariaJpa`, `TransferenciaJpa`, `LancamentoContaJpa`, `ProdutoInvestimentoJpa`, `AplicacaoJpa`; modelo em [projeto.dbml](projeto.dbml) |
 | Camada de apresentação web | Atendido | Telas em `ui-frontend/src/main/react/src/app/operacoesbancarias` e `.../investimentos`, ligadas em `rotas.tsx` e no menu |
-| Declaração de uso de IA | **Pendente** | Houve uso de IA (Claude Code): entregar as interações exportadas |
+| Uso de IA | Link fornecido pelo integrante | [Registro de interações no Claude Code](https://claude.ai/code/cshk_019JEtfXxKWZYMrRJzG1pKkG7NUKfTAZYmcUTs3zeWVW7H) |
 
 ## Rastreabilidade do F002
 

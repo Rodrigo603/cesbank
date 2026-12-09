@@ -18,7 +18,7 @@ O Cesbank é um internet banking web desenvolvido como trabalho em grupo da disc
 
 | Integrante | Funcionalidades | Complexidade |
 | --- | --- | --- |
-| 1 | [F002 Transferências](docs/operacoesbancarias/funcionalidades/F002.md) e [F013 Investimentos](docs/investimentos/funcionalidades/F013.md) | Duas altas |
+| 1 · Rafael | [F002 Transferências](docs/operacoesbancarias/funcionalidades/F002.md) e [F013 Investimentos](docs/investimentos/funcionalidades/F013.md) | Duas altas |
 | 2 · André | [F005 Abertura de conta](docs/cadastro/funcionalidades/F005.md) e [F009 Empréstimos](docs/credito/funcionalidades/F009.md) | Duas altas |
 | 3 · Rodrigo | [F003 Boletos](docs/operacoesbancarias/funcionalidades/F003.md) e [F010 Emissão e gestão de cartão](docs/cartoes/funcionalidades/F010.md) | Duas altas |
 | 4 · Vinícius | [F011 Compras e faturas](docs/cartoes/funcionalidades/F011.md) e [F012 Contestações, devoluções e estornos](docs/contestacoes/funcionalidades/F012.md) | Duas altas |
@@ -109,7 +109,7 @@ Com o perfil de cliente, acesse **Conta → Boletos** para consultar e agendar u
 
 | Integrante | Registros |
 | --- | --- |
-| 1 | A validação registra uso de Claude Code e indica que o histórico das interações ainda está pendente de publicação. [Registro de F002 e F013](docs/operacoesbancarias/validacao-F002.md#requisitos-da-disciplina) |
+| 1 · Rafael | [Registro de interações no Claude Code](https://claude.ai/code/cshk_019JEtfXxKWZYMrRJzG1pKkG7NUKfTAZYmcUTs3zeWVW7H) |
 | 2 · André | [Conversa 1](https://chatgpt.com/s/cx_6b18f40b191481918d8e6053454c13c1) · [Conversa 2](https://chatgpt.com/s/cx_6b18f420539481919dce04513d9a5d2a) · [Conversa 3](https://chatgpt.com/s/cx_6b18f42b92248191952a00aec96c11ab) · [Conversa 4](https://chatgpt.com/s/cx_6b18f43766808191989038068e184903) · [Conversa 5](https://chatgpt.com/s/cx_6b18f441ebe48191b826f2d80bfebf55) |
 | 3 · Rodrigo | [Conversa 1](https://chatgpt.com/s/cx_6b18f3d3f5b881919a74fed2a2efa99e) · [Conversa 2](https://chatgpt.com/s/cx_6b18f4252bd481919c4722766605988e) |
 | 4 · Vinícius | [Conversas exportadas e plano de trabalho](docs/ia/integrante4/README.md) |
