@@ -14,8 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Random;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -74,10 +74,17 @@ class BoletoIntegracaoContextoTest {
                 .andExpect(status().isNoContent());
         assertTrue(avisos.findTop20ByClienteOrderByMomentoDescIdentificadorDesc("maria").stream()
                 .anyMatch(aviso -> aviso.getMensagem().contains(RECURSO + "/interposicao")));
-        var bytes = "Comprovante do beneficiário".getBytes(StandardCharsets.UTF_8);
-        var arquivo = new MockMultipartFile("anexos", "comprovante.txt", MediaType.TEXT_PLAIN_VALUE, bytes);
+        var bytes = new byte[1024 * 1024];
+        new Random(3).nextBytes(bytes);
+        var arquivo = new MockMultipartFile("anexos", "evidencia.bin", MediaType.APPLICATION_OCTET_STREAM_VALUE, bytes);
         mvc.perform(multipart(API + RECURSO + "/recorrer").file(arquivo).param("justificativa", "Documento original")
                 .with(httpBasic("u", "u")).with(csrf())).andExpect(status().isForbidden());
+        var arquivoExcedente = new MockMultipartFile("anexos", "evidencia.bin",
+                MediaType.APPLICATION_OCTET_STREAM_VALUE, new byte[bytes.length + 1]);
+        mvc.perform(multipart(API + RECURSO + "/recorrer").file(arquivoExcedente)
+                .param("justificativa", "Documento original").with(httpBasic("maria", "senha-f003-teste")).with(csrf()))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.mensagem").value("Cada anexo deve ter até 1 MB."));
         mvc.perform(multipart(API + RECURSO + "/recorrer").file(arquivo).param("justificativa", "Documento original")
                 .with(httpBasic("maria", "senha-f003-teste")).with(csrf()))
                 .andExpect(status().isNoContent());
