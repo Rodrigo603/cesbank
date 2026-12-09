@@ -13,6 +13,7 @@ import {
   dataBr,
   horarioBr,
   reais,
+  rotuloTipoLancamento,
 } from './documento.api';
 import type { Formato, Previa, Solicitacao } from './documento.api';
 import { FormularioExtrato } from './FormularioExtrato';
@@ -81,7 +82,10 @@ export function ExtratoBancario() {
           <p>
             Filtros aplicados: {dataBr(previa.filtro.periodo.inicio)} a{' '}
             {dataBr(previa.filtro.periodo.fim)} ·{' '}
-            {previa.filtro.tipos.length ? previa.filtro.tipos.join(', ') : 'Todos os tipos'} ·{' '}
+            {previa.filtro.tipos.length
+              ? previa.filtro.tipos.map(rotuloTipoLancamento).join(', ')
+              : 'Todos os tipos'}{' '}
+            ·{' '}
             {previa.filtro.natureza === 'CREDITO'
               ? 'Crédito'
               : previa.filtro.natureza === 'DEBITO'
@@ -119,7 +123,7 @@ export function ExtratoBancario() {
                       <td>
                         {l.descricao}
                         <small>
-                          {l.tipo} · {l.identificador}
+                          {rotuloTipoLancamento(l.tipo)} · {l.identificador}
                         </small>
                         {l.contraparte && (
                           <small>

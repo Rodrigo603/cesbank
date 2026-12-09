@@ -2,6 +2,7 @@ package br.com.cesbank.cesbank.ui.backend.operacoesbancarias.transferencia;
 
 import br.com.cesbank.cesbank.ui.backend.operacoesbancarias.contabancaria.ContaBancariaControlador;
 import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -16,10 +17,12 @@ import org.springframework.web.bind.annotation.*;
     assignableTypes = {TransferenciaControlador.class, ContaBancariaControlador.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class TransferenciaErroManipulador {
+  public static final String ATRIBUTO_ID_REQUISICAO = "cesbank.transferencia.idRequisicao";
   private static final Pattern CODIGO = Pattern.compile("^([A-Z][A-Za-z]+): (.*)$");
 
   @ExceptionHandler(Exception.class)
-  public ResponseEntity<Map<String, Object>> tratar(Exception erro) {
+  public ResponseEntity<Map<String, Object>> tratar(
+      Exception erro, HttpServletRequest requisicao) {
     var mensagem =
         Optional.ofNullable(erro.getMessage()).orElse("Não foi possível concluir a operação");
     int status = 500;
@@ -58,8 +61,14 @@ public class TransferenciaErroManipulador {
                 "mensagem",
                 mensagem,
                 "identificadorRequisicao",
-                UUID.randomUUID().toString(),
+                identificadorRequisicao(requisicao),
                 "dataHora",
                 Instant.now().toString()));
+  }
+
+  private static String identificadorRequisicao(HttpServletRequest requisicao) {
+    return requisicao.getAttribute(ATRIBUTO_ID_REQUISICAO) instanceof String id
+        ? id
+        : UUID.randomUUID().toString();
   }
 }

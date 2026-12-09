@@ -80,7 +80,7 @@ class OperacoesContaBoletoAdaptadorTest {
             eq(NaturezaLancamento.DEBITO),
             eq(Dinheiro.reais("250.00")),
             eq(REFERENCIA),
-            eq(TipoLancamento.OUTROS),
+            eq(TipoLancamento.BOLETO),
             eq(OperacoesContaBoletoAdaptador.DESCRICAO),
             any());
   }

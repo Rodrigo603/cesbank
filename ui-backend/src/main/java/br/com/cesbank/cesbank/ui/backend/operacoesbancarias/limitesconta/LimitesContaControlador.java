@@ -3,6 +3,7 @@ package br.com.cesbank.cesbank.ui.backend.operacoesbancarias.limitesconta;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaServico;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.*;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.IEmissaoSegundoFatorLimites;
 import dev.sauloaraujo.d5.framework.ui.Backend;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -14,10 +15,13 @@ import org.springframework.web.bind.annotation.*;
 public class LimitesContaControlador {
   private final LimitesContaServico dominio;
   private final ContaBancariaServico contas;
+  private final IEmissaoSegundoFatorLimites segundoFator;
 
-  public LimitesContaControlador(LimitesContaServico dominio, ContaBancariaServico contas) {
+  public LimitesContaControlador(LimitesContaServico dominio, ContaBancariaServico contas,
+      IEmissaoSegundoFatorLimites segundoFator) {
     this.dominio = Objects.requireNonNull(dominio);
     this.contas = Objects.requireNonNull(contas);
+    this.segundoFator = Objects.requireNonNull(segundoFator);
   }
 
   @GetMapping("{conta}/visualizacao")
@@ -31,7 +35,10 @@ public class LimitesContaControlador {
   public Recurso solicitar(@PathVariable ContaBancariaIdentificador conta,
       @RequestBody ValoresLimites valores) {
     var cliente = new ClienteLimites(contas.clienteAutenticado());
-    return Recurso.de(dominio.solicitar(conta, cliente, valores, agora()));
+    var instante = agora();
+    var limites = dominio.solicitar(conta, cliente, valores, instante);
+    segundoFator.emitir(cliente.identificador(), instante);
+    return Recurso.de(limites);
   }
 
   @PostMapping("{identificador}/confirmar")

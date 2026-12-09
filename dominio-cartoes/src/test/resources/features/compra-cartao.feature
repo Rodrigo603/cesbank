@@ -75,3 +75,29 @@ Funcionalidade: Comprar com o cartão de crédito (F011)
     Dado que sou o cliente "maria"
     Quando eu tento comprar "50.00" em 1 parcelas sem juros em "Loja Exemplo"
     Então a compra é recusada por falta de autorização
+
+  # RN003 (integração com a F010)
+  Cenário: Uma reserva ainda válida da F010 reduz o limite disponível
+    Dado que a F010 reservou "15000.00" no cartão às "09:55" com validade até "10:10"
+    Então o limite disponível do cartão passa a ser "5000.00"
+
+  # RN003 (integração com a F010)
+  Cenário: Uma compra acima do que a reserva da F010 deixou livre é recusada
+    Dado que a F010 reservou "15000.00" no cartão às "09:55" com validade até "10:10"
+    Quando eu tento comprar "6000.00" em 1 parcelas sem juros em "Outra Loja"
+    Então a compra é recusada com a mensagem "O limite de crédito disponível é insuficiente."
+
+  # RN003 (integração com a F010)
+  Cenário: Depois que a reserva da F010 expira, o valor volta a ficar disponível
+    Dado que a F010 reservou "15000.00" no cartão às "09:55" com validade até "10:10"
+    E que agora são "10:10"
+    Quando eu compro "6000.00" em 1 parcelas sem juros em "Outra Loja"
+    Então a compra é registrada
+    E o limite disponível do cartão passa a ser "14000.00"
+
+  # RN003 (integração com a F010)
+  Cenário: Uma compra confirmada na F010 ocupa o limite uma vez só
+    Dado que a F010 confirmou uma compra de "1000.00" no cartão
+    E que já comprei "600.00" em 3 parcelas sem juros em "Loja Exemplo"
+    E que a autorização da compra em "Loja Exemplo" também está confirmada na F010
+    Então o limite disponível do cartão passa a ser "18400.00"

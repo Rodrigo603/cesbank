@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoAplicacaoServico;
 import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.BoletoConsulta;
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.spi.IArquivosRecursoBoleto;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoServico;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.spi.IBoletoRepositorio;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.PagamentoBoletoServico;
@@ -30,7 +31,7 @@ class BoletoControladorTest {
         when(aplicacao.pesquisar(any(BoletoConsulta.class))).thenReturn(new ConsultaResultado<>(List.of(), 0));
         var controlador = new BoletoControlador(mock(BoletoServico.class), aplicacao, mock(IBoletoRepositorio.class),
                 mock(PagamentoBoletoServico.class), mock(RejeicaoBoletoServico.class),
-                new PoliticaLiquidacaoBoleto(), 1);
+                new PoliticaLiquidacaoBoleto(), 1, mock(IArquivosRecursoBoleto.class));
         var mvc = MockMvcBuilders.standaloneSetup(controlador).build();
 
         mvc.perform(get("/backend/operacoesbancarias/boleto/pesquisa"))

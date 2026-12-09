@@ -1,5 +1,6 @@
 package br.com.cesbank.cesbank.ui.backend.seguranca;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -29,13 +30,20 @@ public class SegurancaConfiguracao extends SegurancaConfiguracaoAbstrata {
 	}
 
 	@Bean
-	UserDetailsService usuarios(PasswordEncoder codificadorSenha) {
+	UserDetailsService usuarios(PasswordEncoder codificadorSenha,
+			@Value("${cesbank.demonstracao.ativa:true}") boolean demonstracaoAtiva,
+			@Value("${cesbank.demonstracao.senha-beneficiario:}") String senhaBeneficiario) {
 		var administrador = User.withUsername("a").password(codificadorSenha.encode("a"))
 				.authorities(Autorizacao.ADMINISTRADOR.name()).build();
 
 		var usuario = User.withUsername("u").password(codificadorSenha.encode("u"))
 				.authorities(Autorizacao.USUARIO.name()).build();
 
-		return new InMemoryUserDetailsManager(administrador, usuario);
+		var usuarios = new InMemoryUserDetailsManager(administrador, usuario);
+		if (demonstracaoAtiva && !senhaBeneficiario.isBlank()) {
+			usuarios.createUser(User.withUsername("maria").password(codificadorSenha.encode(senhaBeneficiario))
+					.authorities(Autorizacao.USUARIO.name()).build());
+		}
+		return usuarios;
 	}
 }

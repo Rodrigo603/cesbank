@@ -1,9 +1,14 @@
 package br.com.cesbank.cesbank.ui.backend.agendamentos.agendamento;
 
 import br.com.cesbank.cesbank.aplicacao.agendamentos.agendamento.spi.*;
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.ExecucaoBoletoAgendado;
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.transferencia.ExecucaoTransferenciaAgendada;
 import br.com.cesbank.cesbank.dominio.agendamentos.agendamento.spi.*;
 import br.com.cesbank.cesbank.dominio.agendamentos.ocorrenciaexecucao.*;
 import br.com.cesbank.cesbank.dominio.agendamentos.ocorrenciaexecucao.spi.*;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.BoletoServico;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.pagamentoboleto.PagamentoBoletoServico;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.TransferenciaServico;
 import java.time.Duration;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +20,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Configuration(proxyBeanMethods = false)
 public class AgendamentoConfiguracao {
+  @Bean
+  IExecucaoPagamento execucaoPagamento(
+      BoletoServico boletos, PagamentoBoletoServico pagamentos, TransferenciaServico transferencias) {
+    var boleto = new ExecucaoBoletoAgendado(boletos, pagamentos);
+    var transferencia = new ExecucaoTransferenciaAgendada(transferencias);
+    return (cliente, conta, pedido, referencia, instante) -> switch (pedido.tipo()) {
+      case BOLETO -> boleto.executar(cliente, conta, pedido, referencia, instante);
+      case PIX, TRANSFERENCIA -> transferencia.executar(cliente, conta, pedido, referencia, instante);
+    };
+  }
+
   @Bean
   public ExecutorAgendamentos executorAgendamentos(
       PlatformTransactionManager transacoes,

@@ -313,6 +313,70 @@ public class TransferenciaStepDefinitions {
     }
   }
 
+  String clienteAgendado;
+
+  TransferenciaServico servicoSemSessao() {
+    return new TransferenciaServico(
+        mock(ISegurancaServico.class),
+        transferencias,
+        contas,
+        lancamentos,
+        Optional.empty(),
+        Optional.of(chavesPix),
+        Optional.of(c -> limitesF7));
+  }
+
+  void executarAgendada(String horario) {
+    resultado = null;
+    try {
+      resultado = servicoSemSessao().transferirAgendada(clienteAgendado, ultimoPedido, as(horario));
+    } catch (RuntimeException e) {
+      erro = e;
+    }
+  }
+
+  @Quando("a execução agendada do cliente {string} transfere {string} para a conta de destino às {string}")
+  public void transferirAgendada(String cliente, String valor, String horario) {
+    clienteAgendado = cliente;
+    ultimoPedido =
+        new PedidoTransferencia(
+            new IdRequisicao(ID_REQUISICAO),
+            idOrigem,
+            DestinoTransferencia.porDadosBancarios(dadosDestino),
+            Dinheiro.reais(valor),
+            true);
+    executarAgendada(horario);
+  }
+
+  @Dado("que a execução agendada do cliente {string} já transferiu {string} para a conta de destino")
+  public void agendadaJaEfetivada(String cliente, String valor) {
+    transferirAgendada(cliente, valor, "14:00");
+    original = resultado;
+  }
+
+  @Quando("a execução agendada tenta novamente a mesma ocorrência às {string}")
+  public void tentarNovamente(String horario) {
+    executarAgendada(horario);
+  }
+
+  @Quando("os valores bloqueados são liberados e a execução agendada tenta novamente às {string}")
+  public void liberarETentarNovamente(String horario) {
+    var o = banco.get(idOrigem);
+    banco.put(idOrigem, conta(o, true, "0.00", o.getLimites()));
+    executarAgendada(horario);
+  }
+
+  @Então("a execução agendada é recusada com o código {string} sem registro nem movimentação")
+  public void agendadaRecusada(String codigo) {
+    assertNull(erro);
+    assertEquals(SituacaoTransacao.REJEITADA, resultado.getSituacao());
+    assertEquals(codigo, resultado.getRecusa().orElseThrow().getCodigo());
+    assertTrue(registradas.isEmpty());
+    assertTrue(lancados.isEmpty());
+    verify(transferencias, never()).incluir(any());
+    verify(contas, never()).alterar(any());
+  }
+
   @Então("a transferência fica {string}")
   public void situacao(String situacao) {
     assertNull(erro);

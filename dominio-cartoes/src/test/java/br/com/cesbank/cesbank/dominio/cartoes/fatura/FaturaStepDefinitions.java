@@ -29,6 +29,7 @@ import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompr
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito.LimitesPorCanal;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
+import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.spi.IAutorizacaoCompraRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IContaCorrenteCliente;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IContaCorrenteCliente.ResultadoDebito;
@@ -79,7 +80,8 @@ public final class FaturaStepDefinitions {
 	private final FaturaServico servico = new FaturaServico(segurancaServico, repositorio, compraCartaoRepositorio,
 			cartaoCreditoRepositorio, relogio, contaCorrente);
 	private final CompraCartaoServico compraCartaoServico = new CompraCartaoServico(segurancaServico,
-			compraCartaoRepositorio, cartaoCreditoRepositorio, repositorio, relogio, contaCorrente);
+			compraCartaoRepositorio, cartaoCreditoRepositorio, repositorio, relogio, contaCorrente,
+			mock(IAutorizacaoCompraRepositorio.class));
 
 	private RuntimeException excecao;
 	private String cicloPago = "";
@@ -95,6 +97,8 @@ public final class FaturaStepDefinitions {
 		when(cartaoCreditoRepositorio.existePorIdentificador(any()))
 				.thenAnswer(chamada -> cartoes.containsKey(chamada.getArgument(0).toString()));
 		when(cartaoCreditoRepositorio.buscarPorIdentificador(any()))
+				.thenAnswer(chamada -> cartoes.get(chamada.getArgument(0).toString()));
+		when(cartaoCreditoRepositorio.bloquear(any()))
 				.thenAnswer(chamada -> cartoes.get(chamada.getArgument(0).toString()));
 
 		when(compraCartaoRepositorio.pesquisarPorCiclo(any(), any())).thenAnswer(chamada -> compras.stream()

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -356,7 +357,10 @@ public class BoletoStepDefinitions {
 
     @Entao("o beneficiário deve ser notificado")
     public void conferirAviso() {
-        verify(avisos).registrarAvisoAoBeneficiario(ID, rejeicao.getIdentificador().orElseThrow());
+        var ordem = inOrder(rejeicoes, boletos, avisos);
+        ordem.verify(rejeicoes).incluir(rejeicao);
+        ordem.verify(boletos).alterar(boleto);
+        ordem.verify(avisos).registrarAvisoAoBeneficiario(ID, rejeicao.getIdentificador().orElseThrow());
     }
 
     @Entao("o boleto deve ficar como rejeitado recorrido")

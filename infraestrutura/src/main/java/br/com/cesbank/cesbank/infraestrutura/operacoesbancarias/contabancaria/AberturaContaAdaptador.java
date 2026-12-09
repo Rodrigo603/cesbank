@@ -6,8 +6,12 @@ import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IClienteRepositorio;
 import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.SubtipoContaSolicitada;
 import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.TipoContaSolicitada;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.*;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.ClienteLimites;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.ValoresLimites;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaInicializacao;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaRepositorio;
 import java.math.RoundingMode;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,14 +24,17 @@ public class AberturaContaAdaptador implements IAberturaContaIntegracao {
   private final ContaBancariaServico contas;
   private final IClienteRepositorio clientes;
   private final ILimitesContaRepositorio limitesConta;
+  private final ILimitesContaInicializacao inicializacao;
 
   public AberturaContaAdaptador(
       ContaBancariaServico contas,
       IClienteRepositorio clientes,
-      ILimitesContaRepositorio limitesConta) {
+      ILimitesContaRepositorio limitesConta,
+      ILimitesContaInicializacao inicializacao) {
     this.contas = Objects.requireNonNull(contas);
     this.clientes = Objects.requireNonNull(clientes);
     this.limitesConta = Objects.requireNonNull(limitesConta);
+    this.inicializacao = Objects.requireNonNull(inicializacao);
   }
 
   public static TipoConta tipoOperacional(TipoContaSolicitada tipo) {
@@ -58,11 +65,29 @@ public class AberturaContaAdaptador implements IAberturaContaIntegracao {
             new Titular(cliente.nomeExibido(), cliente.getCpf().toString()),
             LimitesTransferencia.limitadosAosTetos(
                 limites.diario(), limites.porTransacao(), limites.noturno()));
-    LimitesContaIniciais.garantir(
-        limitesConta,
-        conta,
-        new Dinheiro(
-            limites.saque().setScale(Dinheiro.CASAS_DECIMAIS, RoundingMode.DOWN), Dinheiro.REAL));
-    return conta.getIdentificador().orElseThrow().toString();
+    var id = conta.getIdentificador().orElseThrow();
+    if (!possuiLimites(id)) {
+      var vigentes = conta.getLimites();
+      inicializacao.inicializar(
+          id,
+          new ClienteLimites(conta.getCliente()),
+          new ValoresLimites(
+              vigentes.diario(),
+              vigentes.porTransacao(),
+              vigentes.noturno(),
+              new Dinheiro(
+                  limites.saque().setScale(Dinheiro.CASAS_DECIMAIS, RoundingMode.DOWN),
+                  Dinheiro.REAL)));
+    }
+    return id.toString();
+  }
+
+  private boolean possuiLimites(ContaBancariaIdentificador id) {
+    try {
+      limitesConta.buscarPorConta(id);
+      return true;
+    } catch (NoSuchElementException inexistente) {
+      return false;
+    }
   }
 }

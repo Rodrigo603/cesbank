@@ -10,6 +10,8 @@ import { rotasDocumentos } from './documentacaobancaria/solicitacaoemissao/rotas
 import { rotasChavesPix } from './chavespix/vinculochavepix/rotas-chaves-pix';
 import { rotasDadosCliente } from './identidadeacesso/dadoscliente/rotas-dados-cliente';
 import { rotasLimitesConta } from './operacoesbancarias/limitesconta/rotas-limites-conta';
+import { rotasBoleto } from './boleto/rotas-boleto';
+import { rotasCartaoCredito } from './cartoes/cartaocredito/rotas-cartao-credito';
 
 export const rotas = [
   {
@@ -47,6 +49,8 @@ export const rotas = [
         ErrorBoundary: ErroRota,
         loader: exigirAutenticacao,
         children: [
+          ...rotasBoleto,
+          ...rotasCartaoCredito,
           {
             path: 'cadastro/solicitacao-abertura-conta/revisao',
             lazy: async () => {

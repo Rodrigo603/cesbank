@@ -73,6 +73,12 @@ export const consultaPorCodigo = (codigo: string) =>
 
 const caminhoBoleto = (identificador: string) => `${BASE}/${encodeURIComponent(identificador)}`;
 
+export const consultaRecursosPendentes = queryOptions({
+  queryKey: [...chaveBoletos, 'recursos-pendentes'],
+  queryFn: ({ signal }) => chamarApi<Boleto[]>(`${BASE}/recursos-pendentes`, { signal }),
+  retry: false,
+});
+
 export const consultaPrevia = (boleto: Boleto) =>
   queryOptions({
     queryKey: [...chaveBoletos, boleto.identificador, 'previa', boleto.rejeicao],
@@ -101,8 +107,10 @@ export const consultaComprovante = (identificador: string) =>
 export const consultaInterposicao = (identificador: string) =>
   queryOptions({
     queryKey: [...chaveBoletos, identificador, 'interposicao'],
-    queryFn: ({ signal }) =>
-      chamarApi<void>(`${caminhoBoleto(identificador)}/interposicao`, { signal }),
+    queryFn: async ({ signal }) => {
+      await chamarApi<void>(`${caminhoBoleto(identificador)}/interposicao`, { signal });
+      return null;
+    },
   });
 
 export function confirmarBoleto(boleto: Boleto, conta: string, previa: Previa) {
@@ -136,9 +144,16 @@ export function manterRejeicao(identificador: string) {
   return chamarApi(`${caminhoBoleto(identificador)}/manter`, { method: 'POST' });
 }
 
-export function recorrerBoleto(identificador: string, justificativa: string, anexos: string[]) {
+export function recorrerBoleto(identificador: string, justificativa: string, anexos: File[]) {
+  const corpo = new FormData();
+  corpo.append('justificativa', justificativa);
+  anexos.forEach((arquivo) => corpo.append('anexos', arquivo));
   return chamarApi(`${caminhoBoleto(identificador)}/recorrer`, {
     method: 'POST',
-    corpo: { justificativa, anexos },
+    corpo,
   });
+}
+
+export function caminhoAnexo(identificador: string, anexo: string) {
+  return `${caminhoBoleto(identificador)}/recurso/anexo/${encodeURIComponent(anexo)}`;
 }

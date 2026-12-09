@@ -1,6 +1,7 @@
 package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.contabancaria;
 
 import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.contabancaria.ContaBancariaProjecao;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.*;
@@ -23,4 +24,7 @@ public interface IContaBancariaRepositorioJpa extends JpaRepository<ContaBancari
           + "c.bloqueado,c.limiteDiario,c.limitePorTransacao,c.limiteNoturno)"
           + " from ContaBancariaJpa c where c.cliente=:cliente")
   Page<ContaBancariaProjecao> pesquisar(String cliente, Pageable pageable);
+
+  @Query("select distinct c.titularDocumento from ContaBancariaJpa c where c.cliente=:cliente")
+  List<String> documentosTitular(String cliente);
 }

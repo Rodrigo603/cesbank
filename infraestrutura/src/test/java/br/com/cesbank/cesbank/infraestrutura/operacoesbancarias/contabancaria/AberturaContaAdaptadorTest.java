@@ -9,8 +9,12 @@ import br.com.cesbank.cesbank.dominio.cadastro.cliente.*;
 import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IClienteRepositorio;
 import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.*;
 import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.spi.IReferenciasCadastrais.LimitesIniciais;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaIdentificador;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancariaServico;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.ClienteLimites;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.LimitesConta;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.ValoresLimites;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaInicializacao;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ILimitesContaRepositorio;
 import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
 import jakarta.persistence.EntityManager;
@@ -34,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 class AberturaContaAdaptadorTest {
   static final IClienteRepositorio CLIENTES = mock(IClienteRepositorio.class);
   static final ILimitesContaRepositorio LIMITES = mock(ILimitesContaRepositorio.class);
+  static final ILimitesContaInicializacao INICIALIZACAO = mock(ILimitesContaInicializacao.class);
 
   @TestConfiguration
   static class Configuracao {
@@ -42,7 +47,7 @@ class AberturaContaAdaptadorTest {
       var contas =
           new ContaBancariaServico(
               mock(ISegurancaServico.class), new ContaBancariaRepositorio(jpa, em), Optional.empty());
-      return new AberturaContaAdaptador(contas, CLIENTES, LIMITES);
+      return new AberturaContaAdaptador(contas, CLIENTES, LIMITES, INICIALIZACAO);
     }
   }
 
@@ -52,7 +57,7 @@ class AberturaContaAdaptadorTest {
 
   @BeforeEach
   void prepararCliente() {
-    reset(CLIENTES, LIMITES);
+    reset(CLIENTES, LIMITES, INICIALIZACAO);
     var cliente = mock(Cliente.class);
     when(cliente.nomeExibido()).thenReturn("Ulisses Demonstração");
     when(cliente.getCpf()).thenReturn(new Cpf("52998224725"));
@@ -89,20 +94,50 @@ class AberturaContaAdaptadorTest {
   @Test
   void falhaAoGravarOsLimitesDesfazAContaAberta() {
     var referencia = UUID.randomUUID().toString();
-    when(LIMITES.incluir(any())).thenThrow(new IllegalStateException("Falha ao gravar limites"));
+    when(INICIALIZACAO.inicializar(any(), any(), any()))
+        .thenThrow(new IllegalStateException("Falha ao gravar limites"));
     assertThrows(IllegalStateException.class, () -> adaptador.abrir(pedido(referencia)));
     assertFalse(contaGravada(referencia));
   }
 
   @Test
-  void aberturaGravaAContaEOsQuatroLimites() {
+  void aberturaInicializaOsQuatroLimitesPeloContratoDaF7() {
     var referencia = UUID.randomUUID().toString();
-    when(LIMITES.incluir(any())).thenAnswer(chamada -> chamada.getArgument(0));
-    assertFalse(adaptador.abrir(pedido(referencia)).isBlank());
+    when(INICIALIZACAO.inicializar(any(), any(), any())).thenReturn(mock(LimitesConta.class));
+    var conta = adaptador.abrir(pedido(referencia));
     assertTrue(contaGravada(referencia));
-    var limites = ArgumentCaptor.forClass(LimitesConta.class);
-    verify(LIMITES).incluir(limites.capture());
-    assertEquals(new BigDecimal("1500.00"), limites.getValue().getValoresVigentes().saque().valor());
+    var valores = ArgumentCaptor.forClass(ValoresLimites.class);
+    verify(INICIALIZACAO)
+        .inicializar(
+            eq(new ContaBancariaIdentificador(conta)), eq(new ClienteLimites("1")), valores.capture());
+    assertEquals(new BigDecimal("5000.00"), valores.getValue().diario().valor());
+    assertEquals(new BigDecimal("2000.00"), valores.getValue().porTransacao().valor());
+    assertEquals(new BigDecimal("1000.00"), valores.getValue().noturno().valor());
+    assertEquals(new BigDecimal("1500.00"), valores.getValue().saque().valor());
+    verify(LIMITES, never()).incluir(any());
+  }
+
+  @Test
+  void recusaDosTetosDaF7DesfazAContaAberta() {
+    var referencia = UUID.randomUUID().toString();
+    when(INICIALIZACAO.inicializar(any(), any(), any()))
+        .thenThrow(
+            new IllegalStateException(
+                "Integração pendente: qualificação indisponível para cliente não cadastrado"));
+    var erro = assertThrows(IllegalStateException.class, () -> adaptador.abrir(pedido(referencia)));
+    assertTrue(erro.getMessage().startsWith("Integração pendente"));
+    assertFalse(contaGravada(referencia));
+  }
+
+  @Test
+  void reenvioDaMesmaReferenciaNaoReinicializaOsLimites() {
+    var referencia = UUID.randomUUID().toString();
+    when(INICIALIZACAO.inicializar(any(), any(), any())).thenReturn(mock(LimitesConta.class));
+    var primeira = adaptador.abrir(pedido(referencia));
+    reset(LIMITES);
+    when(LIMITES.buscarPorConta(any())).thenReturn(mock(LimitesConta.class));
+    assertEquals(primeira, adaptador.abrir(pedido(referencia)));
+    verify(INICIALIZACAO, times(1)).inicializar(any(), any(), any());
   }
 
   @ParameterizedTest
@@ -117,6 +152,6 @@ class AberturaContaAdaptadorTest {
     assertEquals(AberturaContaAdaptador.CONTA_CONJUNTA_INDISPONIVEL, erro.getMessage());
     assertTrue(erro.getMessage().startsWith("Integração pendente"));
     assertFalse(contaGravada(referencia));
-    verifyNoInteractions(CLIENTES, LIMITES);
+    verifyNoInteractions(CLIENTES, LIMITES, INICIALIZACAO);
   }
 }

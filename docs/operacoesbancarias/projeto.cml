@@ -181,6 +181,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				-Dinheiro porTransacao
 				-Dinheiro noturno
 				def @RecusaMovimentacao avaliar(@Dinheiro valor, @Dinheiro transferidoNoDia, boolean noturno);
+				def @RecusaMovimentacao avaliarDiario(@Dinheiro valor, @Dinheiro debitadoNoDia);
 				def @LimitesTransferencia limitadosAosTetos(BigDecimal diario, BigDecimal porTransacao, BigDecimal noturno);
 			}
 			enum TipoConta { CACC, SVGS, TRAN, SLRY }
@@ -189,6 +190,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				LIMITE_NOTURNO_EXCEDIDO, LIMITE_POR_TRANSACAO_EXCEDIDO
 			}
 			Service IClienteOperacoesConsulta { String clienteAutenticado(); }
+			Service ILimitesVigentesConsulta { @LimitesTransferencia consultar(@ContaBancaria conta); }
 			Service ContaBancariaServico {
 				@ContaBancaria buscar(@ContaBancariaIdentificador identificador);
 				void configurarLimites(@ContaBancariaIdentificador identificador, @LimitesTransferencia limites);
@@ -263,6 +265,9 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 		Service ISegundoFatorLimites {
 			@ConfirmacaoSegundoFator verificar(String cliente, String codigo, DateTime instante);
 		}
+		Service IEmissaoSegundoFatorLimites {
+			void emitir(String cliente, DateTime instante);
+		}
 
 		Aggregate LancamentoConta {
 			Entity LancamentoConta {
@@ -283,6 +288,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 					void excluir(@LancamentoContaIdentificador identificador);
 					boolean existePorReferencia(@ContaBancariaIdentificador conta, @NaturezaLancamento natureza, String referencia);
 					@LancamentoContaIdentificador identificarPorReferencia(@ContaBancariaIdentificador conta, @NaturezaLancamento natureza, String referencia);
+					@Dinheiro somarDebitosPorReferencia(@ContaBancariaIdentificador conta, String prefixo, DateTime inicio, DateTime fim);
 				}
 			}
 			ValueObject LancamentoContaIdentificador { String valor }
@@ -291,7 +297,7 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				nullable -LancamentoContaIdentificador lancamento
 			}
 			enum NaturezaLancamento { CREDITO, DEBITO }
-			enum TipoLancamento { PIX, TRANSFERENCIA_MESMA_INSTITUICAO, EMPRESTIMO, OUTROS }
+			enum TipoLancamento { PIX, TRANSFERENCIA_MESMA_INSTITUICAO, EMPRESTIMO, BOLETO, OUTROS }
 			enum SituacaoMovimentacao { EFETIVADO, SALDO_INSUFICIENTE, INDISPONIVEL }
 			Service LancamentoContaServico {
 				@LancamentoConta buscar(@LancamentoContaIdentificador identificador);
@@ -384,6 +390,10 @@ BoundedContext operacoesbancarias implements operacoesbancarias {
 				@Transferencia buscar(@IdentificadorPontaAPonta identificador);
 				@PreviaTransferencia previsualizar(@ContaBancariaIdentificador contaOrigem, @DestinoTransferencia destino);
 				@Transferencia transferir(@PedidoTransferencia pedido, DateTime instante);
+				@Transferencia transferirAgendada(String cliente, @PedidoTransferencia pedido, DateTime instante);
+				@LimitesTransferencia limitesVigentes(@ContaBancaria conta);
+				@Dinheiro debitadoNoDia(@ContaBancariaIdentificador conta, DateTime instante);
+				@RecusaMovimentacao avaliarDebitoDiario(@ContaBancaria conta, @Dinheiro valor, DateTime instante);
 			}
 		}
 	}

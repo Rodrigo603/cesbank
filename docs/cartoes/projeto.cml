@@ -59,8 +59,10 @@ BoundedContext cartoes implements cartoes {
 
 				-AutorizacaoCompraIdentificador identificador key
 				-CartaoCreditoIdentificador cartaoCredito
+				-CartaoVirtualIdentificador cartaoVirtual nullable
 				BigDecimal valor
 				-Canal canal
+				-SituacaoAutorizacao situacao
 				DateTime criadaEm
 				DateTime expiraEm
 
@@ -74,6 +76,25 @@ BoundedContext cartoes implements cartoes {
 
 			enum Canal {
 				PRESENCIAL, NAO_PRESENCIAL, APROXIMACAO
+			}
+
+			enum SituacaoAutorizacao {
+				RESERVADA, CONFIRMADA, EXPIRADA
+			}
+		}
+
+		// F010
+		Aggregate CartaoVirtual {
+			Entity CartaoVirtual {
+				aggregateRoot
+				-CartaoVirtualIdentificador identificador key
+				-CartaoCreditoIdentificador cartaoCredito
+				String numero
+				boolean descartado
+			}
+
+			ValueObject CartaoVirtualIdentificador {
+				String valor
 			}
 		}
 
@@ -110,6 +131,7 @@ BoundedContext cartoes implements cartoes {
 					void excluir(@CompraCartaoIdentificador identificador);
 					BigDecimal somarPrincipalAPartirDoCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
 					List<@CompraCartao> pesquisarPorCiclo(@CartaoCreditoIdentificador cartaoCredito, @CicloFaturamento ciclo);
+					Set<@AutorizacaoCompraIdentificador> listarAutorizacoesDoCartao(@CartaoCreditoIdentificador cartaoCredito);
 				}
 			}
 

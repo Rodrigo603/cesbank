@@ -100,8 +100,8 @@ BoundedContext investimentos implements investimentos {
 				nullable long quantidade
 			}
 			ValueObject PedidoResgate {
-				nullable -Dinheiro valor
-				nullable long quantidade
+				-Dinheiro valor nullable
+				long quantidade nullable
 			}
 			ValueObject SimulacaoResgate {
 				Date data

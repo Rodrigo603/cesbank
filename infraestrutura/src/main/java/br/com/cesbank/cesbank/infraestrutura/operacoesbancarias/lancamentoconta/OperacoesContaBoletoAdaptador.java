@@ -61,7 +61,7 @@ public class OperacoesContaBoletoAdaptador implements IOperacoesContaBoleto {
             NaturezaLancamento.DEBITO,
             valor,
             referencia,
-            TipoLancamento.OUTROS,
+            TipoLancamento.BOLETO,
             DESCRICAO,
             instante);
     switch (resultado.situacao()) {

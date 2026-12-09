@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
 import { Alert, Button, Card, Form, Table } from 'react-bootstrap';
 import { useNotificacoes } from '../../d5';
 import { mensagemErro } from '../../d5/api';
@@ -10,6 +11,7 @@ import {
   chaveBoletos,
   consultaBoletos,
   consultaPorCodigo,
+  consultaRecursosPendentes,
   rejeitarBoleto,
   type Boleto,
 } from './boleto-api';
@@ -24,6 +26,7 @@ const situacoes: Record<Boleto['situacao'], string> = {
 
 export function Boletos() {
   const { data } = useSuspenseQuery(consultaBoletos);
+  const recursos = useQuery({ ...consultaRecursosPendentes, enabled: !data.indisponivel });
   const [selecionado, selecionar] = useState<{ boleto: Boleto; daLista: boolean } | null>(null);
   const [codigo, definirCodigo] = useState('');
   const { publicar } = useNotificacoes();
@@ -46,6 +49,21 @@ export function Boletos() {
   return (
     <main className="container py-4">
       <h1 className="h3 mb-4">Boletos</h1>
+      <p><Link to="/agendamentos/agendamento/pesquisa">Meus agendamentos</Link></p>
+      {Boolean(recursos.data?.length) && (
+        <section className="mb-4" aria-labelledby="boletos-recursos-pendentes">
+          <h2 className="h5" id="boletos-recursos-pendentes">Boletos rejeitados para recurso</h2>
+          <ul>
+            {recursos.data?.map((item) => (
+              <li key={item.identificador}>
+                <Link to={`/operacoesbancarias/boleto/${item.identificador}/interposicao`}>
+                  Recorrer ao boleto de {exibirValor(item.valorNominal)} com vencimento em {exibirData(item.vencimento)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="row g-4">
         <div className="col-lg-6">
           <Card className="mb-4">
@@ -77,7 +95,7 @@ export function Boletos() {
           {data.indisponivel ? (
             <Alert variant="warning">{data.indisponivel}</Alert>
           ) : data.boletos.length === 0 ? (
-            <p className="text-muted">Nenhum boleto pendente vinculado ao seu CPF.</p>
+            <p className="text-muted">Nenhum boleto pendente vinculado a você.</p>
           ) : (
             <Table responsive striped>
               <thead>
@@ -128,6 +146,9 @@ export function Boletos() {
                 <PagamentoBoleto
                   key={`${boleto.identificador}-${boleto.situacao}-${daLista}`}
                   boleto={boleto}
+                  aoLiquidar={() =>
+                    selecionar({ boleto: { ...boleto, situacao: 'LIQUIDADO', rejeicao: null }, daLista })
+                  }
                   aoManter={() => {
                     selecionar({
                       boleto: { ...boleto, situacao: 'REJEITADO', rejeicao: null },

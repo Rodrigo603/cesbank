@@ -90,7 +90,20 @@ public final class TransferenciaServico
     Objects.requireNonNull(instante);
     validarAutorizacao(Optional.empty(), TransferenciaAutorizacoes::getTransferir);
     Validate.isTrue(pedido.confirmado(), SEM_CONFIRMACAO);
-    var cliente = clienteAutenticado();
+    return executar(clienteAutenticado(), pedido, instante, true);
+  }
+
+  public Transferencia transferirAgendada(
+      String cliente, PedidoTransferencia pedido, Instant instante) {
+    Validate.notBlank(cliente, "Cliente obrigatório");
+    Objects.requireNonNull(pedido);
+    Objects.requireNonNull(instante);
+    Validate.isTrue(pedido.confirmado(), SEM_CONFIRMACAO);
+    return executar(cliente, pedido, instante, false);
+  }
+
+  private Transferencia executar(
+      String cliente, PedidoTransferencia pedido, Instant instante, boolean registrarRecusa) {
     if (transferencias.existePorIdRequisicao(pedido.idRequisicao())) return reenvio(cliente, pedido);
 
     var origemId = identificadorDe(contaPropria(pedido.contaOrigem(), cliente));
@@ -121,7 +134,7 @@ public final class TransferenciaServico
             : Optional.of(RecusaMovimentacao.CONTA_INEXISTENTE_OU_INATIVA);
     if (recusa.isPresent()) {
       transferencia.rejeitar(recusa.orElseThrow(), instante);
-      return transferencias.incluir(transferencia);
+      return registrarRecusa ? transferencias.incluir(transferencia) : transferencia;
     }
 
     origem.debitar(valor);

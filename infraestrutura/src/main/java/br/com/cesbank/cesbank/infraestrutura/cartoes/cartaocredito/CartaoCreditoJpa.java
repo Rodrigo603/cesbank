@@ -17,8 +17,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Persistência provisória do cartão da F010, criada pela F011 para que as compras e a demonstração
- * funcionem. Grava só o que o construtor e a situação do cartão precisam.
+ * Persistência do cartão usada pela emissão, pela gestão e pelo faturamento.
  */
 @Entity
 @Table(name = "CCR_CARTAO_CREDITO")
