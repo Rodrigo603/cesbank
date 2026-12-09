@@ -4,6 +4,7 @@ import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.spi.INotificadorC
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.ConfirmacaoSegundoFator;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.IEmissaoSegundoFatorLimites;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.spi.ISegundoFatorLimites;
+import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -27,10 +28,13 @@ public final class SegundoFatorLimitesAdaptador
   private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
   private final ICodigoSegundoFatorLimitesRepositorioJpa codigos;
   private final INotificadorCliente notificador;
+  private final ISegurancaServico seguranca;
   private final TransactionTemplate transacaoIsolada;
 
   public SegundoFatorLimitesAdaptador(ICodigoSegundoFatorLimitesRepositorioJpa codigos,
-      INotificadorCliente notificador, PlatformTransactionManager gerenciador) {
+      INotificadorCliente notificador, ISegurancaServico seguranca,
+      PlatformTransactionManager gerenciador) {
+    this.seguranca = Objects.requireNonNull(seguranca);
     this.codigos = Objects.requireNonNull(codigos);
     this.notificador = Objects.requireNonNull(notificador);
     this.transacaoIsolada = new TransactionTemplate(Objects.requireNonNull(gerenciador));
@@ -51,7 +55,7 @@ public final class SegundoFatorLimitesAdaptador
     var expiraEm = instante.plusMinutes(VALIDADE_MINUTOS);
     codigos.save(new CodigoSegundoFatorLimitesJpa(cliente, resumir(codigo, sal), sal, instante,
         expiraEm));
-    notificador.notificar(cliente, "Código para confirmar a alteração de limites: " + codigo
+    notificador.notificar(seguranca.getUsuario(), "Código para confirmar a alteração de limites: " + codigo
         + ". Válido até " + HORA.format(expiraEm) + ". Não compartilhe este código.", instante);
   }
 
