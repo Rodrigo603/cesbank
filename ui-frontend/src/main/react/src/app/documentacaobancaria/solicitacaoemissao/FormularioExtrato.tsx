@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import type { Conta } from '../../operacoesbancarias/transferencia/transferencia.api';
 import type { Natureza, PedidoExtrato, Referencias } from './documento.api';
-import { haDozeMeses } from './documento.api';
+import { haDozeMeses, rotuloTipoLancamento } from './documento.api';
 import estilos from './documento.module.css';
 
 interface Campos {
@@ -101,7 +101,7 @@ export function FormularioExtrato({
                     )
                   }
                 />
-                {t}
+                {rotuloTipoLancamento(t)}
               </label>
             ))}
           </div>

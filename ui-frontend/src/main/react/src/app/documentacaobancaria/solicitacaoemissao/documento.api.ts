@@ -147,6 +147,10 @@ export function dataBr(data: string) {
   return data.split('-').reverse().join('/');
 }
 
+export function rotuloTipoLancamento(tipo: string) {
+  return tipo === 'BOLETO' ? 'Boleto' : tipo;
+}
+
 export function horarioBr(data: string) {
   return new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',

@@ -14,6 +14,7 @@ import br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.transferencia.Tr
 import jakarta.persistence.EntityManager;
 import java.time.*;
 import java.util.*;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -87,7 +88,9 @@ class DocumentoIntegracaoTest {
             .extrato("v", propria.getIdentificador(), inicio, inicio.plusSeconds(86400))
             .isEmpty());
     assertEquals(
-        Set.of("PIX", "TRANSFERENCIA_MESMA_INSTITUICAO", "EMPRESTIMO", "OUTROS"),
+        EnumSet.allOf(TipoLancamento.class).stream()
+            .map(TipoLancamento::name)
+            .collect(Collectors.toSet()),
         adaptador.tiposDisponiveis());
   }
 

@@ -177,6 +177,33 @@ describe('F014 — extrato e comprovantes', () => {
       }),
     );
   });
+  it('exibe Boleto no filtro e no extrato e envia o código BOLETO', async () => {
+    clienteConsultas.setQueryData(api.consultaInclusao.queryKey, {
+      ...referencias,
+      tipos: [...referencias.tipos, 'BOLETO'],
+    });
+    const visualizar = vi.spyOn(api.documentoApi, 'visualizar').mockResolvedValue({
+      ...previa,
+      filtro: { ...previa.filtro, tipos: ['BOLETO'] },
+      lancamentos: previa.lancamentos.map((l) => ({
+        ...l,
+        tipo: 'BOLETO',
+        descricao: 'Pagamento de título',
+        contraparte: null,
+      })),
+    });
+    ambiente(<ExtratoBancario />);
+    const u = userEvent.setup();
+    await u.type(screen.getByLabelText('Conta', { exact: true }), 'conta1');
+    await u.click(screen.getByRole('checkbox', { name: 'Boleto' }));
+    await u.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
+
+    expect(await screen.findByText('Boleto · t1')).toBeInTheDocument();
+    expect(screen.getByText(/Filtros aplicados:.*Boleto/)).toBeInTheDocument();
+    expect(visualizar.mock.calls.map(([pedido]) => pedido)).toEqual([
+      { conta: 'conta1', tipos: ['BOLETO'], formato: 'PDF' },
+    ]);
+  });
   it('histórico recusa download de arquivo expirado', () => {
     clienteConsultas.setQueryData(api.consultaHistorico().queryKey, {
       resultado: { projecoes: [{ ...gerada, disponivel: false }], total: 1 },
