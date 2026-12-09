@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.VinculoChavePixServico;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.spi.IVinculoChavePixRepositorio;
+import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutenticadoExcecao;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,9 +23,9 @@ class VinculoChavePixContextoTest {
   @Autowired VinculoChavePixControlador controlador;
 
   @Test
-  void registraComponentesSemFabricarIntegracoes() {
+  void registraComponentesComIntegracoesReais() {
     assertNotNull(repositorio);
     assertNotNull(controlador);
-    assertThrows(IllegalStateException.class, () -> dominio.clienteAutenticado());
+    assertThrows(NaoAutenticadoExcecao.class, () -> dominio.clienteAutenticado());
   }
 }

@@ -7,6 +7,7 @@ import org.springframework.data.domain.*;
 
 public interface IVinculoChavePixRepositorioJpa extends JpaRepository<VinculoChavePixJpa, Long> {
   boolean existsByIdentidadeVigente(String identidadeVigente);
+  java.util.Optional<VinculoChavePixJpa> findByIdentidadeVigente(String identidadeVigente);
   int countByContaAndSituacao(String conta, String situacao);
   List<VinculoChavePixJpa> findByClienteAndContaOrderByCriadoEmDesc(String cliente, String conta);
 

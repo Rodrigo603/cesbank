@@ -124,6 +124,11 @@ public class VinculoChavePixJpa implements IAgregadoJpa<VinculoChavePix> {
 
   public @Nullable Long getIdentificador() { return identificador; }
   public @Nullable Long getVersao() { return versao; }
+  String getCliente() { return cliente; }
+  String getConta() { return conta; }
+  String getTipoChave() { return tipoChave; }
+  String getValorChave() { return valorChave; }
+  String getSituacao() { return situacao; }
   public void definirVersao(@Nullable Long versao) { this.versao = versao; }
 
   @Embeddable
