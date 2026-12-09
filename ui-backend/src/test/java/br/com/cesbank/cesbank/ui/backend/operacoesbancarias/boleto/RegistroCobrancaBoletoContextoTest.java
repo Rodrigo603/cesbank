@@ -63,7 +63,9 @@ class RegistroCobrancaBoletoContextoTest {
 
     @Test
     void consultaTitulosEVerificaOsPapeisDoRegistro() {
-        assertEquals(List.of(TITULO), registro.listarVinculados("u"));
+        assertEquals(List.of(TITULO,
+                new BoletoIdentificador("31000000-0000-4000-8000-000000000011"),
+                new BoletoIdentificador("31000000-0000-4000-8000-000000000012")), registro.listarVinculados("u"));
         assertTrue(registro.listarVinculados("maria").isEmpty());
         registro.validarPagador(TITULO, "u");
         registro.validarBeneficiario(TITULO, "maria");
