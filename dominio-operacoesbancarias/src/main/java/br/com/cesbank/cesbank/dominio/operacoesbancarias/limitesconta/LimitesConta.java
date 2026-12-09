@@ -65,13 +65,13 @@ public final class LimitesConta implements IAgregado<LimitesContaIdentificador> 
     var possuiPendente = alteracoes.stream()
         .anyMatch(a -> a.situacao() == SituacaoAlteracaoLimites.PENDENTE);
     Validate.validState(possuiPendente, "Não há alteração pendente");
-    var novos = valoresVigentes;
+    var novos = new EnumMap<TipoLimite, br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro>(TipoLimite.class);
     for (var i = 0; i < alteracoes.size(); i++) {
       var alteracao = alteracoes.get(i);
       if (alteracao.situacao() != SituacaoAlteracaoLimites.PENDENTE) continue;
       var aumento = alteracao.valorSolicitado().maiorQue(alteracao.valorAnterior());
       if (!aumento) {
-        novos = substituir(novos, alteracao.limite(), alteracao.valorSolicitado());
+        novos.put(alteracao.limite(), alteracao.valorSolicitado());
       }
       alteracoes.set(i, new AlteracaoLimites(alteracao.limite(), alteracao.valorAnterior(),
           alteracao.valorSolicitado(), alteracao.solicitadaEm(),
@@ -79,7 +79,7 @@ public final class LimitesConta implements IAgregado<LimitesContaIdentificador> 
           aumento ? SituacaoAlteracaoLimites.PENDENTE : SituacaoAlteracaoLimites.VIGENTE,
           true));
     }
-    valoresVigentes = novos;
+    valoresVigentes = aplicar(valoresVigentes, novos);
   }
 
   public void confirmar(ConfirmacaoSegundoFator confirmacao, LocalDateTime instante) {
@@ -94,18 +94,18 @@ public final class LimitesConta implements IAgregado<LimitesContaIdentificador> 
 
   public void efetivar(LocalDateTime referencia) {
     Objects.requireNonNull(referencia);
-    var novos = valoresVigentes;
+    var novos = new EnumMap<TipoLimite, br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro>(TipoLimite.class);
     for (var i = 0; i < alteracoes.size(); i++) {
       var a = alteracoes.get(i);
       if (a.situacao() == SituacaoAlteracaoLimites.PENDENTE
           && a.confirmada()
           && a.vigenciaEm().orElseThrow().compareTo(referencia) <= 0) {
-        novos = substituir(novos, a.limite(), a.valorSolicitado());
+        novos.put(a.limite(), a.valorSolicitado());
         alteracoes.set(i, new AlteracaoLimites(a.limite(), a.valorAnterior(), a.valorSolicitado(),
             a.solicitadaEm(), Optional.of(referencia), SituacaoAlteracaoLimites.VIGENTE));
       }
     }
-    valoresVigentes = novos;
+    valoresVigentes = aplicar(valoresVigentes, novos);
   }
 
   private static br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro valor(
@@ -118,14 +118,12 @@ public final class LimitesConta implements IAgregado<LimitesContaIdentificador> 
     };
   }
 
-  private static ValoresLimites substituir(ValoresLimites v, TipoLimite tipo,
-      br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro valor) {
-    return switch (tipo) {
-      case DIARIO -> new ValoresLimites(valor, v.porTransacao(), v.noturno(), v.saque());
-      case POR_TRANSACAO -> new ValoresLimites(v.diario(), valor, v.noturno(), v.saque());
-      case NOTURNO -> new ValoresLimites(v.diario(), v.porTransacao(), valor, v.saque());
-      case SAQUE -> new ValoresLimites(v.diario(), v.porTransacao(), v.noturno(), valor);
-    };
+  private static ValoresLimites aplicar(ValoresLimites v,
+      Map<TipoLimite, br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro> novos) {
+    return new ValoresLimites(novos.getOrDefault(TipoLimite.DIARIO, v.diario()),
+        novos.getOrDefault(TipoLimite.POR_TRANSACAO, v.porTransacao()),
+        novos.getOrDefault(TipoLimite.NOTURNO, v.noturno()),
+        novos.getOrDefault(TipoLimite.SAQUE, v.saque()));
   }
 
   @Override public Optional<LimitesContaIdentificador> getIdentificador() { return identificador; }

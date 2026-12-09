@@ -23,7 +23,7 @@ export function LimitesConta() {
   const [codigo, setCodigo] = useState('');
   const solicitar = useMutation({
     mutationFn: () => limitesApi.solicitar(conta, valores),
-    onSuccess: () => publicar('sucesso', 'Solicitação registrada. Confirme com o segundo fator.'),
+    onSuccess: () => publicar('sucesso', 'Solicitação registrada. Enviamos um código de 6 dígitos para seus avisos (Contestações). Ele vale por 5 minutos.'),
     onError: (e) => publicar('erro', mensagemErro(e)),
   });
   const confirmar = useMutation({

@@ -51,6 +51,21 @@ LMA_CONFIRMADA boolean [not null]
  }
 }
 
+Table LSF_CODIGO_SEGUNDO_FATOR {
+ LSF_ID bigint [pk, increment]
+ LSF_CLIENTE text [not null]
+ LSF_RESUMO varchar(64) [not null]
+ LSF_SAL varchar(32) [not null]
+ LSF_EMITIDO_EM timestamp [not null]
+ LSF_EXPIRA_EM timestamp [not null]
+ LSF_TENTATIVAS integer [not null]
+ LSF_ENCERRADO boolean [not null]
+
+ indexes {
+  (LSF_CLIENTE, LSF_ENCERRADO)
+ }
+}
+
 Table LAN_LANCAMENTO_CONTA {
  LAN_ID bigint [pk, increment]
  CBA_ID bigint [not null, ref: > CBA_CONTA_BANCARIA.CBA_ID]

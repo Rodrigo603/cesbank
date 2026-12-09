@@ -87,7 +87,7 @@ class AberturaContaLimitesF7ContextoTest {
   @Test
   void aberturaCriaOsLimitesDaF7ConferidosComOsTetosDaQualificacao() {
     var q = qualificacao();
-    var cliente = cadastrar("52998224725", q);
+    var cliente = cadastrar("39053344705", q);
     var politica = referencias.limitesPara(q);
     var referencia = UUID.randomUUID().toString();
 
