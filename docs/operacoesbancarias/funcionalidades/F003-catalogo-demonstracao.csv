@@ -1,0 +1,2 @@
+identificador;codigo;pagador;beneficiario;nomeBeneficiario;valor;vencimento;ultimaDataAceita;multa;jurosPorDia;desconto;descontoValidoAte
+31000000-0000-4000-8000-000000000001;00192000000000000000500940144816060680935031;u;maria;Maria Souza de Oliveira;100.00;2027-12-01;2027-12-31;2.00;0.05;;
