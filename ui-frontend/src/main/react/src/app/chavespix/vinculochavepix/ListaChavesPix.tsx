@@ -22,6 +22,7 @@ import type {
   TipoChavePix,
 } from './chaves-pix.api';
 import estilos from './chaves-pix.module.css';
+import { consultaContas } from '../../operacoesbancarias/contabancaria/conta-bancaria.api';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const conta = new URL(request.url).searchParams.get('conta')?.trim() ?? '';
@@ -34,8 +35,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export function ListaChavesPix() {
   const { conta } = useLoaderData() as { conta: string | null };
   const navegar = useNavigate();
+  const { data: contas } = useSuspenseQuery(consultaContas);
   const { register, handleSubmit, formState: { errors } } = useForm<{ conta: string }>();
   if (!conta) {
+    const contasAtivas = contas.contas.filter((item) => item.ativa);
     return (
       <main className={estilos['tela']}>
         <header className={estilos['cabecalho']}>
@@ -44,19 +47,30 @@ export function ListaChavesPix() {
             <p className={estilos['subtitulo']}>Selecione uma conta própria para consultar os vínculos.</p>
           </div>
         </header>
-        <form
-          className={`${estilos['painel']} ${estilos['formulario']}`}
-          onSubmit={handleSubmit(({ conta: valor }) =>
-            navegar(`${baseChaves}/pesquisa?conta=${encodeURIComponent(valor.trim())}`),
-          )}
-        >
-          <label>
-            Identificador da conta
-            <input autoComplete="off" {...register('conta', { required: true })} />
-          </label>
-          {errors.conta && <p className={estilos['erro']} role="alert">Informe a conta.</p>}
-          <button className={estilos['botao']} type="submit">Continuar</button>
-        </form>
+        {contasAtivas.length === 0 ? (
+          <p className={estilos['alerta']} role="alert">Nenhuma conta própria ativa foi encontrada.</p>
+        ) : (
+          <form
+            className={`${estilos['painel']} ${estilos['formulario']}`}
+            onSubmit={handleSubmit(({ conta: valor }) =>
+              navegar(`${baseChaves}/pesquisa?conta=${encodeURIComponent(valor)}`),
+            )}
+          >
+            <label>
+              Conta própria
+              <select defaultValue="" {...register('conta', { required: true })}>
+                <option value="" disabled>Selecione uma conta</option>
+                {contasAtivas.map((item) => (
+                  <option value={item.identificador} key={item.identificador}>
+                    Agência {item.agencia} · Conta {item.numero} ({item.tipoConta})
+                  </option>
+                ))}
+              </select>
+            </label>
+            {errors.conta && <p className={estilos['erro']} role="alert">Selecione uma conta.</p>}
+            <button className={estilos['botao']} type="submit">Continuar</button>
+          </form>
+        )}
       </main>
     );
   }
