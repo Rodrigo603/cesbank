@@ -39,7 +39,7 @@ public final class DadosCliente implements IAgregado<DadosClienteIdentificador> 
     registrar("ALTERACAO_SENHA", canal, "Senha alterada sem registrar conteúdo", instante);
   }
 
-  public void solicitarContato(String tipo, String valor, String canal, Instant instante) {
+  public String solicitarContato(String tipo, String valor, String canal, Instant instante) {
     var tipoNormalizado = Validate.notBlank(tipo, "Tipo de contato obrigatório").toUpperCase(Locale.ROOT);
     Validate.isTrue(tipoNormalizado.equals("EMAIL") || tipoNormalizado.equals("TELEFONE"),
         "Tipo de contato inválido");
@@ -48,6 +48,7 @@ public final class DadosCliente implements IAgregado<DadosClienteIdentificador> 
     credencial.pendurar(new ContatoPendente(tipoNormalizado, valor,
         Credencial.resumir(codigo, "contato").resumo(), instante.plusSeconds(300)));
     registrar("SOLICITACAO_CONTATO", canal, "Novo contato pendente: " + mascarar(valor), instante);
+    return codigo;
   }
 
   public void confirmarContato(String codigo, Instant instante) {

@@ -105,7 +105,6 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 	public AgregadoAutorizacoes<CartaoCredito> getCartaoCredito() {
 		return cartaoCredito;
 	}
-
 	public AgendamentoAutorizacoes getAgendamento() {
 		return agendamento;
 	}

@@ -80,6 +80,9 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 		var solicitacaoAberturaConta = solicitacaoAberturaContaServico.criarAutorizacoes(Optional.empty());
 		var propostaCredito = propostaCreditoServico.criarAutorizacoes(Optional.empty());
 		var contratoEmprestimo = contratoEmprestimoServico.criarAutorizacoes(Optional.empty());
+		var agendamento = agendamentoServico.criarAutorizacoes(Optional.empty());
+		var favorito = favoritoServico.criarAutorizacoes(Optional.empty());
+		var solicitacaoEmissao = solicitacaoEmissaoServico.criarAutorizacoes(Optional.empty());
 		return new AutenticacaoRecurso(segurancaServico.getUsuario(), compraCartao, fatura, contestacao,
 				vinculoChavePix, dadosCliente, limitesConta, solicitacaoAberturaConta, propostaCredito,
 				contratoEmprestimo, boletoServico.criarAutorizacoes(Optional.empty()),

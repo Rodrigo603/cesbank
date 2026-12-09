@@ -40,7 +40,13 @@ O recurso de autenticação central agora publica as autorizações de:
 
 - `vinculoChavePix`;
 - `dadosCliente`;
-- `limitesConta`.
+- `limitesConta`;
+- `solicitacaoAberturaConta`;
+- `propostaCredito`;
+- `contratoEmprestimo`;
+- `agendamento`;
+- `favorito`;
+- `solicitacaoEmissao`.
 
 As rotas protegidas de F1, F6 e F7 já estão registradas em `ui-frontend/src/main/react/src/app/rotas.tsx`.
 
@@ -52,7 +58,7 @@ As rotas protegidas de F1, F6 e F7 já estão registradas em `ui-frontend/src/ma
 | Identidade canônica | Identidade/Acesso e Operações Bancárias | A sessão ainda precisa traduzir login, cliente cadastrado e cliente da conta sem equivalência textual presumida. |
 | Qualificação e tetos da F7 | Cadastro | O contrato `ITetosLimitesConsulta` está pronto; a fonte de qualificação vigente ainda precisa ser fornecida. |
 | Segundo fator da F7 | Identidade/Acesso ou Notificações | `ISegundoFatorLimites` e Proxy estão prontos; o provedor real ainda não está conectado. |
-| Inicialização dos quatro limites na abertura | Cadastro e Operações Bancárias | O contrato `ILimitesContaInicializacao` está pronto; a abertura operacional ainda precisa invocá-lo atomicamente e fornecer a qualificação/tetos válidos. Nenhum arquivo desses módulos foi alterado aqui. |
+| Inicialização dos quatro limites na abertura | Cadastro e Operações Bancárias | O contrato `ILimitesContaInicializacao` está pronto; a abertura operacional já grava os quatro limites atomicamente, mas ainda usa o adaptador local de infraestrutura em vez do contrato público e depende de qualificação/tetos válidos. |
 | Consumo dos limites | Transferências, boletos e agendamentos | Os consumidores devem usar `ILimitesContaConsulta`; a F7 não implementa débito nem consumo financeiro. |
 | Acesso de novo cliente à abertura | Cadastro e política de segurança compartilhada | Não foi liberado artificialmente: o serviço de Cadastro ainda exige autorização. É necessário definir o fluxo seguro e alterar o responsável pela abertura. |
 | Menu central | Frontend compartilhado | `App.tsx` ainda precisa incluir os acessos conforme as autorizações publicadas. |
@@ -63,7 +69,13 @@ As rotas protegidas de F1, F6 e F7 já estão registradas em `ui-frontend/src/ma
 - F1 ja e consumida pelas transferencias: `ChavePixVinculoAdaptador` implementa `IChavePixConsulta` e e usado por `TransferenciaServico` para resolver destinos Pix.
 - F6 ja usa o caminho `/me`: `DadosClienteControlador` chama `DadosClienteServico.clienteAutenticado()` antes das operacoes de consulta, senha, contato e correcao.
 - F7 ja e consumida pelas transferencias: `LimitesVigentesF7Adaptador` implementa `ILimitesVigentesConsulta` e e consultado por `TransferenciaServico` antes do debito.
-- A abertura de conta ja cria limites por `LimitesContaIniciais.garantir`, mas esse caminho ainda nao chama `ILimitesContaInicializacao`. A troca depende do arquivo de outro integrante e permanece registrada como pendencia.
+- A abertura de conta já grava os quatro limites atomicamente; a substituição do adaptador local por `ILimitesContaInicializacao` continua dependendo do arquivo operacional de outro integrante.
+
+### Atualização após o commit b69e319
+
+- Aumentos de limite aprovados são efetivados automaticamente durante a consulta quando a carência terminou.
+- O recurso central de autenticação publica as autorizações de F5/F9 e também de `agendamento`, `favorito` e `solicitacaoEmissao`.
+- Permanecem externas apenas as fontes reais de identidade, qualificação/tetos, segundo fator, DICT, regularidade cadastral, OTP, notificações e correção documental.
 
 ## Limites desta entrega
 
@@ -75,5 +87,7 @@ Não foram alterados controladores, serviços, adaptadores, entidades, testes ou
 - Contexto Spring `AgendamentoContextoTest`: 4 testes aprovados.
 - Suíte de domínio de Operações Bancárias: 74 testes aprovados na validação do contrato F7.
 - TypeScript e Vitest das funcionalidades do Integrante 6: aprovados na validação anterior.
+- Os proxies de DICT e segundo fator também têm testes de contrato para validar entradas e delegação:
+  `DictChavesPixProxyTest` e `SegundoFatorLimitesProxyTest`.
 
 As funcionalidades F1, F6 e F7 estão preparadas para integração por contrato. A conclusão ponta a ponta depende das pendências externas listadas acima.
