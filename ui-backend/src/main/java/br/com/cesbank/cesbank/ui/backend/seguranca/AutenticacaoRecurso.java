@@ -3,6 +3,7 @@ package br.com.cesbank.cesbank.ui.backend.seguranca;
 import java.util.Objects;
 
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoAutorizacoes;
+import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.FaturaAutorizacoes;
 import br.com.cesbank.cesbank.dominio.cadastro.solicitacaoaberturaconta.SolicitacaoAberturaConta;
 import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.VinculoChavePixAutorizacoes;
@@ -28,13 +29,15 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 	private final AgregadoAutorizacoes<PropostaCredito> propostaCredito;
 	private final AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo;
 	private final BoletoAutorizacoes<Boleto> boleto;
+	private final AgregadoAutorizacoes<CartaoCredito> cartaoCredito;
 
 	public AutenticacaoRecurso(String usuario, CompraCartaoAutorizacoes compraCartao, FaturaAutorizacoes fatura,
 			ContestacaoAutorizacoes contestacao, VinculoChavePixAutorizacoes vinculoChavePix,
 			DadosClienteAutorizacoes dadosCliente, LimitesContaAutorizacoes limitesConta,
 			AgregadoAutorizacoes<SolicitacaoAberturaConta> solicitacaoAberturaConta,
 			AgregadoAutorizacoes<PropostaCredito> propostaCredito,
-			AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo, BoletoAutorizacoes<Boleto> boleto) {
+			AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo, BoletoAutorizacoes<Boleto> boleto,
+			AgregadoAutorizacoes<CartaoCredito> cartaoCredito) {
 		super(usuario);
 		this.compraCartao = Objects.requireNonNull(compraCartao);
 		this.fatura = Objects.requireNonNull(fatura);
@@ -46,6 +49,7 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 		this.propostaCredito = Objects.requireNonNull(propostaCredito);
 		this.contratoEmprestimo = Objects.requireNonNull(contratoEmprestimo);
 		this.boleto = Objects.requireNonNull(boleto);
+		this.cartaoCredito = Objects.requireNonNull(cartaoCredito);
 	}
 
 	public ContestacaoAutorizacoes getContestacao() {
@@ -86,5 +90,9 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 
 	public BoletoAutorizacoes<Boleto> getBoleto() {
 		return boleto;
+	}
+
+	public AgregadoAutorizacoes<CartaoCredito> getCartaoCredito() {
+		return cartaoCredito;
 	}
 }

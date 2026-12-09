@@ -18,10 +18,16 @@ public final class CartaoVirtual implements IAgregado<CartaoVirtualIdentificador
 
     public CartaoVirtual(CartaoVirtualIdentificador identificador, CartaoCreditoIdentificador cartaoCredito,
             String numero) {
+        this(identificador, cartaoCredito, numero, false);
+    }
+
+    public CartaoVirtual(CartaoVirtualIdentificador identificador, CartaoCreditoIdentificador cartaoCredito,
+            String numero, boolean descartado) {
         this.identificador = requireNonNull(identificador);
         this.cartaoCredito = requireNonNull(cartaoCredito);
         this.numero = requireNonNull(numero);
         Validate.matchesPattern(numero, "[0-9]{13,19}", "Informe o número do cartão virtual.");
+        this.descartado = descartado;
     }
 
     public void descartar() {
@@ -35,6 +41,7 @@ public final class CartaoVirtual implements IAgregado<CartaoVirtualIdentificador
     }
 
     public CartaoCreditoIdentificador getCartaoCredito() { return cartaoCredito; }
+    public String getNumero() { return numero; }
     public String getNumeroMascarado() { return "**** " + numero.substring(numero.length() - 4); }
     public boolean isDescartado() { return descartado; }
 

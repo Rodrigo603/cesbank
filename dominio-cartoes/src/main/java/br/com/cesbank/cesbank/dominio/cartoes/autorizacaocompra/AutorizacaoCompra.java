@@ -34,6 +34,12 @@ public final class AutorizacaoCompra implements IAgregado<AutorizacaoCompraIdent
     public AutorizacaoCompra(AutorizacaoCompraIdentificador identificador, CartaoCreditoIdentificador cartaoCredito,
             BigDecimal valor, Canal canal,
             Optional<CartaoVirtualIdentificador> cartaoVirtual, Instant criadaEm, Instant expiraEm) {
+        this(identificador, cartaoCredito, valor, canal, cartaoVirtual, criadaEm, expiraEm, Situacao.RESERVADA);
+    }
+
+    public AutorizacaoCompra(AutorizacaoCompraIdentificador identificador, CartaoCreditoIdentificador cartaoCredito,
+            BigDecimal valor, Canal canal, Optional<CartaoVirtualIdentificador> cartaoVirtual, Instant criadaEm,
+            Instant expiraEm, Situacao situacao) {
         this.identificador = requireNonNull(identificador);
         this.cartaoCredito = requireNonNull(cartaoCredito);
         this.valor = requireNonNull(valor);
@@ -43,6 +49,7 @@ public final class AutorizacaoCompra implements IAgregado<AutorizacaoCompraIdent
         this.cartaoVirtual = requireNonNull(cartaoVirtual);
         this.criadaEm = requireNonNull(criadaEm);
         this.expiraEm = requireNonNull(expiraEm);
+        this.situacao = requireNonNull(situacao);
         Validate.isTrue(expiraEm.isAfter(criadaEm), "A reserva deve expirar após a autorização.");
         Validate.isTrue(cartaoVirtual.isEmpty() || canal == Canal.NAO_PRESENCIAL,
                 "Cartão virtual só pode ser usado em compras não presenciais.");

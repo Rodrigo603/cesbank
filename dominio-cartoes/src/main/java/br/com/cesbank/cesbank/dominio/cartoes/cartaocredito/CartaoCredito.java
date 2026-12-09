@@ -58,6 +58,12 @@ public final class CartaoCredito implements IAgregado<CartaoCreditoIdentificador
 
     public CartaoCredito(CartaoCreditoIdentificador identificador, String titular, String conta,
             String criterioEmissao, YearMonth validade, BigDecimal limiteTotal, LimitesPorCanal limitesPorCanal) {
+        this(identificador, titular, conta, criterioEmissao, validade, limiteTotal, limitesPorCanal, Situacao.INATIVO);
+    }
+
+    public CartaoCredito(CartaoCreditoIdentificador identificador, String titular, String conta,
+            String criterioEmissao, YearMonth validade, BigDecimal limiteTotal, LimitesPorCanal limitesPorCanal,
+            Situacao situacao) {
         this.identificador = requireNonNull(identificador);
         this.titular = Validate.notBlank(titular, "Informe o titular.");
         this.conta = Validate.notBlank(conta, "Informe a conta.");
@@ -65,6 +71,7 @@ public final class CartaoCredito implements IAgregado<CartaoCreditoIdentificador
         this.validade = requireNonNull(validade);
         this.limiteTotal = emCentavos(limiteTotal);
         this.limitesPorCanal = requireNonNull(limitesPorCanal);
+        this.situacao = requireNonNull(situacao);
         limitesPorCanal.validarContra(this.limiteTotal);
     }
 

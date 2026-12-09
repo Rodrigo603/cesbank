@@ -9,8 +9,10 @@ import java.util.UUID;
 import org.apache.commons.lang3.Validate;
 
 import br.com.cesbank.cesbank.dominio.Autorizacao;
+import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra;
 import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompra.Canal;
 import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.AutorizacaoCompraIdentificador;
+import br.com.cesbank.cesbank.dominio.cartoes.autorizacaocompra.spi.IAutorizacaoCompraRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCreditoIdentificador;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
@@ -42,16 +44,19 @@ public final class CompraCartaoServico
 	private final IFaturaRepositorio faturaRepositorio;
 	private final IRelogio relogio;
 	private final IContaCorrenteCliente contaCorrente;
+	private final IAutorizacaoCompraRepositorio autorizacaoCompraRepositorio;
 
 	public CompraCartaoServico(ISegurancaServico segurancaServico, ICompraCartaoRepositorio repositorio,
 			ICartaoCreditoRepositorio cartaoCreditoRepositorio, IFaturaRepositorio faturaRepositorio,
-			IRelogio relogio, IContaCorrenteCliente contaCorrente) {
+			IRelogio relogio, IContaCorrenteCliente contaCorrente,
+			IAutorizacaoCompraRepositorio autorizacaoCompraRepositorio) {
 		super(segurancaServico, repositorio, IDENTIFICADOR_EXISTENTE_MODELO, IDENTIFICADOR_INEXISTENTE_MODELO);
 		this.repositorio = Objects.requireNonNull(repositorio);
 		this.cartaoCreditoRepositorio = Objects.requireNonNull(cartaoCreditoRepositorio);
 		this.faturaRepositorio = Objects.requireNonNull(faturaRepositorio);
 		this.relogio = Objects.requireNonNull(relogio);
 		this.contaCorrente = Objects.requireNonNull(contaCorrente);
+		this.autorizacaoCompraRepositorio = Objects.requireNonNull(autorizacaoCompraRepositorio);
 	}
 
 	/**
@@ -84,7 +89,8 @@ public final class CompraCartaoServico
 
 	/**
 	 * Autoriza a compra no cartão (regras de situação, validade, canal e limite da F010), confirma a
-	 * autorização e registra a compra com as parcelas nos seus ciclos.
+	 * autorização e registra a compra com as parcelas nos seus ciclos. As reservas ainda válidas e as
+	 * compras confirmadas na F010 ocupam o limite junto com as da F011.
 	 */
 	public CompraCartao comprar(CartaoCreditoIdentificador cartaoCredito, String estabelecimento, BigDecimal valor,
 			int quantidadeParcelas, BigDecimal taxaMensal, Canal canal) {
@@ -96,13 +102,15 @@ public final class CompraCartaoServico
 				estabelecimento, valor, quantidadeParcelas, taxaMensal, canal, hoje);
 
 		validarAutorizacao(Optional.empty(), CompraCartaoAutorizacoes::getComprar);
-		var cartao = buscarCartaoDoUsuario(cartaoCredito);
+		validarExistencia(cartaoCreditoRepositorio::existePorIdentificador, cartaoCredito, CARTAO_INEXISTENTE_MODELO);
+		var cartao = validarTitular(cartaoCreditoRepositorio.bloquear(cartaoCredito));
 
 		var agora = relogio.agoraNoFuso();
-		var utilizado = calcularUtilizado(cartaoCredito);
+		var autorizacoes = autorizacaoCompraRepositorio.listarDoCartao(cartaoCredito);
+		var utilizado = calcularUtilizado(cartaoCredito, autorizacoes);
 		var autorizacao = cartao.autorizarCompra(compraProposta.getAutorizacaoCompra(), compraProposta.getValor(),
 				canal, Optional.empty(), agora, agora.plusHours(HORAS_RESERVA).toInstant(), TETO_APROXIMACAO_SEM_SENHA,
-				false, utilizado, List.of());
+				false, utilizado, autorizacoes);
 		autorizacao.confirmar(agora.toInstant());
 
 		return repositorio.incluir(compraProposta);
@@ -130,23 +138,34 @@ public final class CompraCartaoServico
 		return antecipada;
 	}
 
-	/** Limite disponível do cartão, descontado o que está em uso (RN003). */
+	/**
+	 * Limite disponível do cartão, descontado o que está em uso e as reservas da F010 ainda válidas, que o
+	 * próprio cartão desconta (RN003).
+	 */
 	public BigDecimal calcularLimiteDisponivel(CartaoCreditoIdentificador cartaoCredito) {
 		Objects.requireNonNull(cartaoCredito);
 		validarAutorizacao(Optional.empty(), CompraCartaoAutorizacoes::getBuscar);
 		var cartao = buscarCartaoDoUsuario(cartaoCredito);
-		var utilizado = calcularUtilizado(cartaoCredito);
-		return cartao.calcularLimiteDisponivel(relogio.agoraNoFuso().toInstant(), utilizado, List.of());
+		var autorizacoes = autorizacaoCompraRepositorio.listarDoCartao(cartaoCredito);
+		var utilizado = calcularUtilizado(cartaoCredito, autorizacoes);
+		return cartao.calcularLimiteDisponivel(relogio.agoraNoFuso().toInstant(), utilizado, autorizacoes);
 	}
 
 	/**
 	 * Valor em uso no cartão: o saldo das faturas fechadas e não pagas, que já inclui os encargos das
 	 * parcelas faturadas, mais o principal das parcelas que ainda vão ser faturadas (RN003). Os encargos
-	 * das parcelas futuras ainda não correram e por isso não ocupam o limite.
+	 * das parcelas futuras ainda não correram e por isso não ocupam o limite. Soma ainda as compras
+	 * confirmadas na F010 que não viraram compra da F011; as que viraram já estão nas parcelas.
 	 */
-	private BigDecimal calcularUtilizado(CartaoCreditoIdentificador cartaoCredito) {
+	private BigDecimal calcularUtilizado(CartaoCreditoIdentificador cartaoCredito,
+			List<AutorizacaoCompra> autorizacoes) {
+		var jaComprado = repositorio.listarAutorizacoesDoCartao(cartaoCredito);
+		var confirmadoSoNaF010 = autorizacoes.stream()
+				.filter(a -> a.getSituacao() == AutorizacaoCompra.Situacao.CONFIRMADA)
+				.filter(a -> !jaComprado.contains(a.getIdentificador().orElseThrow()))
+				.map(AutorizacaoCompra::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
 		return repositorio.somarPrincipalAPartirDoCiclo(cartaoCredito, calcularCicloAberto(cartaoCredito))
-				.add(faturaRepositorio.somarSaldoDevedor(cartaoCredito)).setScale(2);
+				.add(faturaRepositorio.somarSaldoDevedor(cartaoCredito)).add(confirmadoSoNaF010).setScale(2);
 	}
 
 	/** O ciclo da fatura aberta: tudo dele em diante ainda não foi faturado. */
@@ -157,7 +176,10 @@ public final class CompraCartaoServico
 
 	private CartaoCredito buscarCartaoDoUsuario(CartaoCreditoIdentificador cartaoCredito) {
 		validarExistencia(cartaoCreditoRepositorio::existePorIdentificador, cartaoCredito, CARTAO_INEXISTENTE_MODELO);
-		var cartao = cartaoCreditoRepositorio.buscarPorIdentificador(cartaoCredito);
+		return validarTitular(cartaoCreditoRepositorio.buscarPorIdentificador(cartaoCredito));
+	}
+
+	private CartaoCredito validarTitular(CartaoCredito cartao) {
 		if (!cartao.getTitular().equals(getSegurancaServico().getUsuario())) {
 			throw new NaoAutorizadoExcecao(CARTAO_DE_OUTRO_CLIENTE);
 		}

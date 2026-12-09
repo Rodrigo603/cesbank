@@ -1,6 +1,6 @@
 // Modelo do banco do subdomínio cartoes, derivado de docs/cartoes/projeto.cml.
 
-// F010 (Integrante 3). Tabela provisória criada pela F011 para gravar o cartão referenciado pelas compras.
+// F010. Registro de cartão partilhado com compras e faturas da F011.
 Table CCR_CARTAO_CREDITO {
   CCR_ID varchar(36) [pk, note: 'Identificador artificial (UUID)']
   CCR_TITULAR varchar(50) [not null, note: 'Login do cliente titular']
@@ -12,6 +12,32 @@ Table CCR_CARTAO_CREDITO {
   CCR_LIMITE_PRESENCIAL decimal(38,2) [not null]
   CCR_LIMITE_NAO_PRESENCIAL decimal(38,2) [not null]
   CCR_LIMITE_APROXIMACAO decimal(38,2) [not null]
+}
+
+// F010: cartões virtuais, reservas e senha protegida.
+Table CAV_CARTAO_VIRTUAL {
+  identificador varchar(36) [pk]
+  CAR_ID varchar(36) [not null, ref: > CCR_CARTAO_CREDITO.CCR_ID]
+  numero varchar(19) [not null, unique]
+  descartado boolean [not null]
+}
+
+Table AUC_AUTORIZACAO_COMPRA {
+  identificador varchar(36) [pk]
+  CAR_ID varchar(36) [not null, ref: > CCR_CARTAO_CREDITO.CCR_ID]
+  CAV_ID varchar(36) [ref: > CAV_CARTAO_VIRTUAL.identificador]
+  valor numeric(17,2) [not null]
+  canal varchar(255) [not null]
+  situacao varchar(255) [not null]
+  criada_em timestamptz [not null]
+  expira_em timestamptz [not null]
+}
+
+Table CAS_SENHA_CARTAO {
+  CAR_ID varchar(36) [pk, ref: - CCR_CARTAO_CREDITO.CCR_ID]
+  hash varchar(255) [not null]
+  falhas integer [not null]
+  desbloqueio timestamptz
 }
 
 // F011: compra no cartão.

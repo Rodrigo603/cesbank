@@ -85,6 +85,13 @@ export function App() {
                 <section className="cb-menu-grupo">
                   <h2 className="cb-menu-titulo">Cartões</h2>
                   <ul className="navbar-nav">
+                    {autorizacoesDe('cartaoCredito')?.buscar && (
+                      <ItemMenu
+                        para="/cartoes/cartao-credito/pesquisa"
+                        icone="cartao"
+                        texto="Meus cartões"
+                      />
+                    )}
                     {autorizacoesDe('compraCartao')?.buscar && (
                       <ItemMenu
                         para="/cartoes/compra-cartao/compra"
