@@ -23,6 +23,7 @@ public class ArquivosRecursoBoleto implements IArquivosRecursoBoleto {
         Validate.isTrue(arquivo.nome().length() <= 255 && !arquivo.nome().chars().anyMatch(Character::isISOControl),
                 "Nome de anexo inválido.");
         Validate.isTrue(arquivo.conteudo().length > 0, "Envie um anexo com conteúdo.");
+        Validate.isTrue(arquivo.conteudo().length <= LIMITE_BYTES_POR_ANEXO, "Cada anexo deve ter até 1 MB.");
         var identificador = UUID.randomUUID();
         entidades.persist(new ArquivoRecursoBoletoJpa(identificador, arquivo));
         return identificador;

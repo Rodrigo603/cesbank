@@ -1,5 +1,7 @@
 package br.com.cesbank.cesbank.infraestrutura.operacoesbancarias.rejeicaoboleto;
 
+import static br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.spi.IArquivosRecursoBoleto.LIMITE_BYTES_POR_ANEXO;
+
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -26,8 +28,8 @@ class ArquivoRecursoBoletoJpa {
     private String nome;
 
     @NotNull
-    @JdbcTypeCode(SqlTypes.LONGVARBINARY)
-    @Column(name = "ARB_CONTEUDO")
+    @JdbcTypeCode(SqlTypes.VARBINARY)
+    @Column(name = "ARB_CONTEUDO", length = LIMITE_BYTES_POR_ANEXO)
     private byte[] conteudo;
 
     @SuppressWarnings("NullAway.Init")
