@@ -12,6 +12,7 @@ Os detalhes que o documento não fixava (por exemplo, como o pagamento é liquid
 
 ## Arquivos
 
+- [Declaração de uso de IA (PDF)](../../../declaracao-uso-ia.pdf).
 - `conversa-principal.md`: a conversa inteira, em ordem. Tem as minhas mensagens e as respostas da IA na íntegra. Cada ação da IA (comando, leitura ou edição de arquivo, passo no navegador) aparece numa linha começando com `>`, sem a saída, para o arquivo continuar legível.
 - `subagente-01.md` a `subagente-03.md`: pesquisas que a IA delegou a subagentes no começo (o site do D5 e o que o professor espera dos projetos).
 - `plano.md`: o plano em etapas, com o andamento e as decisões, como estava no fim do trabalho.

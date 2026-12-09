@@ -12,7 +12,7 @@ O Cesbank é um internet banking web desenvolvido como trabalho em grupo da disc
 | Modelos de domínio e banco de dados | [Context Mapper (CML)](docs/projeto.cml) e [modelo relacional (DBML)](docs/projeto.dbml), com arquivos por subdomínio em [`docs/`](docs/) |
 | Cenários BDD e automação | Arquivos `.feature` e suítes Cucumber em `dominio-*/src/test/`. Veja [agendamentos](dominio-agendamentos/src/test/resources/features/) e [operações bancárias](dominio-operacoesbancarias/src/test/resources/features/). |
 | Evidências de integração | [Integrante 2](docs/cadastro/integracao-integrante2.md) · [Integrante 3](docs/entrega/integrante-3/conclusao-integracao.md) · [Integrante 4](docs/entrega/integrante-4/conclusao-integracao.md) · [Integrante 5](docs/entrega/integrante-5/conclusao-integracao.md) · [Integrante 6](docs/integracao-integrante6.md) |
-| Uso de IA | [Declaração de uso](declaracao-uso-ia.pdf) e [registros por integrante](#uso-de-ia) |
+| Uso de IA | [Registros por integrante](#uso-de-ia) |
 
 ## Funcionalidades por integrante
 
@@ -112,6 +112,6 @@ Com o perfil de cliente, acesse **Conta → Boletos** para consultar e agendar u
 | 1 · Rafael | [Registro de interações no Claude Code](https://claude.ai/code/cshk_019JEtfXxKWZYMrRJzG1pKkG7NUKfTAZYmcUTs3zeWVW7H) |
 | 2 · André | [Conversa 1](https://chatgpt.com/s/cx_6b18f40b191481918d8e6053454c13c1) · [Conversa 2](https://chatgpt.com/s/cx_6b18f420539481919dce04513d9a5d2a) · [Conversa 3](https://chatgpt.com/s/cx_6b18f42b92248191952a00aec96c11ab) · [Conversa 4](https://chatgpt.com/s/cx_6b18f43766808191989038068e184903) · [Conversa 5](https://chatgpt.com/s/cx_6b18f441ebe48191b826f2d80bfebf55) |
 | 3 · Rodrigo | [Conversa 1](https://chatgpt.com/s/cx_6b18f3d3f5b881919a74fed2a2efa99e) · [Conversa 2](https://chatgpt.com/s/cx_6b18f4252bd481919c4722766605988e) |
-| 4 · Vinícius | [Conversas exportadas e plano de trabalho](docs/ia/integrante4/README.md) |
+| 4 · Vinícius | [Declaração de uso de IA (PDF)](declaracao-uso-ia.pdf) · [Conversas exportadas e plano de trabalho](docs/ia/integrante4/README.md) |
 | 5 · Caio Mathews | [Relatório de uso de IA](docs/ia/integrante5/README.md) |
 | 6 · Maju | [Conversa 1](https://chatgpt.com/s/cx_6b18f40422c081919bb90da89702d926) · [Conversa 2](https://chatgpt.com/s/cx_6b18f4acfdac8191a7614ecadf860645) |
