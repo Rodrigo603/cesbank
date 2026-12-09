@@ -405,3 +405,12 @@ Caminhos relativos à raiz cesbank. M=alterado; A=criado. Classificação funcio
 Total: 59 caminhos. Regressões/impactos de arquivos alheios descritos acima. Relatórios alheios intactos; nenhuma mudança preexistente atribuída a esta execução.
 
 Auditoria final: git diff --check aprovado após adequar apenas as quebras de linha das regras CSS alteradas; git diff --cached --exit-code confirmou stage vazio; HEAD permanece 5bac93e. Conferidos status, diff/numstat e inventário de 59 caminhos (40 existentes alterados, 19 novos). Conteúdo histórico dos relatórios próprios preservado por acréscimo (conferência normalizando CRLF/LF do Git); relatórios de colegas não estão no diff. Serviços temporários Vite/backend encerrados.
+
+
+## Publicação solicitada em 09/12/2026
+
+Após solicitação explícita de push, a entrega de 59 caminhos foi registrada em 11a4f69. O remoto avançara 11 commits até 9b2c51b; incorporado por merge 1d8295b, sem conflitos e sem reescrita de histórico. Preservadas as novas integrações de cartões, boletos, limites/segundo fator e demais alterações do grupo. Inspecionadas as combinações em segurança/menu/rotas e o novo provedor de abertura F2. Esta publicação não atribui os commits recebidos ao integrante 2.
+
+Regressão repetida sobre a versão combinada: **699 testes Java em 109 suítes, zero falhas/erros/ignorados**, package dos 17 projetos aprovado; **102 testes React em 27 arquivos**, TypeScript e Vite aprovados. Mesmos comandos da seção anterior, logs externos entrega-i2-pos-merge-java.log, entrega-i2-pos-merge-front.log e entrega-i2-pos-merge-build.log em ../tmp/. Sem nova rodada visual ou PostgreSQL nesta publicação; as evidências visuais anteriores permanecem limitadas à base indicada. As ressalvas de RN11 e recuperação entre sessões continuam válidas. O fluxo F5/F9 de HTTP/H2 passou também com a nova inicialização de limites F7 recebida.
+
+A anotação anterior de “nenhum commit” descreve o estado antes do pedido de publicação e foi substituída pela autorização explícita atual. Este adendo altera somente este relatório próprio; não modifica os relatórios dos colegas.
