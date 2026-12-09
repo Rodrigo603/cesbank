@@ -4,8 +4,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IVinculoAcessoCadastro;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.ICartaoCreditoRepositorio;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartao;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoIdentificador;
@@ -19,10 +21,12 @@ import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.SituacaoT
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.Transferencia;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.spi.ITransferenciaRepositorio;
 import br.com.cesbank.cesbank.dominio.spi.IRelogio;
+import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
 
 /**
  * Traduz uma compra do cartão (F011) ou uma transferência efetivada da conta (F002) no objeto que a
- * contestação entende. O titular da transferência é o cliente que pagou.
+ * contestação entende. O titular da transferência é o cliente que pagou, expresso pelo login quando ele é o
+ * usuário da sessão, porque é pelo login que a contestação identifica o cliente.
  */
 @Component
 public class ObjetosContestaveisAdaptador implements IObjetosContestaveis {
@@ -31,12 +35,24 @@ public class ObjetosContestaveisAdaptador implements IObjetosContestaveis {
 	private final ICompraCartaoRepositorio compraCartaoRepositorio;
 	private final ICartaoCreditoRepositorio cartaoCreditoRepositorio;
 	private final ITransferenciaRepositorio transferenciaRepositorio;
+	private final Optional<ISegurancaServico> seguranca;
+	private final ClienteOperacional clientes;
 
 	public ObjetosContestaveisAdaptador(ICompraCartaoRepositorio compraCartaoRepositorio,
 			ICartaoCreditoRepositorio cartaoCreditoRepositorio, ITransferenciaRepositorio transferenciaRepositorio) {
+		this(compraCartaoRepositorio, cartaoCreditoRepositorio, transferenciaRepositorio, Optional.empty(),
+				Optional.empty());
+	}
+
+	@Autowired
+	public ObjetosContestaveisAdaptador(ICompraCartaoRepositorio compraCartaoRepositorio,
+			ICartaoCreditoRepositorio cartaoCreditoRepositorio, ITransferenciaRepositorio transferenciaRepositorio,
+			Optional<ISegurancaServico> seguranca, Optional<IVinculoAcessoCadastro> vinculos) {
 		this.compraCartaoRepositorio = Objects.requireNonNull(compraCartaoRepositorio);
 		this.cartaoCreditoRepositorio = Objects.requireNonNull(cartaoCreditoRepositorio);
 		this.transferenciaRepositorio = Objects.requireNonNull(transferenciaRepositorio);
+		this.seguranca = Objects.requireNonNull(seguranca);
+		this.clientes = new ClienteOperacional(vinculos);
 	}
 
 	@Override
@@ -80,8 +96,11 @@ public class ObjetosContestaveisAdaptador implements IObjetosContestaveis {
 		if (descricao.length() > ObjetoContestado.DESCRICAO_TAMANHO) {
 			descricao = descricao.substring(0, ObjetoContestado.DESCRICAO_TAMANHO);
 		}
+		var pagador = transferencia.getCliente();
+		var titular = seguranca.map(ISegurancaServico::getUsuario)
+				.filter(login -> clientes.doLogin(login).equals(pagador)).orElse(pagador);
 		return new ObjetoContestado(TipoObjetoContestado.TRANSACAO_CONTA,
-				transferencia.getIdentificador().orElseThrow().toString(), transferencia.getCliente(), descricao,
+				transferencia.getIdentificador().orElseThrow().toString(), titular, descricao,
 				transferencia.getValor().valor(), data);
 	}
 

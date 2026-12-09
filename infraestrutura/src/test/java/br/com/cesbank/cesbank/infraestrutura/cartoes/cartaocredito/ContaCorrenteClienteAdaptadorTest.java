@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
+import br.com.cesbank.cesbank.dominio.cadastro.cliente.ClienteIdentificador;
+import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IVinculoAcessoCadastro;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.spi.IContaCorrenteCliente.ResultadoDebito;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.ContaBancaria;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.DadosBancarios;
@@ -53,7 +55,11 @@ class ContaCorrenteClienteAdaptadorTest {
 	}
 
 	private ContaBancaria conta(String numero, TipoConta tipo, boolean ativa, String saldo) {
-		return contas.incluir(new ContaBancaria(Optional.empty(), "u", DadosBancarios.cesbank("0001", numero), tipo,
+		return conta("u", numero, tipo, ativa, saldo);
+	}
+
+	private ContaBancaria conta(String cliente, String numero, TipoConta tipo, boolean ativa, String saldo) {
+		return contas.incluir(new ContaBancaria(Optional.empty(), cliente, DadosBancarios.cesbank("0001", numero), tipo,
 				new Titular("Maria da Silva", "52998224725"), ativa, Dinheiro.reais(saldo), Dinheiro.reais("0.00"),
 				LimitesTransferencia.maximos(), Optional.empty()));
 	}
@@ -90,5 +96,29 @@ class ContaCorrenteClienteAdaptadorTest {
 				adaptador.debitar("loja", new BigDecimal("10.00"), "FATURA-2-1", "Pagamento"));
 		assertEquals(Dinheiro.reais("100.00"), saldo(corrente));
 		assertEquals(0, lancamentosJpa.count());
+	}
+
+	@Test
+	void debitaAContaDoClienteVinculadoAoLoginPelaAberturaDeConta() {
+		var aberta = conta("42", "4444", TipoConta.CACC, true, "800.00");
+		var vinculos = new IVinculoAcessoCadastro() {
+			@Override
+			public Optional<ClienteIdentificador> porLogin(String login) {
+				return "novo".equals(login) ? Optional.of(new ClienteIdentificador("42")) : Optional.empty();
+			}
+
+			@Override
+			public boolean possuiCliente(String cliente) {
+				return "42".equals(cliente);
+			}
+		};
+		var lancamentos = new LancamentoContaRepositorio(lancamentosJpa, contasJpa);
+		var vinculado = new ContaCorrenteClienteAdaptador(
+				new LancamentoContaServico(mock(ISegurancaServico.class), lancamentos, contas), cartoesJpa,
+				Optional.of(vinculos));
+
+		assertEquals(ResultadoDebito.DEBITADO,
+				vinculado.debitar("novo", new BigDecimal("300.00"), "FATURA-3-1", "Pagamento da fatura"));
+		assertEquals(Dinheiro.reais("500.00"), saldo(aberta));
 	}
 }

@@ -4,7 +4,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -14,6 +16,7 @@ import br.com.cesbank.cesbank.aplicacao.contestacoes.contestacao.ContestacaoProj
 import br.com.cesbank.cesbank.aplicacao.contestacoes.contestacao.NotificacaoCliente;
 import br.com.cesbank.cesbank.aplicacao.contestacoes.contestacao.TransacaoContestavel;
 import br.com.cesbank.cesbank.aplicacao.contestacoes.contestacao.spi.IContestacaoAplicacaoRepositorio;
+import br.com.cesbank.cesbank.dominio.cadastro.cliente.spi.IVinculoAcessoCadastro;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.transferencia.FormaDestino;
 import br.com.cesbank.cesbank.dominio.spi.IRelogio;
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ObjetoContestado;
@@ -32,10 +35,19 @@ public class ContestacaoAplicacaoRepositorio
 	private final INotificacaoClienteRepositorioJpa notificacaoRepositorioJpa;
 	private final ICompraCartaoRepositorioJpa compraCartaoRepositorioJpa;
 	private final ContestacaoRepositorio repositorio;
+	private final ClienteOperacional clientes;
 
 	public ContestacaoAplicacaoRepositorio(IContestacaoRepositorioJpa repositorioJpa,
 			INotificacaoClienteRepositorioJpa notificacaoRepositorioJpa,
 			ICompraCartaoRepositorioJpa compraCartaoRepositorioJpa) {
+		this(repositorioJpa, notificacaoRepositorioJpa, compraCartaoRepositorioJpa, Optional.empty());
+	}
+
+	@Autowired
+	public ContestacaoAplicacaoRepositorio(IContestacaoRepositorioJpa repositorioJpa,
+			INotificacaoClienteRepositorioJpa notificacaoRepositorioJpa,
+			ICompraCartaoRepositorioJpa compraCartaoRepositorioJpa, Optional<IVinculoAcessoCadastro> vinculos) {
+		this.clientes = new ClienteOperacional(vinculos);
 		this.repositorioJpa = Objects.requireNonNull(repositorioJpa);
 		this.notificacaoRepositorioJpa = Objects.requireNonNull(notificacaoRepositorioJpa);
 		this.compraCartaoRepositorioJpa = Objects.requireNonNull(compraCartaoRepositorioJpa);
@@ -90,7 +102,7 @@ public class ContestacaoAplicacaoRepositorio
 		Objects.requireNonNull(cliente);
 		Objects.requireNonNull(desde);
 		var instante = desde.atStartOfDay(IRelogio.FUSO_HORARIO).toInstant();
-		return repositorioJpa.listarTransferenciasContestaveis(cliente, instante).stream()
+		return repositorioJpa.listarTransferenciasContestaveis(clientes.doLogin(cliente), instante).stream()
 				.map(t -> paraContestavel(cliente, t)).toList();
 	}
 
