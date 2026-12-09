@@ -15,6 +15,10 @@ interface Campos {
   conta: string;
   tipo: TipoPagamento;
   destino: string;
+  tipoChave: string;
+  instituicao: string;
+  agencia: string;
+  numeroConta: string;
   valor: string;
   data: string;
   frequencia: Frequencia;
@@ -33,6 +37,9 @@ interface Props {
 }
 
 export function FormularioPagamento({ referencias, existente, ocupado, enviar, contas }: Props) {
+  const destinoAnterior = existente?.destino ?? '';
+  const pixAnterior = /^f2:pix:([^:]+):(.+)$/.exec(destinoAnterior);
+  const contaAnterior = /^f2:conta:([^:]+):([^:]+):([^:]+)$/.exec(destinoAnterior);
   const {
     register,
     handleSubmit,
@@ -42,7 +49,11 @@ export function FormularioPagamento({ referencias, existente, ocupado, enviar, c
     defaultValues: {
       conta: '',
       tipo: existente?.tipo ?? 'PIX',
-      destino: existente?.destino ?? '',
+      destino: pixAnterior?.[2] ?? (existente?.tipo === 'TRANSFERENCIA' ? '' : destinoAnterior),
+      tipoChave: pixAnterior?.[1] ?? 'EMAIL',
+      instituicao: contaAnterior?.[1] ?? '',
+      agencia: contaAnterior?.[2] ?? '',
+      numeroConta: contaAnterior?.[3] ?? '',
       valor: existente?.valor ?? '',
       data: existente?.nominal ?? '',
       frequencia: 'AVULSA',
@@ -55,19 +66,22 @@ export function FormularioPagamento({ referencias, existente, ocupado, enviar, c
   const frequencia = watch('frequencia');
   const termino = watch('termino');
   const tipo = watch('tipo');
-  const rotuloDestino =
-    tipo === 'PIX'
-      ? 'Chave Pix do destinatário'
-      : tipo === 'BOLETO'
-        ? 'Identificador do boleto'
-        : 'Destino bancário validado';
   return (
     <form
       className={estilos['cartao']}
       onSubmit={handleSubmit((d) => {
+        let destino = d.destino.trim();
+        if (d.tipo === 'PIX') {
+          const pixLegadoInalterado =
+            existente?.tipo === 'PIX' && !pixAnterior && destino === destinoAnterior &&
+            d.tipoChave === 'EMAIL' && !destino.includes('@');
+          if (!pixLegadoInalterado) destino = `f2:pix:${d.tipoChave}:${destino}`;
+        } else if (d.tipo === 'TRANSFERENCIA') {
+          destino = `f2:conta:${d.instituicao}:${d.agencia}:${d.numeroConta}`;
+        }
         const pagamento: Pagamento = {
           tipo: d.tipo,
-          destino: d.destino.trim(),
+          destino,
           valor: d.valor.replace(',', '.'),
           data: d.data,
         };
@@ -117,20 +131,46 @@ export function FormularioPagamento({ referencias, existente, ocupado, enviar, c
             ))}
           </select>
         </label>
-        <label>
-          {rotuloDestino}
-          <input
-            {...register('destino', {
-              required: true,
-              maxLength: 500,
-              validate: (v) => !!v.trim(),
-            })}
-          />
-        </label>
-        {tipo !== 'PIX' && (
-          <p className={estilos['ajuda']}>
-            Use a referência do destino ou boleto fornecida pelo módulo de operações bancárias.
-          </p>
+        {tipo === 'PIX' && (
+          <label>
+            Tipo de chave Pix
+            <select {...register('tipoChave')}>
+              <option value="EMAIL">E-mail</option>
+              <option value="CPF">CPF</option>
+              <option value="CNPJ">CNPJ</option>
+              <option value="PHONE">Telefone com código do país</option>
+              <option value="EVP">Chave aleatória</option>
+            </select>
+          </label>
+        )}
+        {tipo === 'TRANSFERENCIA' ? (
+          <>
+            <label>
+              Instituição (ISPB)
+              <input inputMode="numeric" {...register('instituicao', {
+                validate: (v) => watch('tipo') !== 'TRANSFERENCIA' || /^[0-9]{8}$/.test(v),
+              })} />
+            </label>
+            <label>
+              Agência de destino
+              <input inputMode="numeric" {...register('agencia', {
+                validate: (v) => watch('tipo') !== 'TRANSFERENCIA' || /^[0-9]{1,4}$/.test(v),
+              })} />
+            </label>
+            <label>
+              Número da conta de destino
+              <input inputMode="numeric" {...register('numeroConta', {
+                validate: (v) => watch('tipo') !== 'TRANSFERENCIA' || /^[0-9]{1,20}$/.test(v),
+              })} />
+            </label>
+          </>
+        ) : (
+          <label>
+            {tipo === 'PIX' ? 'Chave Pix do destinatário' : 'Linha digitável ou código do boleto'}
+            <input {...register('destino', {
+              validate: (v) => watch('tipo') === 'TRANSFERENCIA' || (!!v.trim() && v.length <= 480),
+            })} />
+          </label>
         )}
         <label>
           Valor (R$)

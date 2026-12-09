@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
+import { baseTransferencia } from '../../operacoesbancarias/transferencia/transferencia.api';
 import {
   consultaDetalhe,
   agendamentoApi,
@@ -13,6 +14,14 @@ import {
   dataBrasileira,
 } from './agendamento.api';
 import estilos from './agendamento.module.css';
+
+function destinoExibido(destino: string) {
+  const pix = /^f2:pix:[^:]+:(.+)$/.exec(destino);
+  const conta = /^f2:conta:([^:]+):([^:]+):([^:]+)$/.exec(destino);
+  if (pix) return pix[1];
+  if (conta) return `ISPB ${conta[1]} · Agência ${conta[2]} · Conta ${conta[3]}`;
+  return destino;
+}
 
 export const loader = ({ params }: { params: Record<string, string | undefined> }) =>
   clienteConsultas.ensureQueryData(consultaDetalhe(params['identificador']!));
@@ -97,7 +106,7 @@ export function DetalheAgendamento() {
             <select value={destino} onChange={(e) => paraDestino(e.target.value)}>
               <option value="">Todos</option>
               {[...new Set(data.ocorrencias.map((o) => o.destino))].map((d) => (
-                <option key={d}>{d}</option>
+                <option key={d} value={d}>{destinoExibido(d)}</option>
               ))}
             </select>
           </label>
@@ -139,7 +148,7 @@ export function DetalheAgendamento() {
                     </td>
                     <td>
                       {nomesTipo[o.tipo]}
-                      <small>{o.destino}</small>
+                      <small>{destinoExibido(o.destino)}</small>
                     </td>
                     <td>{reais(o.valor)}</td>
                     <td>
@@ -166,6 +175,11 @@ export function DetalheAgendamento() {
                       )}
                     </td>
                     <td>
+                      {o.situacao === 'EXECUTADA' && o.transacao && o.tipo !== 'BOLETO' && (
+                        <Link to={`${baseTransferencia}/${encodeURIComponent(o.transacao)}/visualizacao`}>
+                          Ver comprovante
+                        </Link>
+                      )}
                       {o.situacao !== 'EXECUTADA' && (
                         <>
                           <Link

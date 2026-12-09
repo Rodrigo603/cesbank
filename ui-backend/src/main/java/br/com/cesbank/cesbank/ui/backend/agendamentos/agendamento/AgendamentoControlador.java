@@ -1,8 +1,11 @@
 package br.com.cesbank.cesbank.ui.backend.agendamentos.agendamento;
 
 import br.com.cesbank.cesbank.aplicacao.agendamentos.agendamento.*;
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.boleto.ExecucaoBoletoAgendado;
+import br.com.cesbank.cesbank.aplicacao.operacoesbancarias.transferencia.ExecucaoTransferenciaAgendada;
 import br.com.cesbank.cesbank.dominio.agendamentos.agendamento.*;
 import br.com.cesbank.cesbank.dominio.agendamentos.ocorrenciaexecucao.*;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.LinhaDigitavel;
 import dev.sauloaraujo.d5.framework.ui.*;
 import java.math.BigDecimal;
 import java.time.*;
@@ -52,6 +55,8 @@ public class AgendamentoControlador
   /** Comando específico: o navegador não escolhe cliente, estado, transação ou tentativas. */
   @PostMapping("programar")
   public Map<String, String> programar(@RequestBody PedidoAgendamento pedido) {
+    dominio.validarProgramacaoDisponivel();
+    validarDestino(pedido.tipo(), pedido.destino());
     var salvo = dominio.programar(pedido, Instant.now());
     return Map.of("identificador", salvo.getIdentificador().orElseThrow().toString());
   }
@@ -87,6 +92,9 @@ public class AgendamentoControlador
       @PathVariable AgendamentoIdentificador identificador,
       @PathVariable OcorrenciaExecucaoIdentificador ocorrencia,
       @RequestBody Alteracao envio) {
+    var anterior = aplicacao.ocorrencia(identificador, ocorrencia);
+    if (envio.tipo() != anterior.tipo() || !anterior.destino().equals(envio.destino()))
+      validarDestino(envio.tipo(), envio.destino());
     dominio.alterar(
         identificador,
         ocorrencia,
@@ -105,6 +113,15 @@ public class AgendamentoControlador
   @PostMapping("{identificador}/encerrar")
   public void encerrar(@PathVariable AgendamentoIdentificador identificador) {
     dominio.encerrar(identificador, Instant.now());
+  }
+
+  private static void validarDestino(TipoPagamento tipo, String destino) {
+    // Os formatos canônicos são validados pelos mesmos objetos usados na execução.
+    if (tipo == TipoPagamento.BOLETO) {
+      if (!destino.startsWith(ExecucaoBoletoAgendado.PREFIXO_DESTINO)) new LinhaDigitavel(destino);
+    } else if (destino.startsWith("f2:")) {
+      ExecucaoTransferenciaAgendada.destino(tipo, destino);
+    }
   }
 
   static Map<String, Object> recurso(AgendamentoProjecao.Ocorrencia o) {

@@ -2,6 +2,7 @@ package br.com.cesbank.cesbank.ui.backend.seguranca;
 
 import java.util.Objects;
 
+import br.com.cesbank.cesbank.dominio.agendamentos.agendamento.AgendamentoAutorizacoes;
 import br.com.cesbank.cesbank.dominio.cartoes.compracartao.CompraCartaoAutorizacoes;
 import br.com.cesbank.cesbank.dominio.cartoes.cartaocredito.CartaoCredito;
 import br.com.cesbank.cesbank.dominio.cartoes.fatura.FaturaAutorizacoes;
@@ -10,6 +11,8 @@ import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.VinculoChavePixA
 import br.com.cesbank.cesbank.dominio.contestacoes.contestacao.ContestacaoAutorizacoes;
 import br.com.cesbank.cesbank.dominio.credito.contratoemprestimo.ContratoEmprestimo;
 import br.com.cesbank.cesbank.dominio.credito.propostacredito.PropostaCredito;
+import br.com.cesbank.cesbank.dominio.documentacaobancaria.solicitacaoemissao.SolicitacaoEmissaoAutorizacoes;
+import br.com.cesbank.cesbank.dominio.favoritos.favorito.FavoritoAutorizacoes;
 import br.com.cesbank.cesbank.dominio.identidadeacesso.dadoscliente.DadosClienteAutorizacoes;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.limitesconta.LimitesContaAutorizacoes;
 import br.com.cesbank.cesbank.dominio.operacoesbancarias.boleto.Boleto;
@@ -30,6 +33,9 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 	private final AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo;
 	private final BoletoAutorizacoes<Boleto> boleto;
 	private final AgregadoAutorizacoes<CartaoCredito> cartaoCredito;
+	private final AgendamentoAutorizacoes agendamento;
+	private final FavoritoAutorizacoes favorito;
+	private final SolicitacaoEmissaoAutorizacoes solicitacaoEmissao;
 
 	public AutenticacaoRecurso(String usuario, CompraCartaoAutorizacoes compraCartao, FaturaAutorizacoes fatura,
 			ContestacaoAutorizacoes contestacao, VinculoChavePixAutorizacoes vinculoChavePix,
@@ -37,7 +43,8 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 			AgregadoAutorizacoes<SolicitacaoAberturaConta> solicitacaoAberturaConta,
 			AgregadoAutorizacoes<PropostaCredito> propostaCredito,
 			AgregadoAutorizacoes<ContratoEmprestimo> contratoEmprestimo, BoletoAutorizacoes<Boleto> boleto,
-			AgregadoAutorizacoes<CartaoCredito> cartaoCredito) {
+			AgregadoAutorizacoes<CartaoCredito> cartaoCredito, AgendamentoAutorizacoes agendamento,
+			FavoritoAutorizacoes favorito, SolicitacaoEmissaoAutorizacoes solicitacaoEmissao) {
 		super(usuario);
 		this.compraCartao = Objects.requireNonNull(compraCartao);
 		this.fatura = Objects.requireNonNull(fatura);
@@ -50,6 +57,9 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 		this.contratoEmprestimo = Objects.requireNonNull(contratoEmprestimo);
 		this.boleto = Objects.requireNonNull(boleto);
 		this.cartaoCredito = Objects.requireNonNull(cartaoCredito);
+		this.agendamento = Objects.requireNonNull(agendamento);
+		this.favorito = Objects.requireNonNull(favorito);
+		this.solicitacaoEmissao = Objects.requireNonNull(solicitacaoEmissao);
 	}
 
 	public ContestacaoAutorizacoes getContestacao() {
@@ -94,5 +104,17 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 
 	public AgregadoAutorizacoes<CartaoCredito> getCartaoCredito() {
 		return cartaoCredito;
+	}
+
+	public AgendamentoAutorizacoes getAgendamento() {
+		return agendamento;
+	}
+
+	public FavoritoAutorizacoes getFavorito() {
+		return favorito;
+	}
+
+	public SolicitacaoEmissaoAutorizacoes getSolicitacaoEmissao() {
+		return solicitacaoEmissao;
 	}
 }

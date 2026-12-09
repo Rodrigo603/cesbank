@@ -1,6 +1,15 @@
 package br.com.cesbank.cesbank.ui.backend.agendamentos.agendamento;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.cesbank.cesbank.aplicacao.agendamentos.agendamento.ProcessamentoAgendamentoServico;
 import br.com.cesbank.cesbank.aplicacao.agendamentos.agendamento.spi.IAvisoAgendamento;
@@ -15,6 +24,15 @@ import br.com.cesbank.cesbank.dominio.agendamentos.ocorrenciaexecucao.PoliticaTe
 import br.com.cesbank.cesbank.dominio.agendamentos.ocorrenciaexecucao.SituacaoOcorrencia;
 import br.com.cesbank.cesbank.dominio.agendamentos.ocorrenciaexecucao.TipoPagamento;
 import br.com.cesbank.cesbank.dominio.agendamentos.ocorrenciaexecucao.spi.IOcorrenciaExecucaoRepositorio;
+import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.ChavePix;
+import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.MotivoOperacaoChavePix;
+import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.TipoChavePix;
+import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.VinculoChavePix;
+import br.com.cesbank.cesbank.dominio.chavespix.vinculochavepix.spi.IVinculoChavePixRepositorio;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.DadosBancarios;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.Dinheiro;
+import br.com.cesbank.cesbank.dominio.operacoesbancarias.contabancaria.spi.IContaBancariaRepositorio;
+import com.jayway.jsonpath.JsonPath;
 import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutenticadoExcecao;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -23,6 +41,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,6 +50,8 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest(
     properties = {
@@ -49,6 +71,64 @@ class AgendamentoContextoTest {
   @Autowired AgendamentoServico dominio;
   @Autowired ExecutorAgendamentos executor;
   @Autowired ScheduledTaskRegistrar agendadorAgendamentos;
+  @Autowired IContaBancariaRepositorio contas;
+  @Autowired IVinculoChavePixRepositorio chaves;
+  @Autowired WebApplicationContext contexto;
+
+  @ParameterizedTest
+  @EnumSource(value = TipoPagamento.class, names = {"PIX", "TRANSFERENCIA"})
+  void agendaPorHttpEExecutaTransferenciaUmaVezNaData(TipoPagamento tipo) throws Exception {
+    var mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+    var origem = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "1000000001"));
+    var conta = origem.getIdentificador().orElseThrow();
+    var requisicao = UUID.randomUUID();
+    var corpo = """
+        {"requisicao":"%s","conta":"%s","tipo":"%s","destino":"%s",
+         "valor":"75.00","data":"2026-12-10","frequencia":"AVULSA","diaUtilAnterior":false}
+        """;
+    var base = "/backend/agendamentos/agendamento";
+    var agora = Instant.parse("2026-12-09T13:00:00Z");
+    var dataExecucao = Instant.parse("2026-12-10T13:00:00Z");
+    var recebedora = contas.buscarPorDadosBancarios(DadosBancarios.cesbank("0001", "2000000001"));
+    var recebedoraId = recebedora.getIdentificador().orElseThrow();
+    String destino = "f2:conta:12345678:0001:2000000001";
+    if (tipo == TipoPagamento.PIX) {
+      var chave = new ChavePix(TipoChavePix.ALEATORIA, UUID.randomUUID().toString());
+      var vinculo = VinculoChavePix.novo(recebedora.getCliente(), recebedoraId.toString(), chave,
+          MotivoOperacaoChavePix.SOLICITADO_PELO_USUARIO, Optional.empty(),
+          UUID.randomUUID().toString(), agora);
+      new TransactionTemplate(transacoes).executeWithoutResult(t -> chaves.incluir(vinculo));
+      destino = "f2:pix:EVP:" + chave.valor();
+    }
+    try (var relogio = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
+      relogio.when(Instant::now).thenReturn(agora);
+      mvc.perform(post(base + "/programar").with(httpBasic("u", "u")).with(csrf())
+              .contentType("application/json")
+              .content(corpo.formatted(requisicao, conta, tipo, "f2:conta:invalida")))
+          .andExpect(status().isUnprocessableContent());
+      var resposta = mvc.perform(post(base + "/programar").with(httpBasic("u", "u")).with(csrf())
+              .contentType("application/json")
+              .content(corpo.formatted(requisicao, conta, tipo, destino)))
+          .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+      String id = JsonPath.read(resposta, "$.identificador");
+      executor.varrer();
+      assertEquals(origem.getSaldo(), contas.buscarPorIdentificador(conta).getSaldo());
+
+      relogio.when(Instant::now).thenReturn(dataExecucao);
+      executor.varrer();
+      executor.varrer();
+      assertEquals(origem.getSaldo().subtrair(Dinheiro.reais("75.00")),
+          contas.buscarPorIdentificador(conta).getSaldo());
+      assertEquals(recebedora.getSaldo().somar(Dinheiro.reais("75.00")),
+          contas.buscarPorIdentificador(recebedoraId).getSaldo());
+      mvc.perform(get(base + "/" + id + "/visualizacao").with(httpBasic("u", "u")))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.ocorrencias[0].situacao").value("EXECUTADA"))
+          .andExpect(jsonPath("$.ocorrencias[0].transacao").isNotEmpty());
+      mvc.perform(get(base + "/" + id + "/visualizacao").with(httpBasic("a", "a")))
+          .andExpect(status().isNotFound());
+    }
+  }
 
   @Test
   void registraComponentesD5SemInventarIntegracoesExternas() {

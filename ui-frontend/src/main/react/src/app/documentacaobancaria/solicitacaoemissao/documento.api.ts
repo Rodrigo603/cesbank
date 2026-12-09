@@ -148,7 +148,18 @@ export function dataBr(data: string) {
 }
 
 export function rotuloTipoLancamento(tipo: string) {
-  return tipo === 'BOLETO' ? 'Boleto' : tipo;
+  switch (tipo) {
+    case 'BOLETO':
+      return 'Boleto';
+    case 'EMPRESTIMO':
+      return 'Empréstimo';
+    case 'TRANSFERENCIA_MESMA_INSTITUICAO':
+      return 'Transferência';
+    case 'OUTROS':
+      return 'Outros';
+    default:
+      return tipo;
+  }
 }
 
 export function horarioBr(data: string) {

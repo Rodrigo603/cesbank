@@ -143,10 +143,25 @@ describe('F004 — regras e interface', () => {
           quantidade: 3,
           valor: '100.50',
           conta: 'conta1',
+          destino: 'f2:pix:EMAIL:chave@exemplo.com',
         }),
       ),
     );
     expect(enviar.mock.calls[0]![0]).not.toHaveProperty('fim');
+  });
+  it('envia os dados bancários no formato exigido pelo executor', async () => {
+    const enviar = formulario();
+    const u = await preencher();
+    await u.selectOptions(screen.getByLabelText('Tipo de pagamento'), 'TRANSFERENCIA');
+    await u.type(screen.getByLabelText('Instituição (ISPB)'), '12345678');
+    await u.type(screen.getByLabelText('Agência de destino'), '0001');
+    await u.type(screen.getByLabelText('Número da conta de destino'), '2000000001');
+    await u.click(screen.getByRole('button', { name: 'Criar agendamento' }));
+    await waitFor(() =>
+      expect(enviar).toHaveBeenCalledWith(
+        expect.objectContaining({ destino: 'f2:conta:12345678:0001:2000000001' }),
+      ),
+    );
   });
   it('recusa valor zero', async () => {
     const enviar = formulario();
