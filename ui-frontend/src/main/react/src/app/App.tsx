@@ -124,6 +124,20 @@ export function App() {
                   <h2 className="cb-menu-titulo">Serviços</h2>
                   <ul className="navbar-nav">
                     <MenuIntegrante5 />
+                    {autorizacoesDe('vinculoChavePix')?.buscar && (
+                      <ItemMenu
+                        para="/chavespix/vinculo-chave-pix/pesquisa"
+                        icone="documento"
+                        texto="Chaves Pix"
+                      />
+                    )}
+                    {autorizacoesDe('dadosCliente')?.buscar && (
+                      <ItemMenu
+                        para="/identidadeacesso/dados-cliente"
+                        icone="documento"
+                        texto="Meus dados"
+                      />
+                    )}
                     {cadastro?.incluir && <ItemMenu para="/cadastro/solicitacao-abertura-conta/inclusao" icone="conta" texto="Abrir conta" />}
                     {cadastro?.revisar && <ItemMenu para="/cadastro/solicitacao-abertura-conta/revisao" icone="documento" texto="Revisar cadastros" />}
                     {autorizacoesDe('propostaCredito')?.buscar && <ItemMenu para="/credito/proposta-credito/inclusao" icone="conta" texto="Empréstimo" />}
